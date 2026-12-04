@@ -82,7 +82,7 @@ export interface RiskProfile {
 }
 
 export const marketMetadata = {
-  name: "Risk Pricing Predictions",
+  name: "Riskline",
   question:
     "What is the yearly Probability of Default (PD) for the following DeFi assets during Q3 2026?",
 };

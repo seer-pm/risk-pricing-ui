@@ -1,43 +1,90 @@
 import { Tooltip } from "@kleros/ui-components-library";
-import clsx from "clsx";
-import Image from "next/image";
+import Link from "next/link";
 
 import { useAssetColorMap } from "@/hooks/useAssetColorMap";
 import { useRawMarketData } from "@/hooks/useMarketData";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 
-import SeerLogo from "@/components/SeerLogo";
-
 import HelpIcon from "@/assets/menu-icons/help.svg";
-import SeerHeaderBackground from "@/assets/png/seer-header-bg.png";
-import ChartBar from "@/assets/svg/chart-bar.svg";
 
 import { cn, formatPd } from "@/utils";
 import { getReadableTextColor } from "@/utils/getReadableTextColor";
 
-import { endTime, marketMetadata } from "@/consts/markets";
+import { endTime } from "@/consts/markets";
+import { FOCUS_RING } from "@/consts/styles";
+
+import { DefaultDefinition } from "../board/definition";
 
 import Countdown from "./Countdown";
 
-const defaultDefinition = (
-  <>
-    Default according to Risk Pricing definition includes:
-    <br />• <span className="font-bold">Redemption Failure:</span> inability to
-    redeem the asset at expected value for 2 weeks
-    <br />• <span className="font-bold">Reserve Insolvency:</span> reserves fall
-    1% below issuance value for 7+ days
-    <br />• <span className="font-bold">Other structural failures</span>{" "}
-    relevant to token mechanics (wrapped assets, LSTs, fiat-backed stablecoins)
-    <br />
-    <br />
-    <span className="font-bold">
-      Only defaults occurring during Q3 2026 count.
-    </span>{" "}
-    Defaults caused by events prior to Q3 do not count.
-  </>
-) as unknown as string;
+export const tradingEnds = () =>
+  new Date(endTime * 1000).toLocaleString("en-GB", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " UTC";
 
-const Header: React.FC = () => {
+/** The question as the market asks it, with the definition on "Default (PD)". */
+export const MarketQuestion: React.FC<{ className?: string }> = ({
+  className,
+}) => (
+  // Not a <p>: the Tooltip renders a <div> wrapper, and a div inside a p is a
+  // parse error that fails hydration.
+  <div className={cn("text-fg-2 text-base leading-relaxed", className)}>
+    What is the yearly Probability of{" "}
+    <Tooltip
+      text={(<DefaultDefinition />) as unknown as string}
+      place="bottom"
+      wrapperProps={{ className: "inline-flex items-center" }}
+      className="max-w-94 [&>small]:text-sm"
+    >
+      <span className="text-fg cursor-help border-b border-dotted border-current">
+        Default (PD)
+      </span>
+      <HelpIcon className="ml-1 inline-block size-3.5" />
+    </Tooltip>{" "}
+    for the following DeFi assets during Q3 2026?
+  </div>
+);
+
+/** Q3 2026 is the only market; Q4 is announced but not open. */
+export const QuarterSwitch: React.FC<{ current?: boolean }> = ({
+  current = true,
+}) => (
+  <nav
+    aria-label="Quarter"
+    className="bg-surface-2 rounded-card inline-flex shrink-0 gap-0.5 p-0.5 shadow-[inset_0_0_0_1px_var(--input-border)]"
+  >
+    <Link
+      href="/quarters"
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "grid min-h-11 content-center rounded-[6px] px-3 leading-tight",
+        current ? "bg-surface shadow-elev" : "hover:bg-surface-3",
+        FOCUS_RING,
+      )}
+    >
+      <b className="text-fg text-sm font-medium">Q3 2026</b>
+      <span className="text-fg-2 text-xs">
+        <Countdown compact />
+      </span>
+    </Link>
+    <span
+      aria-disabled="true"
+      className="grid min-h-11 cursor-not-allowed content-center rounded-[6px] px-3 leading-tight opacity-70"
+    >
+      <b className="text-fg text-sm font-medium">Q4 2026</b>
+      <span className="text-fg-2 text-xs">coming soon</span>
+    </span>
+  </nav>
+);
+
+/** Shown once the market resolves: what each winning outcome paid. */
+export const ResolvedBanner: React.FC = () => {
   const { data } = useRawMarketData();
   const colorOf = useAssetColorMap();
   const {
@@ -57,110 +104,64 @@ const Header: React.FC = () => {
           .filter(({ payoutFraction }) => payoutFraction > 0)
       : [];
 
-  return (
-    <div className="flex flex-col items-start gap-4">
-      <h1 className="text-klerosUIComponentsPrimaryText text-3xl font-semibold">
-        {marketMetadata.name}
-      </h1>
-      <div className="flex flex-wrap gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <ChartBar className="size-3.5" />
-          <span className="text-klerosUIComponentsSecondaryText text-sm">
-            Trading Period:
-          </span>
-          <span className="text-klerosUIComponentsPrimaryText text-sm font-semibold">
-            Until{" "}
-            {new Date(endTime * 1000).toLocaleString("en-GB", {
-              timeZone: "UTC",
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }) + " UTC"}
-          </span>
-        </div>
-        <Countdown />
-      </div>
+  if (isLoadingResolution || winningOutcomes.length === 0) return null;
 
-      <div
-        className={clsx(
-          "relative mt-8 box-border w-full overflow-hidden rounded-xl",
-          "border-gradient-purple-blue",
-          "flex flex-col gap-2",
-        )}
-      >
-        <Image
-          src={SeerHeaderBackground}
-          alt=""
-          aria-hidden="true"
-          priority
-          className="absolute -z-2 size-full object-cover max-md:opacity-35"
-        />
-        <div className="flex size-full flex-wrap items-center gap-6 px-6 pt-3.75">
-          <SeerLogo />
-          {/* Not a <p>: the Tooltip below renders a <div> wrapper, and a div
-              inside a p is a parse error that fails hydration and forces the
-              whole root to client-render. */}
-          <div className="text-klerosUIComponentsPrimaryText text-base">
-            What is the yearly Probability of{" "}
-            <Tooltip
-              text={defaultDefinition}
-              place="bottom"
-              wrapperProps={{ className: "inline-flex items-center" }}
-              className="max-w-94 [&>small]:text-sm"
+  return (
+    <div className="bg-surface shadow-elev rounded-panel w-full space-y-2 p-4">
+      <h2 className="text-fg text-base font-medium">Market resolved:</h2>
+      <div className="flex flex-row flex-wrap items-center gap-2">
+        {winningOutcomes.map(({ outcome, index, payoutFraction }) => {
+          const color = colorOf(outcome);
+          return (
+            <div
+              className="flex h-fit flex-row gap-2 rounded-full px-2 py-0.5"
+              key={index}
+              style={{ backgroundColor: color }}
             >
-              <span className="cursor-help border-b border-dotted border-current">
-                Default (PD)
-              </span>
-              <HelpIcon className="ml-1 inline-block size-3.5" />
-            </Tooltip>{" "}
-            for the following DeFi assets during Q3 2026?
-          </div>
-        </div>
-        <p className="text-klerosUIComponentsSecondaryText px-6 pb-3.75 text-xs whitespace-pre-line">
-          What is the probability? Estimate the risk level of the following
-          protocols.
-        </p>
+              <p
+                className="text-xs"
+                style={{ color: getReadableTextColor(color) }}
+              >
+                {outcome}
+                <span className="mx-1 text-xs">|</span>
+                {formatPd(payoutFraction * 100)}
+              </p>
+            </div>
+          );
+        })}
       </div>
-      {!isLoadingResolution && winningOutcomes.length > 0 ? (
-        <div className="border-b-klerosUIComponentsStroke w-full space-y-2 border-b pb-8">
-          <h2 className="text-klerosUIComponentsPrimaryText text-base font-semibold">
-            Market resolved:
-          </h2>
-          <div className="flex flex-row flex-wrap items-center gap-2">
-            {winningOutcomes.map(({ outcome, index, payoutFraction }) => {
-              const color = colorOf(outcome);
-              return (
-                <div
-                  className={cn(
-                    "rounded-base h-fit px-1 py-0.5",
-                    "flex flex-row gap-2",
-                  )}
-                  key={index}
-                  style={{ backgroundColor: color }}
-                >
-                  <p
-                    className="text-xs"
-                    style={{ color: getReadableTextColor(color) }}
-                  >
-                    {outcome}
-                    <span
-                      className="mx-1 text-xs"
-                      style={{ color: getReadableTextColor(color) }}
-                    >
-                      |
-                    </span>
-                    {formatPd(payoutFraction * 100)}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 };
+
+/** Board hero: the question, the quarter, and when trading ends. */
+const Header: React.FC<{ assetCount?: number }> = ({ assetCount }) => (
+  <section aria-labelledby="rl-h1" className="flex flex-col gap-4">
+    <div className="flex items-start justify-between gap-6 max-md:flex-col max-md:gap-4">
+      <div>
+        <h1
+          id="rl-h1"
+          className="text-fg max-w-[22ch] text-[2.5rem] leading-tight font-medium tracking-[-0.02em] max-md:text-[2.0625rem]"
+        >
+          How likely is each asset to default this year?
+        </h1>
+        <p className="text-fg-2 mt-3 max-w-[62ch] text-base">
+          {assetCount ?? "Every"} DeFi assets, one Seer market on Gnosis, placed
+          by Credora rating.
+        </p>
+      </div>
+      <QuarterSwitch />
+    </div>
+    <MarketQuestion />
+    <p className="text-fg-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <span>
+        Trading period: until{" "}
+        <span className="text-fg font-medium">{tradingEnds()}</span>
+      </span>
+      <Countdown />
+    </p>
+    <ResolvedBanner />
+  </section>
+);
+
 export default Header;

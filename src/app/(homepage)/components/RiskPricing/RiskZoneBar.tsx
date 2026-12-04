@@ -143,7 +143,8 @@ const RiskZoneBar: React.FC<IRiskZoneBar> = ({
 
               <span
                 className={cn(
-                  "text-klerosUIComponentsPrimaryText absolute -translate-x-1/2",
+                  // rl-zone-label: the asset page's narrow panel hides these.
+                  "rl-zone-label text-klerosUIComponentsPrimaryText absolute -translate-x-1/2",
                   "text-center font-normal whitespace-nowrap",
                   index % 2 === 1 ? s.labelOdd : s.label,
                 )}

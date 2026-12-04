@@ -43,6 +43,9 @@ interface IMarketEstimate {
   assets: AssetRisk[];
   noToAllProbability?: number;
   noToAllQuarterlyProbability?: number;
+  /** Which plot opens first; the History page opens on "Over time". */
+  initialView?: RiskView;
+  title?: string;
 }
 
 /**
@@ -55,8 +58,10 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
   assets,
   noToAllProbability,
   noToAllQuarterlyProbability,
+  initialView = "bars",
+  title = "Market Estimate Risk",
 }) => {
-  const [view, setView] = useState<RiskView>("bars");
+  const [view, setView] = useState<RiskView>(initialView);
 
   // Gated on the view: the solve costs nothing for users who never open the
   // time-series tab, and is cached for the session once they do.
@@ -146,10 +151,8 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
     <div className="w-full">
       {/* Title + view toggle */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h2 className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
-          Market Estimate Risk
-        </h2>
-        <div className="border-klerosUIComponentsStroke flex items-center gap-1.5 rounded-lg border p-1">
+        <h2 className="text-fg text-[1.1875rem] font-medium">{title}</h2>
+        <div className="bg-surface-2 flex items-center gap-[3px] rounded-full p-[3px]">
           {VIEWS.map(({ id, label, Icon }) => {
             const isActive = id === view;
             return (
@@ -161,19 +164,17 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
                 aria-pressed={isActive}
                 onClick={() => setView(id)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-center gap-2 rounded-lg p-2 transition-colors",
+                  "flex h-[30px] cursor-pointer items-center justify-center gap-2 rounded-full px-3 transition-colors",
                   FOCUS_RING,
                   // The icons hardcode a fill, so recolour their paths directly.
                   "[&_path]:fill-current",
                   isActive
-                    ? "bg-klerosUIComponentsMediumBlue text-klerosUIComponentsPrimaryBlue ring-klerosUIComponentsPrimaryBlue ring-1"
-                    : "text-klerosUIComponentsPrimaryText hover:text-klerosUIComponentsPrimaryBlue",
+                    ? "bg-surface text-fg shadow-elev"
+                    : "text-fg-2 hover:text-fg",
                 )}
               >
-                <Icon className="size-6" />
-                <span className="hidden text-sm font-medium sm:inline">
-                  {label}
-                </span>
+                <Icon className="size-4" />
+                <span className="hidden text-[13px] sm:inline">{label}</span>
               </button>
             );
           })}
@@ -201,15 +202,13 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
                 aria-pressed={isActive}
                 onClick={() => selectCategory(id)}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-lg border-2 px-3.5 py-2 text-sm font-semibold transition-colors",
+                  "flex h-8 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] font-medium transition-colors",
                   FOCUS_RING,
                   isActive
                     ? "border-transparent"
-                    : "border-klerosUIComponentsStroke text-klerosUIComponentsPrimaryText hover:border-klerosUIComponentsPrimaryBlue",
+                    : "border-line text-fg hover:border-fg-2",
                   // "All" has no category colour of its own.
-                  isActive &&
-                    !color &&
-                    "bg-klerosUIComponentsPrimaryBlue text-white",
+                  isActive && !color && "bg-fg text-canvas",
                 )}
                 style={
                   isActive
@@ -252,11 +251,11 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
               onClick={() => toggleAsset(asset.symbol)}
               onMouseEnter={() => setHoveredSymbol(asset.symbol)}
               className={cn(
-                "cursor-pointer rounded-full border px-2 py-1 text-xs font-medium transition",
+                "h-7 cursor-pointer rounded-full border px-2.5 text-xs font-medium transition",
                 FOCUS_RING,
                 active
                   ? "border-transparent"
-                  : "border-klerosUIComponentsStroke bg-klerosUIComponentsWhiteBackground text-klerosUIComponentsSecondaryText hover:border-klerosUIComponentsPrimaryBlue",
+                  : "border-line bg-surface text-fg-2 hover:border-fg-2",
               )}
               // Category colours vary in lightness, so the label colour has to
               // follow the chip rather than always being white.
@@ -280,7 +279,7 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
           type="button"
           onClick={toggleAll}
           className={cn(
-            "border-klerosUIComponentsStroke bg-klerosUIComponentsWhiteBackground text-klerosUIComponentsSecondaryText hover:border-klerosUIComponentsPrimaryBlue hover:text-klerosUIComponentsPrimaryBlue cursor-pointer rounded-full border px-2 py-1 text-xs font-medium transition",
+            "border-line bg-surface text-fg-2 hover:text-fg h-7 cursor-pointer rounded-full border px-2.5 text-xs font-medium transition",
             FOCUS_RING,
           )}
         >
@@ -296,7 +295,7 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
           noToAllQuarterlyProbability={noToAllQuarterlyProbability}
         />
       ) : isChartEmpty || chartError ? (
-        <div className="text-klerosUIComponentsSecondaryText flex h-100 w-full items-center justify-center text-sm">
+        <div className="text-fg-2 flex h-100 w-full items-center justify-center text-sm">
           {chartError
             ? "Could not compute the probability history."
             : "Not enough price history yet to chart."}
@@ -304,7 +303,7 @@ const MarketEstimate: React.FC<IMarketEstimate> = ({
       ) : isChartLoading || !series ? (
         <div className="flex h-100 w-full flex-col items-center justify-center gap-3">
           <Loader />
-          <span className="text-klerosUIComponentsSecondaryText text-sm">
+          <span className="text-fg-2 text-sm">
             Solving implied probabilities… {Math.round(chartProgress * 100)}%
           </span>
         </div>
