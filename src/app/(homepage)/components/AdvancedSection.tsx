@@ -5,7 +5,7 @@ import Papa from "papaparse";
 
 import { useRiskPredictionStore } from "@/store/riskMarketStore";
 
-import SeerLogo from "@/components/SeerLogo";
+import { SeerWordmark } from "@/components/brand";
 
 import Download from "@/assets/svg/download.svg";
 import ExternalArrow from "@/assets/svg/external-arrow.svg";
@@ -30,7 +30,7 @@ const AdvancedSection: React.FC = () => {
       columns: ["asset", "probability"],
     });
     downloadCsvFile(
-      `risk-pricing-predictions-${new Date().toUTCString()}.csv`,
+      `riskline-predictions-${new Date().toUTCString()}.csv`,
       csv,
     );
   };
@@ -74,7 +74,7 @@ const AdvancedSection: React.FC = () => {
           </button>
         </p>
       </div>
-      <SeerLogo className="shrink-0" />
+      <SeerWordmark className="text-fg shrink-0" height={28} />
     </Card>
   );
 };

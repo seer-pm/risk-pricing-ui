@@ -1,21 +1,59 @@
 @import "tailwindcss";
 @import "../../node_modules/@kleros/ui-components-library/dist/assets/theme.css";
 @source "../../node_modules/@kleros/ui-components-library";
+@import "./infofi.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* next/font/local exposes Geist as --font-geist-* on <body> (see layout.tsx);
-     these bind it to Tailwind's font utilities and to Preflight's default. */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* next/font/local exposes the faces as --font-host-grotesk / --font-geist-mono
+     on <html> (see layout.tsx); these bind them to Tailwind's font utilities
+     and to Preflight's default. InfoFi: Host Grotesk for text, Geist Mono for
+     every number. */
+  --font-sans:
+    var(--font-host-grotesk), "Helvetica Neue", Arial, ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-red-2: var(--red-2);
   --color-green-2: var(--green-2);
-  --color-footer-background: #1d6aaa;
   --color-whiteLowOpacityStrong: #ffffff26;
+
+  /* InfoFi tokens (src/app/infofi.css) as Tailwind colours */
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-line: var(--border);
+  --color-input: var(--input-border);
+  --color-violet: var(--violet);
+  --color-violet-hover: var(--violet-hover);
+  --color-violet-soft: var(--violet-soft);
+  --color-btn2: var(--btn-2-bg);
+  --color-btn2-fg: var(--btn-2-fg);
+  --color-btn2-hover: var(--btn-2-bg-hover);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+  --color-pos-soft: var(--pos-soft);
+  --color-neg-soft: var(--neg-soft);
+  --color-grid: var(--chart-grid);
+
+  --radius-row: 6px;
+  --radius-card: 8px;
+  --radius-panel: 12px;
+
+  --shadow-elev: var(--elev-1);
+  --shadow-elev-hover: var(--elev-1-hover);
+  --shadow-overlay: var(--elev-overlay);
 
   @keyframes slideInLeft {
     0% {
@@ -94,24 +132,11 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentcolor);
   }
-  :root {
-    --background: #ffffff;
-    --foreground: #171717;
-    --red-2: #f75c7b;
-    --green-2: #3fec65;
-  }
-
-  :root.dark {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --red-2: #ffd2db;
-    --green-2: #d2ffdc;
-  }
-
   body {
     color: var(--foreground);
     background: var(--background);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
 
     /* ================================
    Custom scrollbar styles
@@ -123,23 +148,22 @@
     }
 
     ::-webkit-scrollbar-track {
-      background: var(--background);
+      background: transparent;
     }
 
     ::-webkit-scrollbar-thumb {
-      background: var(--color-klerosUIComponentsSecondaryBlue);
+      background: var(--scrollbar-thumb);
       border-radius: 999px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: var(--color-klerosUIComponentsSecondaryBlue);
+      background: var(--text-3);
     }
 
     /* Firefox */
     * {
       scrollbar-width: thin;
-      scrollbar-color: var(--color-klerosUIComponentsSecondaryBlue)
-        var(--background);
+      scrollbar-color: var(--scrollbar-thumb) transparent;
     }
   }
 }
@@ -149,31 +173,14 @@
 }
 
 @layer utilities {
+  /* Was a purple-to-blue gradient hairline. InfoFi cards are a plain surface
+     with the kit's elevation (a ring in dark, a soft shadow in light). */
   .border-gradient-purple-blue {
     position: relative;
     border-radius: 12px;
     z-index: 1;
-  }
-
-  .border-gradient-purple-blue::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(to right, #a865ff, #6cc5ff);
-    opacity: 50%;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    z-index: -1;
+    background-color: var(--surface);
+    box-shadow: var(--elev-1);
   }
 
   .loader {

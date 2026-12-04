@@ -3,86 +3,154 @@ import React from "react";
 import clsx from "clsx";
 import Link from "next/link";
 
-import GithubLogo from "@/assets/socialmedia/github.svg";
-import TelegramLogo from "@/assets/socialmedia/telegram.svg";
-import XLogo from "@/assets/socialmedia/x.svg";
-import SecuredByKlerosLogo from "@/assets/svg/secured-by-kleros.svg";
+import { SeerWordmark } from "@/components/brand";
 
 import { cn } from "@/utils";
 
-import { tgLink } from "@/consts/markets";
+import { FOCUS_RING } from "@/consts/styles";
 
-// TODO: update links
-const socialmedia = {
-  telegram: {
-    icon: TelegramLogo,
-    url: tgLink,
-    label: "Telegram",
-  },
-  x: {
-    icon: XLogo,
-    url: "https://x.com/kleros_io",
-    label: "X",
-  },
-  github: {
-    icon: GithubLogo,
-    url: "https://github.com/kleros/futarchy-ui",
-    label: "GitHub",
-  },
-};
+import { SEER_APPS } from "../seerApps";
 
-const SecuredByKleros: React.FC = () => (
-  <Link
-    className="hover:underline"
-    href="https://kleros.io"
-    aria-label="Secured by Kleros"
-    target="_blank"
-    rel="noreferrer"
-  >
-    <SecuredByKlerosLogo
-      className={clsx(
-        "hover-short-transition ml-2 min-h-6",
-        "[&_path]:fill-white/75 hover:[&_path]:fill-white",
-      )}
-    />
-  </Link>
+const COLUMNS: {
+  title: string;
+  links: { label: string; href: string; external?: boolean }[];
+}[] = [
+  {
+    title: "Riskline",
+    links: [
+      { label: "Board", href: "/" },
+      { label: "Predict", href: "/predict" },
+      { label: "Quarters", href: "/quarters" },
+      { label: "History", href: "/history" },
+    ],
+  },
+  {
+    title: "Build",
+    links: [
+      {
+        label: "API",
+        href: "https://docs.seer.pm/developers/api",
+        external: true,
+      },
+      {
+        label: "llms.txt",
+        href: "https://docs.seer.pm/llms.txt",
+        external: true,
+      },
+      {
+        label: "SDK",
+        href: "https://www.npmjs.com/package/@seer-pm/sdk",
+        external: true,
+      },
+      { label: "Docs", href: "https://docs.seer.pm", external: true },
+      { label: "GitHub", href: "https://github.com/seer-pm", external: true },
+    ],
+  },
+  {
+    title: "Community",
+    links: [
+      {
+        label: "Telegram",
+        href: "https://t.me/Seerpredictionmarket",
+        external: true,
+      },
+      {
+        label: "Discord",
+        href: "https://discord.com/invite/rBEB4MYQwV",
+        external: true,
+      },
+      { label: "X", href: "https://x.com/seer_pm", external: true },
+    ],
+  },
+];
+
+const linkClass = cn(
+  "text-fg-2 hover:text-fg inline-flex min-h-8 items-center rounded-row text-sm transition-colors",
+  FOCUS_RING,
 );
 
-// A plain link, not a Link wrapping a LightButton: a <button> inside an <a> is
-// invalid and gives each icon two tab stops, only one of which navigates.
-const SocialMedia = () => (
-  <div className="flex">
-    {Object.values(socialmedia).map(({ url, icon: Icon, label }) => (
-      <Link
-        key={url}
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={label}
-        title={label}
-        className={cn(
-          "hover-short-transition rounded-lg p-2",
-          "hover:bg-whiteLowOpacityStrong",
-          "focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none",
-        )}
-      >
-        <Icon className="[&_path]:fill-white/75 hover:[&_path]:fill-white" />
-      </Link>
-    ))}
-  </div>
-);
-
+/** InfoFi footer: the Seer apps switcher, then the Seer brand and link columns. */
 const Footer: React.FC = () => (
-  <div
-    className={clsx(
-      "bg-footer-background",
-      "min-h-16 w-full",
-      "flex shrink-0 flex-col items-center justify-between gap-4 px-6 py-5 md:flex-row md:py-0",
-    )}
-  >
-    <SecuredByKleros />
-    <SocialMedia />
-  </div>
+  <footer className="mx-auto mt-16 w-full max-w-[1280px] shrink-0 px-4 pb-10 md:px-8">
+    <div className="border-line border-t pt-8">
+      <p className="text-fg mb-3 text-sm font-medium">Seer apps</p>
+      <ul className="flex flex-wrap gap-2">
+        {SEER_APPS.map((app) => {
+          const current = "current" in app;
+          return (
+            <li key={app.name}>
+              <a
+                href={app.href}
+                target={current ? undefined : "_blank"}
+                rel="noreferrer noopener"
+                aria-current={current ? "page" : undefined}
+                className={clsx(
+                  "rounded-card grid min-h-12 content-center px-3 leading-tight transition-colors",
+                  current
+                    ? "bg-surface shadow-[inset_0_0_0_1.5px_var(--violet)]"
+                    : "bg-surface-2 hover:bg-surface-3",
+                  FOCUS_RING,
+                )}
+              >
+                <b className="text-fg text-sm font-medium">{app.name}</b>
+                <span className="text-fg-2 text-xs">{app.note}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+
+    <div className="border-line mt-8 grid gap-8 border-t pt-8 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+      <div className="max-w-sm">
+        <Link
+          href="https://seer.pm"
+          aria-label="Seer"
+          className={cn("text-fg rounded-row inline-flex", FOCUS_RING)}
+        >
+          <SeerWordmark height={24} />
+        </Link>
+        <p className="text-fg-2 mt-4 text-sm leading-relaxed">
+          Prediction markets on Gnosis, OP Mainnet, Base and Ethereum. Answers
+          come from Reality.eth. Kleros arbitrates disputes.
+        </p>
+      </div>
+      {COLUMNS.map(({ title, links }) => (
+        <div key={title}>
+          <p className="text-fg mb-2 text-sm font-medium">{title}</p>
+          <ul className="grid gap-1">
+            {links.map(({ label, href, external }) => (
+              <li key={label}>
+                {external ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className={linkClass}
+                  >
+                    {label}
+                    <span aria-hidden="true" className="ml-1 text-xs">
+                      ↗
+                    </span>
+                  </a>
+                ) : (
+                  <Link href={href} className={linkClass}>
+                    {label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <p className="text-fg-2 mt-8 text-xs leading-relaxed">
+      Default risk from Riskline&apos;s market on Gnosis, solved from its 33
+      prices; ratings from Credora. Design: the InfoFi entry to Seer&apos;s
+      Rebrand Contest, on the Electric Foundation kit.
+    </p>
+  </footer>
 );
 
 export default Footer;

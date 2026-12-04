@@ -13,7 +13,6 @@ import Telegram from "@/assets/menu-icons/telegram.svg";
 
 import { beginnerUserGuide, tgLink } from "@/consts/markets";
 
-// TODO : update links
 const ITEMS = [
   {
     text: "Get Help",
@@ -23,7 +22,7 @@ const ITEMS = [
   {
     text: "Report a Bug",
     Icon: Bug,
-    url: "https://github.com/kleros/futarchy-ui/issues",
+    url: "https://github.com/seer-pm/risk-pricing-ui/issues",
   },
   {
     text: "Give Feedback",
@@ -57,7 +56,7 @@ const Help: React.FC<IHelp> = ({ isOpen, toggleIsHelpOpen }) => {
       className={clsx(
         "mt-18 h-auto max-h-[80vh] w-65 max-w-111 overflow-y-auto p-3 pr-6",
         "absolute top-0 right-0 left-auto flex flex-col",
-        "shadow-default rounded-base border-klerosUIComponentsStroke bg-klerosUIComponentsWhiteBackground border",
+        "rounded-card bg-surface shadow-overlay border-none",
         "animate-slide-in-left",
       )}
       isOpen={isOpen}
