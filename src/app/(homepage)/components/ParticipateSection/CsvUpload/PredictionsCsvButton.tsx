@@ -49,7 +49,7 @@ const PredictionsCsvButton: React.FC<{ text: string }> = ({ text }) => {
 
     const csv = Papa.unparse(data, { columns: ["asset", "probability"] });
     downloadCsvFile(
-      `risk-pricing-predictions-${new Date().toUTCString()}.csv`,
+      `riskline-predictions-${new Date().toUTCString()}.csv`,
       csv,
     );
   };

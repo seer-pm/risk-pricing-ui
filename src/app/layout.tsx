@@ -8,16 +8,26 @@ import Web3Context from "@/context/Web3Context";
 
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
+import Onboarding from "@/components/layout/Onboarding";
 
 import "@kleros/ui-components-library/style.css";
 import "./globals.css";
 
 export { metadata } from "@/consts/metadata";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+// InfoFi type: Host Grotesk for text (self-hosted - next/font/google in Next
+// 14 does not list it), Geist Mono for every number.
+const hostGrotesk = localFont({
+  src: [
+    { path: "./fonts/HostGroteskVF.woff2", style: "normal", weight: "300 800" },
+    {
+      path: "./fonts/HostGroteskItalicVF.woff2",
+      style: "italic",
+      weight: "300 800",
+    },
+  ],
+  variable: "--font-host-grotesk",
+  display: "swap",
 });
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
@@ -40,25 +50,29 @@ export default function RootLayout({
     <html
       lang="en"
       className={clsx(
-        `${geistSans.variable} ${geistMono.variable}`,
-        "box-border size-full",
+        `${hostGrotesk.variable} ${geistMono.variable}`,
+        "box-border min-h-full",
       )}
       suppressHydrationWarning
     >
       <head>
-        <meta name="apple-mobile-web-app-title" content="Foresight | Kleros" />
+        <meta name="apple-mobile-web-app-title" content="Riskline" />
       </head>
       <body
         className={clsx(
-          "bg-klerosUIComponentsLightBackground antialiased",
-          "flex size-full flex-col",
+          "bg-canvas text-fg relative antialiased",
+          "flex min-h-screen flex-col",
         )}
       >
         <Web3Context {...{ cookies }}>
           <ThemeProvider themes={["light", "dark"]} attribute="class">
+            <div className="rl-glow" aria-hidden="true" />
             <Header />
-            {children}
+            <main id="main" className="flex w-full flex-1 flex-col">
+              {children}
+            </main>
             <Footer />
+            <Onboarding />
           </ThemeProvider>
         </Web3Context>
       </body>

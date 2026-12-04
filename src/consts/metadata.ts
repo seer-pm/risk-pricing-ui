@@ -1,27 +1,30 @@
 import { Metadata } from "next";
 
-export const websiteUrl = "https://foresight.kleros.io";
-export const siteName = "foresight.kleros.io";
+export const websiteUrl = "https://risk.seer.pm";
+export const siteName = "risk.seer.pm";
+
+const title = "Riskline | Seer";
+const description =
+  "How likely is each DeFi asset to default this year? One Seer market prices 33 assets.";
 
 export const metadata: Metadata = {
-  title: "Foresight | Kleros",
-  description: "Prediction markets for distilled human judgement",
+  title,
+  description,
   metadataBase: new URL(websiteUrl),
   twitter: {
     card: "summary_large_image",
-    title: "Foresight | Kleros",
-    description: "Prediction markets for distilled human judgement",
+    title,
+    description,
     site: siteName,
-    creator: "@kleros_io",
-    creatorId: "1467726470533754880",
-    images: ["futarchy_kleros.png"],
+    creator: "@seer_pm",
+    images: ["seer-og.png"],
   },
   openGraph: {
-    title: "Foresight | Kleros",
-    description: "Prediction markets for distilled human judgement",
+    title,
+    description,
     url: websiteUrl,
     siteName: siteName,
-    images: ["futarchy_kleros.png"],
+    images: ["seer-og.png"],
     locale: "en_US",
     type: "website",
   },

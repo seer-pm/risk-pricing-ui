@@ -10,6 +10,10 @@ type AssetCategory = {
 };
 
 /**
+ * Colours follow the InfoFi category hues (--rp-cat-* in src/app/infofi.css),
+ * taken at a lightness that reads on both themes: these hex values also feed
+ * lightweight-charts and getReadableTextColor, which cannot take a CSS var.
+ *
  * Assets are grouped by what they are pegged to, and every member of a group
  * shares its colour - the list can grow to any length, so a colour identifies
  * the category rather than the individual asset. Order matters: the first
@@ -20,25 +24,25 @@ export const ASSET_CATEGORIES: AssetCategory[] = [
     id: "eth",
     label: "ETH Based",
     match: (symbol) => /eth/i.test(symbol),
-    color: "#2563eb",
+    color: "#5f78e6",
   },
   {
     id: "usd",
     label: "USD Based",
     match: (symbol) => /usd/i.test(symbol),
-    color: "#16a34a",
+    color: "#1a9aab",
   },
   {
     id: "btc",
     label: "BTC Based",
     match: (symbol) => /btc/i.test(symbol),
-    color: "#ea580c",
+    color: "#b45fd0",
   },
   {
     id: "funds",
     label: "Funds Based",
     match: () => true,
-    color: "#9333ea",
+    color: "#8a8a96",
   },
 ];
 
@@ -99,9 +103,9 @@ export const PRIORITY_METRICS = ["Asset Quality", "Protocol Security"];
  * value there is the good outcome. It gets the emerald of its summary card in
  * the market estimate, kept clear of every category colour.
  */
-export const NO_TO_ALL_COLOR = "#059669";
+export const NO_TO_ALL_COLOR = "#1f9e62";
 /** Filled slider track for "No To All" (assets use a pale green). */
-export const NO_TO_ALL_TRACK_COLOR = "#A7F3D0";
+export const NO_TO_ALL_TRACK_COLOR = "#9fdcbd";
 
 export type Zone = {
   /** Base word only - RiskZoneBar appends " RISK" once the track has room. */
@@ -132,29 +136,29 @@ export const zones: Zone[] = [
     label: "LOW",
     from: 0,
     to: 2,
-    colors: ["#bbf7d0", "#dcfce7"],
-    accent: "#00C42B",
+    colors: ["#d5efe2", "#e6f5ed"],
+    accent: "#1f9e62",
   },
   {
     label: "MODERATE",
     from: 2,
     to: 5,
-    colors: ["#fef9c3", "#fed7aa"],
-    accent: "#FFD500",
+    colors: ["#f6ead2", "#f3dcb3"],
+    accent: "#c98a1d",
   },
   {
     label: "HIGH",
     from: 5,
     to: 10,
-    colors: ["#fbcfe8", "#f9a8d4"],
-    accent: "#FF8000",
+    colors: ["#f6d9cb", "#f1c0a8"],
+    accent: "#d0632f",
   },
   {
     label: "CRITICAL",
     from: 10,
     to: 100,
-    colors: ["#f9a8d4", "#fb7185"],
-    accent: "#F60C36",
+    colors: ["#f3c3c3", "#ea9a9b"],
+    accent: "#d6403f",
   },
 ];
 export const zoneAxis = zones

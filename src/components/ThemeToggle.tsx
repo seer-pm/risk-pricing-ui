@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useTheme } from "next-themes";
 
@@ -17,7 +17,12 @@ const ThemeToggle: React.FC<{
   // resolvedTheme, not theme: the provider has no defaultTheme so `theme` is
   // "system" until the user picks one, which made the first click always go to
   // light regardless of what was on screen.
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme: themeAfterMount, setTheme } = useTheme();
+  // The server cannot know the theme, so the first client render must match
+  // its markup (light) or React reports a hydration mismatch on the icon.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const resolvedTheme = mounted ? themeAfterMount : "light";
 
   const toggleTheme = () => {
     setTheme(resolvedTheme === "light" ? "dark" : "light");

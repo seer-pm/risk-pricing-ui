@@ -105,9 +105,7 @@ const CsvUploadPopup: React.FC<ICsvUploadPopup> = ({
             </span>
           </div>
           <span className="text-klerosUIComponentsPrimaryText text-sm">
-            {
-              "Each row represents a prediction for a protocol's score in the Gnosis ecosystem."
-            }
+            {"Each row is your yearly probability of default for one asset."}
           </span>
         </div>
         <PredictionsCsvButton text="Download CSV Template" />
