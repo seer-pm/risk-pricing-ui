@@ -176,13 +176,13 @@ const RatingScatter: React.FC<{
           ),
         )}
         {!isPhone ? (
-        <text
-          transform={`translate(14 ${m.top + plotH / 2}) rotate(-90)`}
-          textAnchor="middle"
-          className="fill-[var(--text-2)]"
-        >
-          Yearly chance of default, market price (log scale)
-        </text>
+          <text
+            transform={`translate(14 ${m.top + plotH / 2}) rotate(-90)`}
+            textAnchor="middle"
+            className="fill-[var(--text-2)]"
+          >
+            Yearly chance of default, market price (log scale)
+          </text>
         ) : null}
 
         {/* Columns */}

@@ -218,7 +218,7 @@ export default function AssetPage() {
             <a
               href="#estimate"
               className={cn(
-                "text-link ml-auto inline-flex min-h-11 items-center rounded-row text-sm font-medium hover:underline lg:hidden",
+                "text-link rounded-row ml-auto inline-flex min-h-11 items-center text-sm font-medium hover:underline lg:hidden",
                 FOCUS_RING,
               )}
             >

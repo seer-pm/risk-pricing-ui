@@ -76,9 +76,7 @@ export default function Quarters() {
 
       <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact label="Price history since">
-          {history.data?.times[0]
-            ? fmtDate(history.data.times[0])
-            : "–"}
+          {history.data?.times[0] ? fmtDate(history.data.times[0]) : "–"}
         </Fact>
         <Fact label={ended ? "Trading ended" : "Trading ends"}>
           <span className="text-sm">{tradingEnds()}</span>
