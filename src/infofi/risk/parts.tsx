@@ -119,4 +119,3 @@ export const ResolvedBanner: React.FC = () => {
     </section>
   );
 };
-

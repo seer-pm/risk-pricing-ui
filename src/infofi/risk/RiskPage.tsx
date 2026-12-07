@@ -6,13 +6,9 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
 import { useDownloadMarketCsv } from "@/hooks/useDownloadMarketCsv";
-import { useRawMarketData } from "@/hooks/useMarketData";
-import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 
 import { EMAIL_EVENT } from "@/components/layout/Header";
 import Loader from "@/components/Loader";
-
-import { formatPd } from "@/utils";
 
 import {
   advancedUserGuide,
