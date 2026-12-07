@@ -1,99 +1,19 @@
-import React from "react";
-
-import { Modal } from "@kleros/ui-components-library";
-import clsx from "clsx";
-import Link from "next/link";
-
-import Guide from "@/assets/menu-icons/book.svg";
-import Bug from "@/assets/menu-icons/bug.svg";
-import ETH from "@/assets/menu-icons/eth.svg";
-import Feedback from "@/assets/menu-icons/feedback.svg";
-import Faq from "@/assets/menu-icons/help.svg";
-import Telegram from "@/assets/menu-icons/telegram.svg";
-
 import { beginnerUserGuide, tgLink } from "@/consts/markets";
 
-const ITEMS = [
-  {
-    text: "Get Help",
-    Icon: Telegram,
-    url: tgLink,
-  },
+/** The help links the app's Help menu listed, now rows in the winner's sheet list (Header). */
+export const HELP_ITEMS = [
+  { text: "Get Help", note: "Telegram", url: tgLink },
   {
     text: "Report a Bug",
-    Icon: Bug,
+    note: "GitHub issues",
     url: "https://github.com/seer-pm/risk-pricing-ui/issues",
   },
-  {
-    text: "Give Feedback",
-    Icon: Feedback,
-    url: tgLink,
-  },
-  {
-    text: "App Guide",
-    Icon: Guide,
-    url: beginnerUserGuide,
-  },
+  { text: "Give Feedback", note: "Telegram", url: tgLink },
+  { text: "App Guide", note: "Beginner guide", url: beginnerUserGuide },
   {
     text: "Crypto Beginner's Guide",
-    Icon: ETH,
+    note: "ethereum.org",
     url: "https://ethereum.org/en/wallets/",
   },
-  {
-    text: "FAQ",
-    Icon: Faq,
-    url: beginnerUserGuide,
-  },
+  { text: "FAQ", note: "In the guide", url: beginnerUserGuide },
 ];
-
-interface IHelp {
-  isOpen?: boolean;
-  toggleIsHelpOpen: () => void;
-}
-const Help: React.FC<IHelp> = ({ isOpen, toggleIsHelpOpen }) => {
-  return (
-    <Modal
-      className={clsx(
-        "mt-18 h-auto max-h-[80vh] w-65 max-w-111 overflow-y-auto p-3 pr-6",
-        "absolute top-0 right-0 left-auto flex flex-col",
-        "rounded-card bg-surface shadow-overlay border-none",
-        "animate-slide-in-left",
-      )}
-      isOpen={isOpen}
-      onOpenChange={toggleIsHelpOpen}
-      isDismissable
-    >
-      <div className="size-full" role="menu"></div>
-      {ITEMS.map(({ text, Icon, url }) => (
-        <Link
-          className={clsx(
-            "flex cursor-pointer items-center gap-2 px-2 py-3",
-            "transition-transform duration-200 hover:scale-102",
-          )}
-          href={url}
-          key={text}
-          target="_blank"
-          rel="noopener noreferrer"
-          role="menuitem"
-          aria-label={`${text} - opens in new tab`}
-        >
-          <Icon
-            className={clsx(
-              "fill-klerosUIComponentsSecondaryPurple [&_path]:fill-klerosUIComponentsSecondaryPurple",
-              "inline-block size-4",
-            )}
-          />
-          <small
-            className={clsx(
-              "text-klerosUIComponentsSecondaryText hover:text-klerosUIComponentsSecondaryPurple text-base",
-              "hover:text-klerosUIComponentsSecondaryPurple transition-colors duration-200",
-            )}
-          >
-            {text}
-          </small>
-        </Link>
-      ))}
-    </Modal>
-  );
-};
-export default Help;

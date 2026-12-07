@@ -1,0 +1,109 @@
+/*
+  What Riskline adds to the winner's risk pages, for the features the winner has no place for. Same layer as the
+  winner's CSS (components), after it. Built from the winner's tokens and spacing; nothing here restyles a
+  winner element, it only places the app's extras (classes rl-*).
+*/
+
+/* ---------- Top bar: the chain, guide, email and help (from 1024px; below, in the menu sheet) ---------- */
+.sa-actions .if-chain {
+  padding: 0 var(--space-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.rl-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rl-account > div {
+  flex: none;
+}
+@media (max-width: 1023px) {
+  .rl-extra {
+    display: none;
+  }
+}
+
+.rl-account-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+.rl-account-body .ef-btn {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Board / quarter: the payout banner once the market resolves ---------- */
+.rl-resolved {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.rl-resolved-h {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.rl-resolved ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Asset page: the winner's trade card (.if-trade) holding the app's estimate and Predict ---------- */
+.rl-trade .rl-trade-est {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rl-trade .rl-trade-slider {
+  padding: var(--space-6) 0 var(--space-2);
+}
+.rl-trade .rl-trade-slider .rl-zone-label {
+  display: none;
+}
+.rl-trade .rl-trade-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.rl-trade .rl-trade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rl-trade .if-trade-more-row a {
+  text-decoration: none;
+}
+
+/* ---------- Loading and errors, inside .sa-main ---------- */
+.rl-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+/* ---------- Predict: the app's batch flow under the winner's page head ---------- */
+.rl-predict {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 920px;
+}
+.rl-predict .rp-sec {
+  margin: 0;
+}
+
+/* ---------- Tailwind's preflight zeroes form padding; the winner's inputs keep the browser's ---------- */
+.t-input > input {
+  padding: 1px 2px;
+}

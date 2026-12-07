@@ -6194,6 +6194,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.1.tgz::locator=futarchy-poc-14%40workspace%3A.":
+  version: 0.0.3-infofi.1
+  resolution: "@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.1.tgz#vendor/seer-pm-ui-kit-0.0.3-infofi.1.tgz::hash=1d8457&locator=futarchy-poc-14%40workspace%3A."
+  peerDependencies:
+    react: ">=18.0.0"
+    react-dom: ">=18.0.0"
+    tailwindcss: ">=4.0.0"
+  checksum: 10c0/9f9cf9c750c6c4347f21488eb812b3cc13fd9ad9519d9faec59ac4402403c522c601b67e65022c1486aae0f73a93794f9e41f27a23b834a027634b177aa7b195
+  languageName: node
+  linkType: hard
+
 "@socket.io/component-emitter@npm:~3.1.0":
   version: 3.1.2
   resolution: "@socket.io/component-emitter@npm:3.1.2"
@@ -11096,6 +11107,7 @@ __metadata:
     "@kleros/ui-components-library": "npm:^3.7.0"
     "@reown/appkit": "npm:^1.7.11"
     "@reown/appkit-adapter-wagmi": "npm:^1.7.11"
+    "@seer-pm/ui-kit": "file:vendor/seer-pm-ui-kit-0.0.3-infofi.1.tgz"
     "@svgr/webpack": "npm:^8.1.0"
     "@swapr/sdk": "https://github.com/seer-pm/swapr-sdk/archive/6dea7e63f7e05c84a4374717ee1ad5baca86f7de.tar.gz"
     "@tailwindcss/postcss": "npm:^4.1.4"
@@ -11120,7 +11132,6 @@ __metadata:
     lightweight-charts: "npm:^5.0.8"
     micro-memoize: "npm:^4.2.0"
     next: "npm:14.2.35"
-    next-themes: "npm:^0.4.6"
     papaparse: "npm:^5.5.3"
     pino-pretty: "npm:^13.0.0"
     postcss: "npm:^8"
@@ -13611,16 +13622,6 @@ __metadata:
   version: 1.0.0
   resolution: "negotiator@npm:1.0.0"
   checksum: 10c0/4c559dd52669ea48e1914f9d634227c561221dd54734070791f999c52ed0ff36e437b2e07d5c1f6e32909fc625fe46491c16e4a8f0572567d4dd15c3a4fda04b
-  languageName: node
-  linkType: hard
-
-"next-themes@npm:^0.4.6":
-  version: 0.4.6
-  resolution: "next-themes@npm:0.4.6"
-  peerDependencies:
-    react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-    react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-  checksum: 10c0/83590c11d359ce7e4ced14f6ea9dd7a691d5ce6843fe2dc520fc27e29ae1c535118478d03e7f172609c41b1ef1b8da6b8dd2d2acd6cd79cac1abbdbd5b99f2c4
   languageName: node
   linkType: hard
 

@@ -5,7 +5,11 @@
     "plugin:prettier/recommended",
     "prettier"
   ],
-  "ignorePatterns": ["**/generated.ts", "src/hooks/liquidity/gql/*"],
+  "ignorePatterns": [
+    "**/generated.ts",
+    "src/hooks/liquidity/gql/*",
+    "src/infofi/vendor/**"
+  ],
   "rules": {
     "max-len": [
       "warn",

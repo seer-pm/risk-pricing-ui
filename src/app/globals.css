@@ -1,60 +1,51 @@
 @import "tailwindcss";
 @import "../../node_modules/@kleros/ui-components-library/dist/assets/theme.css";
 @source "../../node_modules/@kleros/ui-components-library";
-@import "./infofi.css";
+
+/*
+  Riskline is the Rebrand Part II winner's risk app (InfoFi: ask the market before you decide, @TurbanCoder).
+  The look is the winner's CSS, verbatim and in its own <link> order, all in one layer (components):
+    @seer-pm/ui-kit/styles.css  tokens, base, core, infofi and chartkit (the kit's ef/), plus the kit's own few rules
+    ../infofi/risk/risk.css     designs/infofi/risk/risk.css, untouched
+    ./riskline-app.css          what Riskline adds for the features the winner has no place for
+  The kit's standalone.css is not loaded: it styles the kit's AppHeader, and Riskline's top bar is risk.css's own.
+*/
+@import "@seer-pm/ui-kit/styles.css";
+@import "../infofi/risk/risk.css" layer(components);
+@import "./riskline-app.css" layer(components);
+@import "./fonts.css";
+@import "./kleros-theme.css";
+
+/* The Kleros library colours h1, h2, p and small in @layer base; the winner's text inherits its colour */
+@layer base {
+  h1,
+  h2,
+  p,
+  small {
+    color: inherit;
+  }
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  /* next/font/local exposes the faces as --font-host-grotesk / --font-geist-mono
-     on <html> (see layout.tsx); these bind them to Tailwind's font utilities
-     and to Preflight's default. InfoFi: Host Grotesk for text, Geist Mono for
-     every number. */
-  --font-sans:
-    var(--font-host-grotesk), "Helvetica Neue", Arial, ui-sans-serif,
-    system-ui, sans-serif;
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-red-2: var(--red-2);
-  --color-green-2: var(--green-2);
-  --color-whiteLowOpacityStrong: #ffffff26;
-
-  /* InfoFi tokens (src/app/infofi.css) as Tailwind colours */
+/* The app's older Tailwind names, for the components that predate the redesign; each is a winner token */
+@theme inline {
   --color-canvas: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --color-fg: var(--text);
-  --color-fg-2: var(--text-2);
-  --color-fg-3: var(--text-3);
-  --color-line: var(--border);
   --color-input: var(--input-border);
-  --color-violet: var(--violet);
-  --color-violet-hover: var(--violet-hover);
-  --color-violet-soft: var(--violet-soft);
   --color-btn2: var(--btn-2-bg);
   --color-btn2-fg: var(--btn-2-fg);
   --color-btn2-hover: var(--btn-2-bg-hover);
-  --color-link: var(--link);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-pos: var(--pos);
-  --color-neg: var(--neg);
-  --color-pos-soft: var(--pos-soft);
-  --color-neg-soft: var(--neg-soft);
   --color-grid: var(--chart-grid);
-
-  --radius-row: 6px;
-  --radius-card: 8px;
-  --radius-panel: 12px;
-
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-red-2: var(--neg);
+  --color-green-2: var(--pos);
+  --color-whiteLowOpacityStrong: #ffffff26;
   --shadow-elev: var(--elev-1);
   --shadow-elev-hover: var(--elev-1-hover);
-  --shadow-overlay: var(--elev-overlay);
+}
 
+@theme {
   @keyframes slideInLeft {
     0% {
       transform: translateX(100%);
@@ -124,50 +115,6 @@
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
 */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-  body {
-    color: var(--foreground);
-    background: var(--background);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-
-    /* ================================
-   Custom scrollbar styles
-   ================================ */
-
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--scrollbar-thumb);
-      border-radius: 999px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--text-3);
-    }
-
-    /* Firefox */
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: var(--scrollbar-thumb) transparent;
-    }
-  }
-}
-
 @utility text-balance {
   text-wrap: balance;
 }

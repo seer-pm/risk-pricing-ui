@@ -1,46 +1,271 @@
 "use client";
-import { useEffect, useState } from "react";
 
-import clsx from "clsx";
+import { useEffect, useRef, useState } from "react";
+
+import { EfIcon, SeerMark, useTheme } from "@seer-pm/ui-kit";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useToggle } from "react-use";
 
-import Help from "./Menu/Help";
+import { closeSheet, openSheet } from "@/infofi/winner";
+import { WinnerIcon } from "@/infofi/WinnerIcon";
+import WinnerSheet from "@/infofi/WinnerSheet";
 
-import DesktopNavbar from "./DesktopNavbar";
-import MobileNavbar from "./MobileNavbar";
+import WinnerWallet from "@/components/ConnectWallet/WinnerWallet";
+import EmailUpdatesModal from "@/components/EmailUpdates/EmailUpdatesModal";
+import FirstVisitGuide from "@/components/Guides/FirstVisit";
+
+import { isNavActive, NAV_ITEMS } from "../seerApps";
+
+import { HELP_ITEMS } from "./Menu/Help";
+
+/** Dispatched on window to open the email notifications modal */
+export const EMAIL_EVENT = "riskline:email";
+
+/** The winner's menu sheet lists the Seer apps with a line each (risk.js APPS), Riskline in place of "Notch". */
+const MENU_APPS = [
+  { name: "Seer", href: "https://app.seer.pm", note: "Ask any question" },
+  { name: "Deep", href: "https://deep.seer.pm", note: "Funding contests" },
+  { name: "Futarchy", href: "https://futarchy.seer.pm", note: "DAO proposals" },
+  {
+    name: "Opportunity",
+    href: "https://opportunity.seer.pm",
+    note: "Open calls",
+  },
+  { name: "Riskline", href: "/", note: "Default risk", current: true },
+];
+
+/** The theme button, as ui.js draws it: the icon of the theme it switches to. */
+const ThemeButton: React.FC = () => {
+  const { theme, toggle } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      className="if-iconbtn"
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      onClick={toggle}
+    >
+      {mounted ? <EfIcon name={theme === "dark" ? "sun" : "moon"} /> : null}
+    </button>
+  );
+};
 
 /**
- * InfoFi top bar: clear over the page glow at the top, frosted once the page
- * scrolls. Sticky, so it stays with the reader on the long board and the
- * prediction list.
+ * The winner's standalone top bar for the risk app (risk.js shell()): "Riskline by Seer", the sections, the
+ * Seer app link, the wallet pill, the theme button and, below 1024px, a menu sheet. Riskline adds what the
+ * app had in its bar (rl-extra): the Gnosis chain, the quick guide, email notifications and help; below
+ * 1024px they move into the menu sheet.
  */
 const Header: React.FC = () => {
-  const [isHelpOpen, toggleIsHelpOpen] = useToggle(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const pathname = usePathname() ?? "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [isGuideOpen, toggleGuide] = useToggle(false);
+  const [isEmailOpen, toggleEmail] = useToggle(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const help = useRef<HTMLDivElement>(null);
+
+  // Pages ask for the email modal too (the next quarter's "Tell me when it opens")
+  useEffect(() => {
+    const onEmail = () => toggleEmail(true);
+    window.addEventListener(EMAIL_EVENT, onEmail);
+    return () => window.removeEventListener(EMAIL_EVENT, onEmail);
+  }, [toggleEmail]);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 4);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return (
-    <header
-      className={clsx(
-        "sticky top-0 z-30 w-full transition-[background-color,box-shadow] duration-150",
-        isScrolled
-          ? "bg-canvas/80 shadow-[0_1px_0_var(--border)] backdrop-blur-md"
-          : "bg-transparent",
-      )}
-    >
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center px-4 md:px-8">
-        <DesktopNavbar {...{ toggleIsHelpOpen }} />
-        <MobileNavbar {...{ toggleIsHelpOpen }} />
-      </div>
+  const links = (onClick?: () => void) =>
+    NAV_ITEMS.map(({ label, href }) => (
+      <Link
+        key={href}
+        className="sa-nav-link"
+        href={href}
+        onClick={onClick}
+        aria-current={isNavActive(pathname, href) ? "page" : undefined}
+      >
+        {label}
+      </Link>
+    ));
 
-      <Help {...{ toggleIsHelpOpen, isOpen: isHelpOpen }} />
-    </header>
+  // Opened from the menu sheet: close it first, the modal takes the screen
+  const fromMenu = (fn: () => void) => () => {
+    closeSheet();
+    fn();
+  };
+
+  return (
+    <>
+      <a className="ef-skip" href="#main">
+        Skip to content
+      </a>
+      <header
+        className={scrolled ? "sa-top is-scrolled" : "sa-top"}
+        data-sa-top=""
+      >
+        <div className="sa-top-row">
+          <Link
+            className="sa-logo"
+            href="/"
+            aria-label="Riskline by Seer, the board"
+          >
+            <SeerMark size={24} />
+            <span className="sa-name">Riskline</span>
+            <span className="sa-by">by Seer</span>
+          </Link>
+          <nav className="sa-nav" aria-label="Riskline">
+            {links()}
+          </nav>
+          <div className="sa-actions">
+            <a className="sa-seer" href="https://app.seer.pm">
+              Seer app
+            </a>
+            <span
+              className="if-chain rl-extra"
+              data-chain="100"
+              title="Every market here runs on Gnosis"
+            >
+              Gnosis
+            </span>
+            <WinnerWallet variant="pill" />
+            <button
+              type="button"
+              className="if-iconbtn rl-extra"
+              aria-label="Quick guide"
+              title="Quick guide"
+              onClick={toggleGuide}
+            >
+              <WinnerIcon name="book" />
+            </button>
+            <button
+              type="button"
+              className="if-iconbtn rl-extra"
+              aria-label="Email notifications"
+              title="Email notifications"
+              onClick={toggleEmail}
+            >
+              <WinnerIcon name="mail" />
+            </button>
+            <button
+              type="button"
+              className="if-iconbtn rl-extra"
+              aria-label="Help"
+              title="Help"
+              aria-haspopup="dialog"
+              onClick={() => openSheet(help.current)}
+            >
+              <WinnerIcon name="help" />
+            </button>
+            <ThemeButton />
+            <button
+              type="button"
+              className="if-iconbtn sa-menu-btn"
+              aria-label="Menu"
+              aria-haspopup="dialog"
+              onClick={() => openSheet(menu.current)}
+            >
+              <EfIcon name="menu" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <WinnerSheet
+        ref={menu}
+        id="sa-menu"
+        title="Riskline by Seer"
+        className="sa-menu"
+        closeLabel="Close menu"
+      >
+        <nav className="sa-menu-nav" aria-label="Riskline">
+          {links(closeSheet)}
+        </nav>
+        <p className="sa-menu-label">Seer apps</p>
+        <ul className="sa-menu-apps">
+          {MENU_APPS.map((a) => (
+            <li key={a.name}>
+              <a href={a.href} aria-current={a.current ? "page" : undefined}>
+                <b>{a.name}</b>
+                <span>{a.note}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {/* Riskline: the app's own controls, in the sheet's list style */}
+        <p className="sa-menu-label">Riskline</p>
+        <ul className="sa-menu-apps">
+          <li>
+            <a
+              href="#guide"
+              role="button"
+              onClick={(e) => {
+                e.preventDefault();
+                fromMenu(toggleGuide)();
+              }}
+            >
+              <b>Quick guide</b>
+              <span>How Riskline works</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="#email"
+              role="button"
+              onClick={(e) => {
+                e.preventDefault();
+                fromMenu(toggleEmail)();
+              }}
+            >
+              <b>Email notifications</b>
+              <span>Alerts for this market</span>
+            </a>
+          </li>
+          {HELP_ITEMS.map(({ text, url, note }) => (
+            <li key={text}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                <b>{text}</b>
+                <span>{note} ↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <WinnerWallet variant="menu" />
+      </WinnerSheet>
+
+      <WinnerSheet
+        ref={help}
+        title="Help"
+        className="sa-menu rl-help"
+        closeLabel="Close help"
+      >
+        <ul className="sa-menu-apps">
+          {HELP_ITEMS.map(({ text, url, note }) => (
+            <li key={text}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                <b>{text}</b>
+                <span>{note} ↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </WinnerSheet>
+
+      <FirstVisitGuide
+        isVisible={isGuideOpen}
+        closeGuide={() => toggleGuide(false)}
+      />
+      {/* mount only while open so the verification polling stops on close */}
+      {isEmailOpen ? (
+        <EmailUpdatesModal isOpen={isEmailOpen} toggleIsOpen={toggleEmail} />
+      ) : null}
+    </>
   );
 };
 

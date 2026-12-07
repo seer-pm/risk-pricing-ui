@@ -1,0 +1,46 @@
+/*
+  The Kleros UI library (Button, Modal, Slider, Tooltip, FileUploader…) on the winner's tokens. Unlayered on
+  purpose: the library declares its variables inside @layer base, so these win. The tokens themselves come from
+  @seer-pm/ui-kit (the winner's tokens.css); the kit sets the `dark` class beside html[data-theme].
+*/
+:root {
+  /* The app's own names, kept so nothing that reads them breaks */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --red-2: var(--neg);
+  --green-2: var(--pos);
+
+  --klerosUIComponentsPrimaryPurple: var(--violet-press);
+  --klerosUIComponentsSecondaryPurple: var(--btn-2-fg);
+  --klerosUIComponentsMediumPurple: var(--violet-soft);
+  --klerosUIComponentsLightPurple: var(--surface-2);
+  --klerosUIComponentsPrimaryBlue: var(--violet);
+  --klerosUIComponentsSecondaryBlue: var(--btn-2-fg);
+  --klerosUIComponentsMediumBlue: var(--violet-soft);
+  --klerosUIComponentsLightBlue: var(--surface-2);
+  --klerosUIComponentsPrimaryText: var(--text);
+  --klerosUIComponentsSecondaryText: var(--text-2);
+  --klerosUIComponentsStroke: var(--border);
+  --klerosUIComponentsLightGrey: var(--surface-2);
+  --klerosUIComponentsWhiteBackground: var(--surface);
+  --klerosUIComponentsLightBackground: var(--bg);
+  --klerosUIComponentsDefaultShadow: #0000000a;
+  --klerosUIComponentsHoveredShadow: #00000014;
+  --klerosUIComponentsSuccess: var(--pos);
+  --klerosUIComponentsSuccessLight: var(--pos-soft);
+  --klerosUIComponentsWarning: var(--warn);
+  --klerosUIComponentsWarningLight: var(--warn-soft);
+  --klerosUIComponentsError: var(--neg);
+  --klerosUIComponentsErrorLight: var(--neg-soft);
+  --klerosUIComponentsTint: var(--btn-2-fg);
+  --klerosUIComponentsTintMedium: var(--violet-soft);
+  --klerosUIComponentsTintPurple: var(--violet-soft);
+  --klerosUIComponentsBaseRadius: 6px;
+}
+
+:root.dark {
+  /* Library primary is a fill AND link text here; #7D33FF is not text on dark */
+  --klerosUIComponentsPrimaryBlue: var(--btn-2-fg);
+  --klerosUIComponentsDefaultShadow: #00000000;
+  --klerosUIComponentsHoveredShadow: #00000040;
+}
