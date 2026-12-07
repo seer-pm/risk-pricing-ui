@@ -148,7 +148,7 @@ export function mountRiskline(R, env) {
     if (!list.length) return '<div class="ef-empty dv-empty"><p class="ef-empty-title">No assets selected.</p><p>' + esc(o.empty || 'Pick a category or an asset above to plot it.') + '</p></div>';
     var rows = list.slice().sort(function (a, b) { return b.pdYearly - a.pdYearly; }).map(function (a) {
       var p = a.pdYearly * 100, w = logPct(p), flip = w > 55;
-      return '<li data-cat="' + esc(a.category) + '"><a class="rl-bars-n" href="' + assetHref(a.name) + '" title="' + esc(a.name) + '"><i aria-hidden="true"></i>' + esc(a.name) + '</a>' +
+      return '<li data-cat="' + esc(a.category) + '"' + (o.colour ? ' style="--cc:' + o.colour(a.name) + '"' : '') + '><a class="rl-bars-n" href="' + assetHref(a.name) + '" title="' + esc(a.name) + '"><i aria-hidden="true"></i>' + esc(a.name) + '</a>' +
         '<span class="rl-bars-plot"><span class="rl-bars-bar" style="width:' + w.toFixed(2) + '%;background:' + barFill(p) + '"></span>' +
         '<span class="rl-bars-v' + (flip ? ' is-flip' : '') + '" style="--x:' + w.toFixed(2) + '%"><b>' + esc(pctS(a.pdYearly)) + '</b> a year · ' + esc(pctS(a.pdQuarterly)) + ' a quarter</span></span></li>';
     }).join('');
@@ -879,7 +879,7 @@ export function mountRiskline(R, env) {
       $('[data-pick="none"]', MAIN).disabled = !pick.length;
       $('[data-pick="all"]', MAIN).disabled = pick.length >= Math.min(MAX, ASSETS.length);
       if (view === 'bars') {
-        $('#rp-hc').innerHTML = barsHTML(ASSETS.filter(function (a) { return pick.indexOf(a.name) >= 0; }), { empty: 'Pick an asset below to plot it.' });
+        $('#rp-hc').innerHTML = barsHTML(ASSETS.filter(function (a) { return pick.indexOf(a.name) >= 0; }), { empty: 'Pick an asset below to plot it.', colour: function (n) { return COLS[pick.indexOf(n)]; } });
         $('#rp-hl').innerHTML = '';
         return;
       }
@@ -888,7 +888,8 @@ export function mountRiskline(R, env) {
         owned(function () { I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' }); });
         // Riskline: the chart's own note speaks of a snapshot; say what is actually missing
         var cn = $('#rp-hc .if-chart-note');
-        if (cn) cn.textContent = !series.length ? 'Pick an asset above to draw its line.' : (META.historyFailed ? 'The price history could not be loaded. The dots are the current prices.' : 'No price history yet. The dots are the current prices.');
+        if (cn) cn.hidden = !series.length; // with no picks, the key line under the chart says what to do
+        if (cn && series.length) cn.textContent = (META.historyFailed ? 'The price history could not be loaded. The dots are the current prices.' : 'No price history yet. The dots are the current prices.');
       } else {
         U.charts.mount($('#rp-hc'), 'line', { series: series, h: PHONE.matches ? 260 : 340, x: { time: true, format: function (v) { return day(new Date(v * 1000)).replace(/ \d{4}$/, ''); } }, y: { format: function (v) { return fmt.num(v, v < 1 ? 1 : 0) + '%'; }, label: 'Per year', min: 0 }, label: 'Yearly default risk of ' + pick.join(', ') });
       }

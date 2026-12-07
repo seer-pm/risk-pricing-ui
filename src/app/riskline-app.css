@@ -115,8 +115,6 @@
 }
 .rl-bars-scroll {
   position: relative;
-  max-height: 560px;
-  overflow-y: auto;
   padding: var(--space-6) var(--space-2) var(--space-2) 0;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -358,4 +356,9 @@
 }
 #rp-hc .if-chart-plot path[stroke] {
   transition: opacity var(--dur-fast, 120ms) ease;
+}
+
+/* History picks: a disabled ghost button stays bare (the kit fills disabled buttons) */
+[data-pick]:disabled {
+  background: transparent;
 }
