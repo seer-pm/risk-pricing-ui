@@ -15,7 +15,7 @@ export function mountRiskline(R, env) {
   'use strict';
   var U = window.SeerUI, I = window.Infofi || {};
   var esc = U.esc, fmt = U.fmt, icon = U.icon, doc = document;
-  var ASSETS = R.assets.slice(), ZONES = R.meta.zones, CATS = R.meta.categories, HIST = R.history;
+  var META = R.meta, ASSETS = R.assets.slice(), ZONES = R.meta.zones, CATS = R.meta.categories, HIST = R.history;
   var PAGE = env.page || 'board', MAIN = env.main;
   var QUARTER = quarterLabel(R.period.quarter), NEXT = R.period.nextQuarter || {};
 
@@ -23,6 +23,18 @@ export function mountRiskline(R, env) {
   var undo = [];
   function on(t, ev, fn, o) { t.addEventListener(ev, fn, o); undo.push(function () { t.removeEventListener(ev, fn, o); }); }
   function watch(o) { undo.push(function () { o.disconnect(); }); return o; }
+  // ui.js's radios and tabs (and the chart through them) bind window resize listeners they never remove: record them
+  // Riskline: the last time this asset's own price moved (the history keeps a point at every move of any asset)
+  function assetLastMove(name) {
+    var v = (R.history.pdYearlyByAsset || {})[name] || [], t = R.history.times || [], at = null, prev = null;
+    for (var i = 0; i < v.length; i++) { if (v[i] == null) continue; if (prev != null && v[i] !== prev) at = t[i]; prev = v[i]; }
+    return at;
+  }
+  function owned(fn) {
+    var add = window.addEventListener;
+    window.addEventListener = function (t, h, o) { add.call(window, t, h, o); undo.push(function () { window.removeEventListener(t, h, o); }); };
+    try { return fn(); } finally { window.addEventListener = add; }
+  }
   function later(fn, ms) { var id = setTimeout(fn, ms); undo.push(function () { clearTimeout(id); }); }
   function mqOn(mq, fn) { if (mq.addEventListener) { mq.addEventListener('change', fn); undo.push(function () { mq.removeEventListener('change', fn); }); } else { mq.addListener(fn); undo.push(function () { mq.removeListener(fn); }); } }
   function bodyAdd(html) { var t = doc.createElement('div'); t.innerHTML = html; var nodes = Array.prototype.slice.call(t.childNodes); nodes.forEach(function (n) { doc.body.appendChild(n); undo.push(function () { if (n.parentNode) n.parentNode.removeChild(n); }); }); return nodes; }
@@ -207,14 +219,16 @@ export function mountRiskline(R, env) {
       if (e.key === 'Enter') { var h = filtered(); if (st.q && h.length === 1) env.go(assetHref(h[0].name)); else if (st.q && !h.length) U.shake($('.rp-find'), 'No asset by that name'); }
       if (e.key === 'Escape' && input.value) { input.value = ''; st.q = ''; render(); }
     });
-    U.radios(gCat, function (v) { st.cat = v; render(); });
-    U.radios(gZone, function (v) { st.zone = v; render(); });
-    U.radios(gGroup, function (v) { st.group = v; st.focus = null; render(); });
+    owned(function () {
+      U.radios(gCat, function (v) { st.cat = v; render(); });
+      U.radios(gZone, function (v) { st.zone = v; render(); });
+      U.radios(gGroup, function (v) { st.group = v; st.focus = null; render(); });
+    });
     sel.addEventListener('change', function () { st.rating = sel.value; render(); });
     $$('.dv-legend-b').forEach(function (b) { b.addEventListener('click', function () { var c = b.getAttribute('data-cat'); st.cat = st.cat === c ? 'all' : c; setRadio(gCat, st.cat); render(); }); });
     listHost.addEventListener('rp:sort', function () { drawBoardList(filtered(), true); });
     render();
-    if (window.ResizeObserver) { var lw = body.clientWidth; watch(new ResizeObserver(function () { if (Math.abs(body.clientWidth - lw) > 4) { lw = body.clientWidth; render(); } })).observe(body); }
+    if (window.ResizeObserver) { var lw = body.clientWidth; watch(new ResizeObserver(function () { if (!MAIN.isConnected) return; if (Math.abs(body.clientWidth - lw) > 4) { lw = body.clientWidth; render(); } })).observe(body); }
     if (param('view') === 'list') requestAnimationFrame(function () { listSec.scrollIntoView({ block: 'start' }); });
     oddsChart($('.rp-odds', MAIN)); gapChart($('.rp-gap', MAIN));
     playOnce($('#rp-moved'), $('.rp-odds', MAIN), 1400);
@@ -326,7 +340,7 @@ export function mountRiskline(R, env) {
       var tradeSpan = (t0.getUTCMonth() === t1.getUTCMonth() ? t0.getUTCDate() : shortDay(t0)) + ' to ' + shortDay(t1);
       var n = od.trades.length;
       line = (WORDS[n] || n) + (n === 1 ? ' price move, ' + shortDay(t0) : ' price moves, ' + tradeSpan) + (od.pts.length && od.trades[n - 1][0] < od.pts[od.pts.length - 1][0] ? '; flat since' : '');
-    } else line = 'No price moves since the market opened';
+    } else line = META.historyFailed ? 'The price history could not be loaded.' : 'No price moves since the market opened';
     return '<section class="' + cls + '" id="rp-moved"' + (play ? ' data-play' : '') + ' aria-labelledby="rp-moved-h">' + secHead('rp-moved-h', 'How the odds moved in ' + QUARTER + '.') +
       '<p class="rp-msec-line">' + esc(line) + '</p>' +
       '<div class="rp-odds"></div>' + (more || '') + '</section>';
@@ -734,13 +748,13 @@ export function mountRiskline(R, env) {
       '<div class="rp-est" data-zone="' + z + '"><p class="rp-est-k">Market estimate</p><p class="rp-est-v">' + esc(pctY(a.pdYearly)) + '</p><p class="rp-est-u">chance of default within a year</p>' +
       '<p class="rp-est-n">' + esc(rank === 1 ? 'Riskiest' : ordinal(rank) + ' riskiest') + ' of ' + ASSETS.length + ' · quarterly ' + esc(pctY(a.pdQuarterly)) + ' · token price ' + esc(fmt.price(a.price, 'sDAI', 6)) + '</p></div>' +
       '<div class="rp-cred"><p class="rp-est-k">Credora rating' + (cr.url ? ' <a href="' + esc(cr.url) + '" target="_blank" rel="noopener">Credora page ↗</a>' : '') + '</p>' +
-      '<p class="rp-cred-v"' + (r ? '' : ' data-none') + '>' + esc(r || 'Not rated') + '</p><p class="rp-est-u">' + esc(cr.ratingType || (r ? '' : 'Credora has no rating for ' + a.name)) + (isNum(cr.avgRiskScore) ? ' · average ' + esc(fmt.num(cr.avgRiskScore, 2)) + ' of 5' : '') + '</p>' +
+      '<p class="rp-cred-v"' + (r ? '' : ' data-none') + '>' + esc(r || (META.credoraFailed ? 'Unavailable' : 'Not rated')) + '</p><p class="rp-est-u">' + esc(cr.ratingType || (r ? '' : META.credoraFailed ? 'Credora ratings could not be loaded' : 'Credora has no rating for ' + a.name)) + (isNum(cr.avgRiskScore) ? ' · average ' + esc(fmt.num(cr.avgRiskScore, 2)) + ' of 5' : '') + '</p>' +
       (subs ? '<ul class="rp-subs" aria-label="Credora sub-scores, out of 5">' + subs + '</ul>' : '') +
       (cr.note ? '<p class="rp-est-n">' + esc(cr.note) + '</p>' : '') +
       // Riskline: the rated contract on Ethereum, as the app's Risk Panel listed it
       (cr.contract ? '<p class="rp-est-n">Ethereum contract <a href="https://etherscan.io/address/' + esc(cr.contract) + '" target="_blank" rel="noopener" title="' + esc(cr.contract) + '">' + esc(fmt.address(cr.contract)) + ' ↗</a></p>' : '') + '</div></section>' +
       '<section class="rp-sec" aria-labelledby="rp-hist-h"><div class="rp-sec-head"><h2 class="if-h2" id="rp-hist-h">Since the market opened</h2><span class="rp-readout" id="rp-readout" aria-hidden="true"></span></div>' +
-      '<p class="rp-sec-line">' + esc(first ? pctY(first[1]) + ' on ' + day(new Date(first[0])) + ', ' + pctY(last[1]) + (ENDED ? ' at the end of trading.' : ' now.') + (R.period.lastTrade ? ' Last price move ' + day(R.period.lastTrade) + '.' : '') : 'No price history for this asset yet.') + '</p>' +
+      '<p class="rp-sec-line">' + esc(first ? pctY(first[1]) + ' on ' + day(new Date(first[0])) + ', ' + pctY(last[1]) + (ENDED ? ' at the end of trading.' : ' now.') + (assetLastMove(a.name) ? ' Last price move ' + day(assetLastMove(a.name)) + '.' : '') : 'No price history for this asset yet.') + '</p>' +
       '<div class="rp-chart" id="rp-chart"></div></section>' +
       '<section class="rp-sec" aria-label="What counts as default"><div class="ef-acc t-acc rp-acc" data-open="false"><button type="button" class="ef-acc-head t-acc-head"><span>What counts as default</span>' + icon('chevron-down', { className: 't-acc-chevron' }) + '</button>' +
       '<div class="t-acc-panel"><div class="t-acc-panel-inner rp-acc-body"><p>' + esc(R.period.defaultDefinition.intro) + '</p><ul>' + R.period.defaultDefinition.rules.map(function (x) { return '<li><b>' + esc(x.name) + '</b>: ' + esc(x.text) + '</li>'; }).join('') + '</ul><p>' + esc(R.period.defaultDefinition.window) + '</p></div></div></div></section>' +
@@ -784,7 +798,7 @@ export function mountRiskline(R, env) {
       (P.resolved ? '<div data-rl-slot="hero"></div>' : '') +
       '<section class="rp-life" aria-labelledby="rp-life-h"><h2 class="ef-sr-only" id="rp-life-h">The market’s dates</h2><ol class="rp-life-track" style="--done:' + x(new Date(Math.min(now, Date.parse(P.tradingEnds))).toISOString()) + '%">' + stops.map(function (s) {
         var reached = s[1] && Date.parse(s[1]) <= now;
-        return '<li class="' + (reached ? 'is-done' : 'is-wait') + '" style="--x:' + (s[1] ? x(s[1]) : 100) + '%"><i aria-hidden="true"></i><b>' + esc(s[0]) + '</b><span>' + esc(s[1] ? day(s[1]) : 'no answer yet') + '</span></li>';
+        return '<li class="' + (reached ? 'is-done' : 'is-wait') + '" style="--x:' + (s[1] ? x(s[1]) : 100) + '%"><i aria-hidden="true"></i><b>' + esc(s[0]) + '</b><span>' + esc(s[1] ? day(s[1]) : (s[0] === 'Answer on Reality.eth' ? 'no answer yet' : 'not known')) + '</span></li>';
       }).join('') + '</ol><p class="rp-life-note">' + (P.resolved ? 'The market has resolved; winning tokens redeem on Predict.' : 'Nothing pays out until an answer is posted.') + '</p></section>' +
       '<section class="rp-qnums" aria-label="The quarter in numbers">' +
       '<div><p class="rp-est-k">Any of the ' + ASSETS.length + ' defaults within a year</p><p class="rp-qv">' + esc(pctY(R.noToAll.pdAnyYearly)) + '</p><p class="rp-est-n">' + esc('None defaults: ' + pctY(R.noToAll.probabilityYearly)) + '</p></div>' +
@@ -821,7 +835,10 @@ export function mountRiskline(R, env) {
       $('#rp-pick-n').textContent = pick.length + ' of ' + MAX + ' picked';
       var series = pick.map(function (n, i) { return { label: n, color: COLS[i], points: steps(n) }; });
       if (I.chart && I.chart.price) {
-        I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' });
+        owned(function () { I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' }); });
+        // Riskline: the chart's own note speaks of a snapshot; say what is actually missing
+        var cn = $('#rp-hc .if-chart-note');
+        if (cn) cn.textContent = !series.length ? 'Pick an asset above to draw its line.' : (META.historyFailed ? 'The price history could not be loaded. The dots are the current prices.' : 'No price history yet. The dots are the current prices.');
       } else {
         U.charts.mount($('#rp-hc'), 'line', { series: series, h: PHONE.matches ? 260 : 340, x: { time: true, format: function (v) { return day(new Date(v * 1000)).replace(/ \d{4}$/, ''); } }, y: { format: function (v) { return fmt.num(v, v < 1 ? 1 : 0) + '%'; }, label: 'Per year', min: 0 }, label: 'Yearly default risk of ' + pick.join(', ') });
       }
@@ -843,6 +860,9 @@ export function mountRiskline(R, env) {
   /* ---------- Boot ---------- */
   ({ board: pageBoard, asset: pageAsset, quarter: pageQuarter, history: pageHistory }[PAGE] || pageBoard)();
   return function dispose() {
+    // A sheet of this page may be open (phone trade sheet, chart point sheet): close it, scrim and key trap with it
+    var openEl = doc.querySelector('.ef-sheet[data-open="true"]');
+    if (openEl && (openEl.id === 'sa-trade-sheet' || openEl.id === SHEET_ID) && U.sheet) U.sheet.close();
     while (undo.length) { try { undo.pop()(); } catch (e) { /* already gone */ } }
     MAIN.innerHTML = '';
   };

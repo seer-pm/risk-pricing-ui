@@ -44,7 +44,9 @@ export const DEFAULT_DEFINITION = (quarterLabel: string) => ({
       text: "relevant to token mechanics (wrapped assets, LSTs, fiat-backed stablecoins)",
     },
   ],
-  window: `Only defaults occurring during ${quarterLabel} count. Defaults caused by events prior to ${quarterLabel.split(" ")[0]} do not count.`,
+  window:
+    `Only defaults occurring during ${quarterLabel} count. ` +
+    `Defaults caused by events prior to ${quarterLabel.split(" ")[0]} do not count.`,
 });
 
 const iso = (sec: number) => new Date(sec * 1000).toISOString();
@@ -136,7 +138,14 @@ const buildModel = (
   const createdAt = finite(raw?.blockTimestamp)
     ? iso(raw!.blockTimestamp as number)
     : hist.from;
-  const finalizeTs = finite(raw?.finalizeTs) ? (raw!.finalizeTs as number) : 0;
+  // Seer reports an unanswered question with a placeholder finalizeTs far in the future (33260976000, year 3024)
+  const ANSWER_PLACEHOLDER_AFTER = Date.UTC(2100, 0, 1) / 1000;
+  const finalizeTs =
+    finite(raw?.finalizeTs) &&
+    (raw!.finalizeTs as number) > 0 &&
+    (raw!.finalizeTs as number) < ANSWER_PLACEHOLDER_AFTER
+      ? (raw!.finalizeTs as number)
+      : 0;
   const now = Date.now();
   const tradingEnds = iso(endTime);
 
@@ -189,6 +198,8 @@ const buildModel = (
           ? new Date(credora.dataUpdatedAt).toISOString()
           : undefined,
       readAt: new Date(market.dataUpdatedAt || now).toISOString(),
+      credoraFailed: !credora.data && credora.isError,
+      historyFailed: !h && history.isError,
     },
     market: {
       id: RISK_PRICING_MARKET_ID,

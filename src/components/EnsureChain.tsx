@@ -8,7 +8,7 @@ const EnsureChain: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { address } = useAccount();
 
   return isUndefined(address) ? (
-    <ConnectWallet text="Connect To Predict" />
+    <ConnectWallet text="Connect to predict" />
   ) : (
     children
   );

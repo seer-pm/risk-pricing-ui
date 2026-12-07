@@ -134,7 +134,7 @@ const PredictAll = ({
                 )}
               />
             }
-            text="Predict Selected"
+            text="Predict selected"
             onPress={toggleIsOpen}
             isDisabled={!enabled}
           />

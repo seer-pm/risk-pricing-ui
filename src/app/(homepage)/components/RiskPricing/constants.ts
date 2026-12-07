@@ -22,25 +22,25 @@ type AssetCategory = {
 export const ASSET_CATEGORIES: AssetCategory[] = [
   {
     id: "eth",
-    label: "ETH Based",
+    label: "ETH based",
     match: (symbol) => /eth/i.test(symbol),
     color: "#5f78e6",
   },
   {
     id: "usd",
-    label: "USD Based",
+    label: "USD based",
     match: (symbol) => /usd/i.test(symbol),
     color: "#1a9aab",
   },
   {
     id: "btc",
-    label: "BTC Based",
+    label: "BTC based",
     match: (symbol) => /btc/i.test(symbol),
     color: "#b45fd0",
   },
   {
     id: "funds",
-    label: "Funds Based",
+    label: "Funds based",
     match: () => true,
     color: "#8a8a96",
   },
@@ -219,7 +219,8 @@ export const ZONE_LEGEND_GRADIENT = `linear-gradient(to right, ${[
 ].join(", ")})`;
 
 export const MARKET_PD_TOOLTIP =
-  "The market's current consensus on the annualized probability this asset defaults, implied by current trading prices.";
+  "The market's current consensus on the annualized probability this asset defaults, " +
+  "implied by current trading prices.";
 
 // "No To All" is the opposite of a PD: it pays out when nothing defaults, so it
 // needs its own caption and explanation rather than the per-asset one.

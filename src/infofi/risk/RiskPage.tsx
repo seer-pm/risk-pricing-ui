@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
@@ -18,10 +19,14 @@ import {
 
 import { loadWinner } from "../winner";
 
-import AssetTradeCard from "./AssetTradeCard";
-import { ResolvedBanner } from "./parts";
 import { useRiskModel } from "./model";
+import { ResolvedBanner } from "./parts";
 import { mountRiskline } from "./riskline";
+
+// The trade card brings the whole predict flow (wallet, quotes, swaps): only the asset page needs it
+const AssetTradeCard = dynamic(() => import("./AssetTradeCard"), {
+  ssr: false,
+});
 
 export type RiskPageId = "board" | "asset" | "quarter" | "history";
 
@@ -69,24 +74,29 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
     };
   }, []);
 
-  // Redraw only when the numbers change, not on every refetch
-  const stable = useRef<{ sig: string; model: typeof model }>();
-  const sig = model
-    ? JSON.stringify({ ...model, meta: { ...model.meta, readAt: undefined } })
-    : "";
-  if (!stable.current || stable.current.sig !== sig)
-    stable.current = { sig, model };
-  const drawn = stable.current.model;
+  // Draw once every source has settled (Credora and the history arrive after the market), then keep that
+  // drawing: a refetch must not wipe the page (scroll, focus, an open trade card). New data shows on the next
+  // page, which draws from the latest model.
+  const solver = board.market.solver;
+  const settled =
+    !!model &&
+    solver === "done" &&
+    !board.credora.isLoading &&
+    !board.history.isLoading;
+  const latest = useRef(model);
+  latest.current = model;
 
-  useEffect(() => {
+  // A layout effect: its cleanup runs before React detaches <main>, so nothing draws into a removed page
+  useLayoutEffect(() => {
     const el = main.current;
-    if (!ready || !drawn || !el) return;
-    const dispose = mountRiskline(drawn, {
+    const m = latest.current;
+    if (!ready || !settled || !m || !el) return;
+    const dispose = mountRiskline(m, {
       page,
       main: el,
       symbol,
       param: (k: string) => new URLSearchParams(window.location.search).get(k),
-      snapshotLabel: readLabel(drawn.meta.readAt),
+      snapshotLabel: readLabel(m.meta.readAt),
       links: LINKS,
       go: (href: string) => router.push(href),
       onTradeHost: setTradeHost,
@@ -98,7 +108,7 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
       setHeroSlot(null);
       dispose();
     };
-  }, [ready, drawn, page, symbol, quarter, router]);
+  }, [ready, settled, page, symbol, quarter, router]);
 
   // The renderers write plain links; route the app's own through Next
   useEffect(() => {
@@ -138,28 +148,40 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
     [board.assets, symbol],
   );
 
-  const failed = board.market.isError;
+  // No market, or no PDs out of its prices: nothing true to draw
+  const failed = (board.market.isError && !model) || solver === "error";
   return (
     <>
       <main id="main" className="sa-main" ref={main}>
-        {failed && !drawn ? (
+        {failed ? (
           <section className="ef-empty rp-empty">
-            <p className="ef-empty-title">Couldn&apos;t load market data.</p>
+            <p className="ef-empty-title">
+              {solver === "error"
+                ? "Couldn’t work out the default risks."
+                : "Couldn’t load market data."}
+            </p>
             <p>
-              The market feed is unreachable right now. Your predictions are
-              saved in this browser and nothing has been lost.
+              {solver === "error"
+                ? "The market’s prices loaded, but solving them for default risk failed."
+                : "The market feed is unreachable right now."}{" "}
+              Your predictions are saved in this browser and nothing has been
+              lost.
             </p>
             <p className="rp-empty-go">
               <button
                 type="button"
                 className="ef-btn ef-btn--secondary"
-                onClick={() => board.market.refetch()}
+                onClick={() =>
+                  solver === "error"
+                    ? window.location.reload()
+                    : board.market.refetch()
+                }
               >
                 Try again
               </button>
             </p>
           </section>
-        ) : !drawn || !ready ? (
+        ) : !ready || !settled ? (
           <div className="rl-loading">
             <Loader />
           </div>

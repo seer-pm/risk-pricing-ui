@@ -116,7 +116,7 @@ export default function Predict() {
                 >
                   Reset predictions
                 </button>
-                <PredictionsCsvButton text="Export Predictions" />
+                <PredictionsCsvButton text="Export predictions" />
               </div>
             ) : null}
             <PredictAll enabled={hasPredictions} />

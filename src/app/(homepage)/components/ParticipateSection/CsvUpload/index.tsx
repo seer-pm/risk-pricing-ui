@@ -74,7 +74,7 @@ const CsvUploadPopup: React.FC<ICsvUploadPopup> = ({
     >
       <div className="flex size-full flex-col justify-center gap-6">
         <h2 className="text-klerosUIComponentsPrimaryText w-full text-center text-2xl font-semibold">
-          Upload CSV Predictions
+          Upload CSV predictions
         </h2>
         <div
           className={clsx(
@@ -134,7 +134,7 @@ const CsvUpload: React.FC = () => {
   return (
     <div className="flex w-full justify-end">
       <Button
-        text="Upload CSV Predictions"
+        text="Upload CSV predictions"
         variant="secondary"
         onPress={toggleIsOpen}
       />

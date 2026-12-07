@@ -11,7 +11,6 @@ import { Skeleton } from "@/components/Skeleton";
 import WithHelpTooltip from "@/components/WithHelpTooltip";
 
 import { formatPd, SLIDER_PD_DECIMALS } from "@/utils";
-import { getReadableTextColor } from "@/utils/getReadableTextColor";
 
 import {
   logScalePercent,
@@ -22,7 +21,6 @@ import {
 } from "./constants";
 import RiskZoneBar from "./RiskZoneBar";
 import { usePredictionDrag } from "./usePredictionDrag";
-import { interpolateColor } from "./utils";
 
 const LoadingSkeleton: React.FC = () => (
   <div className="relative w-full">
@@ -95,18 +93,12 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
     [marketPercent],
   );
 
-  const color = useMemo(
-    () =>
-      interpolateColor(
-        zone.colors[0],
-        zone.colors[1],
-        (marketPercent - zone.from) / (zone.to - zone.from),
-      ),
-    [marketPercent, zone],
-  );
-
   const theme = useMemo(
-    () => ({ sliderColor: "#D2FFDC", thumbColor: "#D2FFDC" }),
+    // The winner's tokens, so the slider follows light and dark
+    () => ({
+      sliderColor: "var(--risk-low-soft)",
+      thumbColor: "var(--risk-low)",
+    }),
     [],
   );
 
@@ -195,9 +187,10 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
 
           <div
             className={clsx("rounded-base px-2 py-0.75 text-center text-xs")}
+            // The market's zone in the winner's zone-chip colours (they follow light and dark)
             style={{
-              backgroundColor: color,
-              color: getReadableTextColor(color),
+              backgroundColor: `var(--risk-${zone.label.toLowerCase()}-soft)`,
+              color: `var(--risk-${zone.label.toLowerCase()})`,
             }}
           >
             {formatPd(marketPercent, SLIDER_PD_DECIMALS)}

@@ -120,7 +120,7 @@ const NoToAllStrip = ({ outcome }: { outcome: RiskPricingOutcome }) => {
               className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: NO_TO_ALL_COLOR }}
             />
-            <h3 className="text-klerosUIComponentsPrimaryText text-base font-semibold tracking-wide uppercase">
+            <h3 className="text-klerosUIComponentsPrimaryText text-base font-semibold">
               No To All
             </h3>
             <WithHelpTooltip tooltipMsg={NO_TO_ALL_TOOLTIP} place="bottom" />

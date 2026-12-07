@@ -52,7 +52,7 @@ const Body: React.FC<{
           >
             Reset
           </button>
-          <PredictionsCsvButton text="Export Predictions" />
+          <PredictionsCsvButton text="Export predictions" />
         </div>
       ) : null}
       <PredictAll enabled={hasPredictions} variant="trade" />

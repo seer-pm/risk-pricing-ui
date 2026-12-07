@@ -4,16 +4,18 @@ import { AppFooter, type FooterColumn } from "@seer-pm/ui-kit";
 
 import { useMarketData } from "@/hooks/useMarketData";
 
-/** The app's columns, in the winner's footer (the kit's AppFooter, .ef-footer.if-foot.sa-foot). */
+/**
+ * The winner's columns (Seer app, Build, Community), with its Seer app pages pointed at the live app and docs.
+ * Riskline's own pages are in the top bar; its API is linked from the board.
+ */
 const COLUMNS: FooterColumn[] = [
   {
-    title: "Riskline",
+    title: "Seer app",
     links: [
-      { label: "Board", href: "/" },
-      { label: "Predict", href: "/predict" },
-      { label: "Quarters", href: "/quarters" },
-      { label: "History", href: "/history" },
-      { label: "Riskline API", href: "/api/v1/risk-pricing" },
+      { label: "Ask", href: "https://app.seer.pm/create-market" },
+      { label: "Markets", href: "https://app.seer.pm" },
+      { label: "How it works", href: "https://docs.seer.pm" },
+      { label: "Developers", href: "https://docs.seer.pm/developers/api" },
     ],
   },
   {
@@ -23,7 +25,7 @@ const COLUMNS: FooterColumn[] = [
       { label: "llms.txt", href: "https://docs.seer.pm/llms.txt" },
       { label: "SDK", href: "https://www.npmjs.com/package/@seer-pm/sdk" },
       { label: "Docs", href: "https://docs.seer.pm" },
-      { label: "GitHub", href: "https://github.com/seer-pm/risk-pricing-ui" },
+      { label: "GitHub", href: "https://github.com/seer-pm" },
     ],
   },
   {
@@ -39,11 +41,12 @@ const COLUMNS: FooterColumn[] = [
 const Footer: React.FC = () => {
   const { data } = useMarketData();
   const n = data?.outcomes ? data.outcomes.length - 2 : undefined;
+  const prices = n ? `${n} prices` : "prices";
   return (
     <AppFooter
       appId="risk"
       columns={COLUMNS}
-      note={`Default risk from Riskline's market on Gnosis, solved from its ${n ?? ""}${n ? " " : ""}prices; ratings from Credora.`}
+      note={`Default risk from Riskline's market on Gnosis, solved from its ${prices}; ratings from Credora.`}
     />
   );
 };

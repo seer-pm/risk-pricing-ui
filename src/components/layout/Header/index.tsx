@@ -198,7 +198,8 @@ const Header: React.FC = () => {
             </li>
           ))}
         </ul>
-        {/* Riskline: the app's own controls, in the sheet's list style */}
+        <WinnerWallet variant="menu" />
+        {/* Riskline: the app's own controls, in the sheet's list style, after the winner's wallet */}
         <p className="sa-menu-label">Riskline</p>
         <ul className="sa-menu-apps">
           <li>
@@ -227,16 +228,20 @@ const Header: React.FC = () => {
               <span>Alerts for this market</span>
             </a>
           </li>
-          {HELP_ITEMS.map(({ text, url, note }) => (
-            <li key={text}>
-              <a href={url} target="_blank" rel="noopener noreferrer">
-                <b>{text}</b>
-                <span>{note} ↗</span>
-              </a>
-            </li>
-          ))}
+          <li>
+            <a
+              href="#help"
+              role="button"
+              onClick={(e) => {
+                e.preventDefault();
+                fromMenu(() => openSheet(help.current))();
+              }}
+            >
+              <b>Help</b>
+              <span>Questions, bugs, feedback</span>
+            </a>
+          </li>
         </ul>
-        <WinnerWallet variant="menu" />
       </WinnerSheet>
 
       <WinnerSheet
