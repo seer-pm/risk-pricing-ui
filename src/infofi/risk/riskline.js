@@ -52,7 +52,7 @@ export function mountRiskline(R, env) {
   function zoneMeta(id) { return ZONES.filter(function (z) { return z.id === id; })[0]; }
   function zoneWord(id) { var z = zoneMeta(id); return z ? z.label.charAt(0) + z.label.slice(1).toLowerCase() : id; }
   function zoneRange(z) { return z.toPct >= 100 ? z.fromPct + '%+' : z.fromPct + '–' + z.toPct + '%'; }
-  function catLabel(id) { var c = CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.label.replace(/ Based$/, ' based') : id; }
+  function catLabel(id) { var c = CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.label.replace(/ based$/i, ' based') : id; }
   function bySym(s) { s = String(s || '').trim().toLowerCase(); return ASSETS.filter(function (a) { return a.name.toLowerCase() === s; })[0] || null; }
   // Riskline: the pill shows when the prices were read, not the entry's snapshot date
   function snapHTML() { return '<span class="ef-snap">' + icon('clock', { size: 14 }) + esc(env.snapshotLabel) + '</span>'; }
@@ -131,13 +131,47 @@ export function mountRiskline(R, env) {
       return '<button type="button" role="radio" class="t-tab" data-value="' + esc(it[0]) + '" aria-checked="' + (it[0] === cur) + '">' + esc(it[1]) + '</button>';
     }).join('') + '</div>';
   }
+  /* Riskline: the app's risk bars (M11) in winner parts: log scale, yearly and quarterly PD, the zone gradient */
+  var BAR_ZONES = [['low', 0, 2], ['moderate', 2, 5], ['high', 5, 10], ['critical', 10, 100]];
+  function logPct(p) { return p <= 0 ? 0 : Math.log10(p + 1) / Math.log10(101) * 100; }
+  function barFill(p) {
+    var w = logPct(p), stops = [];
+    BAR_ZONES.forEach(function (z) {
+      if (z[1] >= p) return;
+      var a = (logPct(z[1]) / w * 100).toFixed(2), b = (logPct(Math.min(z[2], p)) / w * 100).toFixed(2);
+      stops.push('color-mix(in srgb, var(--risk-' + z[0] + ') 30%, transparent) ' + a + '%', 'color-mix(in srgb, var(--risk-' + z[0] + ') 75%, transparent) ' + b + '%');
+    });
+    return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
+  }
+  function barsHTML(list, o) {
+    o = o || {};
+    if (!list.length) return '<div class="ef-empty dv-empty"><p class="ef-empty-title">No assets selected.</p><p>' + esc(o.empty || 'Pick a category or an asset above to plot it.') + '</p></div>';
+    var rows = list.slice().sort(function (a, b) { return b.pdYearly - a.pdYearly; }).map(function (a) {
+      var p = a.pdYearly * 100, w = logPct(p), flip = w > 55;
+      return '<li data-cat="' + esc(a.category) + '"><a class="rl-bars-n" href="' + assetHref(a.name) + '" title="' + esc(a.name) + '"><i aria-hidden="true"></i>' + esc(a.name) + '</a>' +
+        '<span class="rl-bars-plot"><span class="rl-bars-bar" style="width:' + w.toFixed(2) + '%;background:' + barFill(p) + '"></span>' +
+        '<span class="rl-bars-v' + (flip ? ' is-flip' : '') + '" style="--x:' + w.toFixed(2) + '%"><b>' + esc(pctS(a.pdYearly)) + '</b> a year · ' + esc(pctS(a.pdQuarterly)) + ' a quarter</span></span></li>';
+    }).join('');
+    var axis = [0, 2, 5, 10, 100];
+    return '<div class="rl-bars">' +
+      '<div class="rl-bars-scroll"><div class="rl-bars-grid" aria-hidden="true">' + axis.map(function (v) { return '<i style="--x:' + logPct(v).toFixed(2) + '%"></i>'; }).join('') + '</div>' +
+      '<ol class="rl-bars-rows" aria-label="Yearly and quarterly chance of default, riskiest first">' + rows + '</ol></div>' +
+      '<div class="rl-bars-zones" aria-hidden="true"><span class="rl-bars-band">' + BAR_ZONES.map(function (z) {
+        var a = logPct(z[1]), b = logPct(z[2]);
+        return '<span data-zone="' + z[0] + '" data-short="' + esc({ low: 'Low', moderate: 'Mod.', high: 'High', critical: 'Crit.' }[z[0]]) + '" style="left:' + a.toFixed(2) + '%;width:' + (b - a).toFixed(2) + '%">' + esc(zoneWord(z[0])) + '</span>';
+      }).join('') + '</span><span class="rl-bars-ticks">' + axis.map(function (v) { return '<span style="--x:' + logPct(v).toFixed(2) + '%">' + v + '%</span>'; }).join('') + '</span></div>' +
+      '<p class="rl-bars-cap">Yearly chance of default on a log scale, coloured by zone; the second figure is per quarter.</p>' +
+      (o.noToAll ? '<p class="rl-bars-none"><span>Chance no listed asset defaults</span><b>' + esc(pctY(R.noToAll.probabilityYearly)) + '</b> a year' +
+        (isNum(R.noToAll.probabilityQuarterly) ? ' · ' + esc(pctY(R.noToAll.probabilityQuarterly)) + ' a quarter' : '') + ' · <a href="/predict">No To All</a></p>' : '') +
+      '</div>';
+  }
   function setRadio(group, v) { $$('[role="radio"]', group).forEach(function (r) { r.setAttribute('aria-checked', String(r.getAttribute('data-value') === v)); }); if (group._efRadios) group._efRadios.sync(); }
 
   function pageBoard() {
     var catIds = CATS.map(function (c) { return c.id; }), zoneIds = ZONES.map(function (z) { return z.id; }), rateIds = RATINGS.concat([NOT_RATED]);
     var st = {
       q: (param('q') || '').trim(), cat: oneOf(param('cat'), catIds, 'all'), zone: oneOf(param('zone'), zoneIds, 'all'), rating: oneOf(param('rating'), rateIds, 'any'),
-      group: oneOf(param('group'), ['rating', 'category'], 'rating'),
+      group: oneOf(param('group'), ['rating', 'category'], 'rating'), view: oneOf(param('fig'), ['dots', 'bars'], 'dots'),
       sort: 'pd', dir: 'desc', focus: null, entered: false
     };
     var rcount = {}; ASSETS.forEach(function (a) { var k = ratingKey(a); rcount[k] = (rcount[k] || 0) + 1; });
@@ -152,14 +186,15 @@ export function mountRiskline(R, env) {
       (R.period.resolved ? '<div data-rl-slot="hero"></div>' : '') +
       '<div class="dv-ctl rp-ctl">' +
       '<div class="rp-find t-input-wrap"><label class="ef-sr-only" for="rp-find">Find an asset</label><div class="rp-find-box t-input">' + icon('search') + '<input id="rp-find" type="search" autocomplete="off" spellcheck="false" placeholder="Find an asset · USDS, stETH, cbBTC…" aria-describedby="rp-count"></div></div>' +
-      '<div class="rp-ctl-f"><span class="rp-ctl-k" id="rp-cat-k">Category</span>' + segHTML('rp-cats', 'Category', [['all', 'All']].concat(CATS.map(function (c) { return [c.id, c.label.replace(/ Based$/, '')]; })), st.cat) + '</div>' +
+      '<div class="rp-ctl-f"><span class="rp-ctl-k" id="rp-cat-k">Category</span>' + segHTML('rp-cats', 'Category', [['all', 'All']].concat(CATS.map(function (c) { return [c.id, c.label.replace(/ based$/i, '')]; })), st.cat) + '</div>' +
       '<div class="rp-ctl-f"><span class="rp-ctl-k">Zone</span>' + segHTML('rp-zones', 'Zone', [['all', 'All']].concat(ZONES.map(function (z) { return [z.id, zoneWord(z.id)]; })), st.zone) + '</div>' +
       '<div class="rp-ctl-f"><label class="rp-ctl-k" for="rp-rating">Credora</label><select class="ef-input rp-rating" id="rp-rating"><option value="any">Any rating</option>' +
       rateIds.filter(function (k) { return rcount[k]; }).map(function (k) { return '<option value="' + esc(k) + '"' + (k === st.rating ? ' selected' : '') + '>' + esc(ratingWord(k)) + ' (' + rcount[k] + ')</option>'; }).join('') + '</select></div>' +
       '</div></section>' +
       '<figure class="dv rp-dv" role="figure" aria-labelledby="rp-dv-t">' +
       '<div class="dv-head"><div class="dv-head-t"><h2 class="dv-title" id="rp-dv-t"></h2><p class="dv-count" id="rp-count" aria-live="polite"></p></div>' +
-      '<div class="dv-opts"><div class="rp-ctl-f rp-group-f"><span class="rp-ctl-k">Group by</span>' + segHTML('rp-group', 'Group by', [['rating', 'Rating'], ['category', 'Category']], st.group) + '</div></div></div>' +
+      '<div class="dv-opts"><div class="rp-ctl-f rp-view-f"><span class="rp-ctl-k">View</span>' + segHTML('rp-view', 'View', [['dots', 'Dots'], ['bars', 'Bars']], st.view) + '</div>' +
+      '<div class="rp-ctl-f rp-group-f"><span class="rp-ctl-k">Group by</span>' + segHTML('rp-group', 'Group by', [['rating', 'Rating'], ['category', 'Category']], st.group) + '</div></div></div>' +
       '<ul class="dv-legend" aria-label="Dot colour is the asset category">' + CATS.map(function (c) {
         return '<li><button type="button" class="dv-legend-b" data-cat="' + c.id + '" aria-pressed="false"><i aria-hidden="true"></i>' + esc(catLabel(c.id)) + '</button></li>';
       }).join('') + '</ul>' +
@@ -178,7 +213,7 @@ export function mountRiskline(R, env) {
     U.init(MAIN); U.init($('#' + SHEET_ID));
 
     var input = $('#rp-find'), body = $('#rp-body'), countEl = $('#rp-count'), sel = $('#rp-rating');
-    var gCat = $('.rp-cats'), gZone = $('.rp-zones'), gGroup = $('.rp-group'), listSec = $('#rp-list'), listHost = $('#rp-list-body');
+    var gCat = $('.rp-cats'), gZone = $('.rp-zones'), gGroup = $('.rp-group'), gView = $('.rp-view'), listSec = $('#rp-list'), listHost = $('#rp-list-body');
     input.value = st.q;
     $('a[href="#csv"]', MAIN).addEventListener('click', function (e) { e.preventDefault(); if (env.onCsv) env.onCsv(); });
 
@@ -189,17 +224,20 @@ export function mountRiskline(R, env) {
       try {
         var p = new URLSearchParams();
         if (st.q) p.set('q', st.q); if (st.cat !== 'all') p.set('cat', st.cat); if (st.zone !== 'all') p.set('zone', st.zone);
-        if (st.rating !== 'any') p.set('rating', st.rating); if (st.group !== 'rating') p.set('group', st.group); if (param('view') === 'list') p.set('view', 'list');
+        if (st.rating !== 'any') p.set('rating', st.rating); if (st.group !== 'rating') p.set('group', st.group); if (st.view !== 'dots') p.set('fig', st.view); if (param('view') === 'list') p.set('view', 'list');
         var s = p.toString(); window.history.replaceState(window.history.state, '', window.location.pathname + (s ? '?' + s : ''));
       } catch (e) { /* storage or history blocked */ }
     }
     function render() {
       var hits = filtered();
       countEl.textContent = hits.length + ' of ' + ASSETS.length + ' assets' + (st.q && hits.length === 1 ? '. Press Enter to open ' + hits[0].name + '.' : '');
-      $('#rp-dv-t').textContent = st.group === 'category' ? 'Default risk by category' : 'Default risk by Credora rating';
+      var bars = st.view === 'bars';
+      $('#rp-dv-t').textContent = bars ? 'Default risk, yearly and quarterly' : st.group === 'category' ? 'Default risk by category' : 'Default risk by Credora rating';
+      $('.rp-group-f').hidden = bars;
       $('.dv-legend').hidden = !hits.length;
       $$('.dv-legend-b').forEach(function (b) { var c = b.getAttribute('data-cat'); b.setAttribute('aria-pressed', String(st.cat === c)); b.classList.toggle('is-off', st.cat !== 'all' && st.cat !== c); });
       if (!hits.length) { body.innerHTML = emptyHTML(); $('[data-clear]', body).addEventListener('click', clearAll); }
+      else if (bars) body.innerHTML = barsHTML(hits, { noToAll: true });
       else drawChart(body, ASSETS.filter(passes), st, qHit);
       drawBoardList(hits);
       syncURL();
@@ -223,6 +261,7 @@ export function mountRiskline(R, env) {
       U.radios(gCat, function (v) { st.cat = v; render(); });
       U.radios(gZone, function (v) { st.zone = v; render(); });
       U.radios(gGroup, function (v) { st.group = v; st.focus = null; render(); });
+      U.radios(gView, function (v) { st.view = v; st.focus = null; render(); });
     });
     sel.addEventListener('change', function () { st.rating = sel.value; render(); });
     $$('.dv-legend-b').forEach(function (b) { b.addEventListener('click', function () { var c = b.getAttribute('data-cat'); st.cat = st.cat === c ? 'all' : c; setRadio(gCat, st.cat); render(); }); });
@@ -488,7 +527,7 @@ export function mountRiskline(R, env) {
   /* drawChart(host, shown, st, isHit): log pd axis against an ordinal axis (rating or category); rows instead of columns under 600px */
   function drawChart(host, shown, st, isHit) {
     var W = Math.max(300, host.clientWidth || 1216), flip = W < 600, byCat = st.group === 'category';
-    var groups = byCat ? CATS.map(function (c) { return { key: c.id, label: c.label.replace(/ Based$/, ''), n: 0 }; }) : RATINGS.concat([NOT_RATED]).map(function (k) { return { key: k, label: ratingWord(k), n: 0 }; });
+    var groups = byCat ? CATS.map(function (c) { return { key: c.id, label: c.label.replace(/ based$/i, ''), n: 0 }; }) : RATINGS.concat([NOT_RATED]).map(function (k) { return { key: k, label: ratingWord(k), n: 0 }; });
     var keyOf = byCat ? function (a) { return a.category; } : ratingKey;
     var l0 = Math.log10(Y_DOM[0]), l1 = Math.log10(Y_DOM[1]);
     function lg(v) { return Math.log10(Math.min(Y_DOM[1], Math.max(Y_DOM[0], v))); }
@@ -816,11 +855,15 @@ export function mountRiskline(R, env) {
 
   /* ---------- History (/history) ---------- */
   function pageHistory() {
-    var pick = byPd.slice(-5).reverse().map(function (a) { return a.name; }), MAX = 6;
+    var pick = byPd.slice(-5).reverse().map(function (a) { return a.name; }), MAX = 6, view = oneOf(param('fig'), ['time', 'bars'], 'time');
     var COLS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
     MAIN.innerHTML = '<header class="rp-qhead"><div><h1 class="rp-h1">How the risk moved</h1><p class="rp-sub">' + (HIST.from ? 'Yearly default risk since ' + esc(day(HIST.from)) + '. ' : '') + 'Compare up to ' + MAX + '.</p></div></header>' +
+      // Riskline: the app's two views of the picks (M8), in the winner's segmented tabs
+      '<div class="rl-hist-view">' + segHTML('rl-hview', 'View', [['time', 'Over time'], ['bars', 'Bars']], view) + '</div>' +
       '<section class="rp-hist" aria-label="History chart"><div class="rp-hist-chart" id="rp-hc"></div><div class="rp-hist-legend" id="rp-hl"></div></section>' +
-      '<section class="rp-sec" aria-labelledby="rp-pick-h"><div class="rp-sec-head"><h2 class="if-h2" id="rp-pick-h">Assets</h2><span class="rp-pick-n" id="rp-pick-n" aria-live="polite"></span></div>' +
+      '<section class="rp-sec" aria-labelledby="rp-pick-h"><div class="rp-sec-head"><h2 class="if-h2" id="rp-pick-h">Assets</h2><span class="rl-pick-tools"><span class="rp-pick-n" id="rp-pick-n" aria-live="polite"></span>' +
+      // Riskline: the app's Clear all / Select all (M10); the winner draws six lines at most, so Select all takes the six riskiest
+      '<button type="button" class="ef-btn ef-btn--ghost ef-btn--sm" data-pick="none">Clear all</button><button type="button" class="ef-btn ef-btn--ghost ef-btn--sm" data-pick="all">Select all</button></span></div>' +
       '<div class="rp-pick">' + ZONES.slice().reverse().map(function (z) {
         var list = byPd.filter(function (a) { return zoneOf(a.pdYearly) === z.id; }).reverse(); if (!list.length) return '';
         return '<div class="rp-pick-row"><span class="rp-pick-z">' + zoneChip(z.id) + '</span><span class="rp-pick-bs">' + list.map(function (a) { return '<button type="button" class="rp-pick-b" data-sym="' + esc(a.name) + '" aria-pressed="false">' + esc(a.name) + '</button>'; }).join('') + '</span></div>';
@@ -833,6 +876,13 @@ export function mountRiskline(R, env) {
     function draw() {
       $$('.rp-pick-b').forEach(function (b) { var on = pick.indexOf(b.getAttribute('data-sym')) >= 0; b.setAttribute('aria-pressed', String(on)); b.style.setProperty('--c', on ? COLS[pick.indexOf(b.getAttribute('data-sym'))] : ''); });
       $('#rp-pick-n').textContent = pick.length + ' of ' + MAX + ' picked';
+      $('[data-pick="none"]', MAIN).disabled = !pick.length;
+      $('[data-pick="all"]', MAIN).disabled = pick.length >= Math.min(MAX, ASSETS.length);
+      if (view === 'bars') {
+        $('#rp-hc').innerHTML = barsHTML(ASSETS.filter(function (a) { return pick.indexOf(a.name) >= 0; }), { empty: 'Pick an asset below to plot it.' });
+        $('#rp-hl').innerHTML = '';
+        return;
+      }
       var series = pick.map(function (n, i) { return { label: n, color: COLS[i], points: steps(n) }; });
       if (I.chart && I.chart.price) {
         owned(function () { I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' }); });
@@ -845,6 +895,22 @@ export function mountRiskline(R, env) {
       if (I.chart && I.chart.price && series.length) { $('#rp-hl').innerHTML = '<p class="rp-hist-open">Open: ' + series.map(function (x) { return '<a href="' + assetHref(x.label) + '">' + esc(x.label) + '</a>'; }).join(' · ') + '</p>'; return; }
       $('#rp-hl').innerHTML = series.length ? series.map(function (s) { var last = s.points[s.points.length - 1]; return '<a href="' + assetHref(s.label) + '" style="--c:' + s.color + '"><i aria-hidden="true"></i>' + esc(s.label) + ' <b>' + esc(fmt.num(last[1], 2) + '%') + '</b></a>'; }).join('') : '<p class="rp-hist-empty">Pick an asset below to draw its line.</p>';
     }
+    owned(function () { U.radios($('.rl-hview'), function (v) { view = v; draw(); try { var p = new URLSearchParams(window.location.search); if (v === 'bars') p.set('fig', 'bars'); else p.delete('fig'); var q = p.toString(); window.history.replaceState(window.history.state, '', window.location.pathname + (q ? '?' + q : '')); } catch (e) { /* history blocked */ } }); });
+    $('[data-pick="none"]', MAIN).addEventListener('click', function () { pick = []; draw(); });
+    $('[data-pick="all"]', MAIN).addEventListener('click', function () { pick = byPd.slice().reverse().slice(0, MAX).map(function (a) { return a.name; }); draw(); });
+    // Riskline: the app's legend highlight (M10): pointing at an asset in the key, the open links or the picks dims the other lines
+    function hl(name) {
+      var col = name && pick.indexOf(name) >= 0 ? COLS[pick.indexOf(name)] : null;
+      $$('#rp-hc .if-chart-plot path[stroke]').forEach(function (p) { p.style.opacity = !col || p.getAttribute('stroke') === col ? '' : '0.15'; });
+    }
+    function nameAt(t) {
+      var e = t && t.closest ? t.closest('.rp-pick-b, #rp-hl a, #rp-hc .if-chart-key li') : null; if (!e) return null;
+      return e.getAttribute('data-sym') || e.textContent.trim();
+    }
+    on(MAIN, 'pointerover', function (e) { hl(nameAt(e.target)); });
+    on(MAIN, 'pointerout', function (e) { if (!nameAt(e.relatedTarget)) hl(null); });
+    on(MAIN, 'focusin', function (e) { hl(nameAt(e.target)); });
+    on(MAIN, 'focusout', function () { hl(null); });
     $$('.rp-pick-b').forEach(function (b) {
       b.addEventListener('click', function () {
         var s = b.getAttribute('data-sym'), at = pick.indexOf(s);

@@ -106,3 +106,256 @@
 .t-input > input {
   padding: 1px 2px;
 }
+
+/* ---------- Risk bars (the app's bars view, M11): board figure "Bars" and History "Bars" ---------- */
+.rl-bars {
+  --rl-bars-lab: 128px;
+  display: grid;
+  gap: var(--space-3);
+}
+.rl-bars-scroll {
+  position: relative;
+  max-height: 560px;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-2) var(--space-2) 0;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.rl-bars-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rl-bars-lab);
+  right: var(--space-2);
+  pointer-events: none;
+}
+.rl-bars-grid i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  border-left: 1px dashed var(--chart-grid);
+}
+.rl-bars-rows {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.rl-bars-rows li {
+  display: grid;
+  grid-template-columns: var(--rl-bars-lab) minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+}
+.rl-bars-n {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-right: var(--space-3);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rl-bars-n i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc, var(--text-3));
+}
+@media (hover: hover) {
+  .rl-bars-n:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.rl-bars-plot {
+  position: relative;
+  height: 32px;
+}
+.rl-bars-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 12px;
+  translate: 0 -50%;
+  border-radius: 999px;
+  min-width: 2px;
+}
+.rl-bars-v {
+  position: absolute;
+  left: var(--x);
+  top: 50%;
+  translate: 0 -50%;
+  padding-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rl-bars-v b {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-bars-v.is-flip {
+  top: auto;
+  bottom: calc(50% + 8px);
+  translate: -100% 0;
+  padding: 0;
+}
+.rl-bars-zones {
+  display: grid;
+  gap: var(--space-1);
+  margin-left: var(--rl-bars-lab);
+  margin-right: var(--space-2);
+}
+.rl-bars-band {
+  position: relative;
+  height: 22px;
+}
+.rl-bars-band span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.rl-bars-band [data-zone="low"] {
+  background: var(--risk-low-soft);
+  color: var(--risk-low);
+  border-radius: 999px 0 0 999px;
+}
+.rl-bars-band [data-zone="moderate"] {
+  background: var(--risk-moderate-soft);
+  color: var(--risk-moderate);
+}
+.rl-bars-band [data-zone="high"] {
+  background: var(--risk-high-soft);
+  color: var(--risk-high);
+}
+.rl-bars-band [data-zone="critical"] {
+  background: var(--risk-critical-soft);
+  color: var(--risk-critical);
+  border-radius: 0 999px 999px 0;
+}
+.rl-bars-ticks {
+  position: relative;
+  height: 16px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.rl-bars-ticks span {
+  position: absolute;
+  left: var(--x);
+  translate: -50% 0;
+}
+.rl-bars-ticks span:first-child {
+  translate: 0 0;
+}
+.rl-bars-ticks span:last-child {
+  translate: -100% 0;
+}
+.rl-bars-cap,
+.rl-bars-none {
+  max-width: none;
+}
+.rl-bars-cap {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-bars-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-block: 1px solid var(--border);
+  background: var(--pos-soft);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.rl-bars-none span {
+  color: var(--text);
+}
+.rl-bars-none b {
+  font-family: var(--font-mono);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-bars-none a {
+  color: var(--btn-2-fg);
+  text-decoration: none;
+}
+@media (max-width: 767px) {
+  /* Phones: each row stacks name, bar, then the two figures, so nothing runs off the edge */
+  .rl-bars {
+    --rl-bars-lab: 0px;
+  }
+  .rl-bars-scroll {
+    padding-top: var(--space-2);
+  }
+  .rl-bars-rows li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-height: 0;
+  }
+  .rl-bars-n {
+    font-size: var(--fs-xs);
+  }
+  .rl-bars-plot {
+    height: auto;
+    display: grid;
+    gap: 4px;
+  }
+  .rl-bars-bar {
+    position: relative;
+    top: auto;
+    translate: none;
+    display: block;
+    height: 10px;
+  }
+  .rl-bars-v,
+  .rl-bars-v.is-flip {
+    position: static;
+    translate: none;
+    padding: 0;
+  }
+  .rl-bars-band span {
+    font-size: 0;
+  }
+  .rl-bars-band span::after {
+    content: attr(data-short);
+    font-size: 10px;
+  }
+}
+
+/* ---------- History: the Over time / Bars switch and Clear all / Select all ---------- */
+.rl-hist-view {
+  display: flex;
+  margin-bottom: var(--space-4);
+}
+.rl-pick-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+#rp-hc .if-chart-plot path[stroke] {
+  transition: opacity var(--dur-fast, 120ms) ease;
+}

@@ -186,6 +186,7 @@ const buildModel = (
     noToAll: {
       price: noToAll.outcome.price,
       probabilityYearly: noToAll.pd / 100,
+      probabilityQuarterly: noToAll.quarter / 100,
       pdAnyYearly: 1 - noToAll.pd / 100,
     },
     history: hist,

@@ -1,43 +1,10 @@
 "use client";
 
-import { AppFooter, type FooterColumn } from "@seer-pm/ui-kit";
+import { AppFooter } from "@seer-pm/ui-kit";
 
 import { useMarketData } from "@/hooks/useMarketData";
 
-/**
- * The winner's columns (Seer app, Build, Community), with its Seer app pages pointed at the live app and docs.
- * Riskline's own pages are in the top bar; its API is linked from the board.
- */
-const COLUMNS: FooterColumn[] = [
-  {
-    title: "Seer app",
-    links: [
-      { label: "Ask", href: "https://app.seer.pm/create-market" },
-      { label: "Markets", href: "https://app.seer.pm" },
-      { label: "How it works", href: "https://docs.seer.pm" },
-      { label: "Developers", href: "https://docs.seer.pm/developers/api" },
-    ],
-  },
-  {
-    title: "Build",
-    links: [
-      { label: "API", href: "https://docs.seer.pm/developers/api" },
-      { label: "llms.txt", href: "https://docs.seer.pm/llms.txt" },
-      { label: "SDK", href: "https://www.npmjs.com/package/@seer-pm/sdk" },
-      { label: "Docs", href: "https://docs.seer.pm" },
-      { label: "GitHub", href: "https://github.com/seer-pm" },
-    ],
-  },
-  {
-    title: "Community",
-    links: [
-      { label: "Telegram", href: "https://t.me/Seerpredictionmarket" },
-      { label: "Discord", href: "https://discord.com/invite/rBEB4MYQwV" },
-      { label: "X", href: "https://x.com/seer_pm" },
-    ],
-  },
-];
-
+/** The kit footer (the winner's columns are its default); Riskline adds only its note. */
 const Footer: React.FC = () => {
   const { data } = useMarketData();
   const n = data?.outcomes ? data.outcomes.length - 2 : undefined;
@@ -45,7 +12,6 @@ const Footer: React.FC = () => {
   return (
     <AppFooter
       appId="risk"
-      columns={COLUMNS}
       note={`Default risk from Riskline's market on Gnosis, solved from its ${prices}; ratings from Credora.`}
     />
   );
