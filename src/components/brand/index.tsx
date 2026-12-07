@@ -1,3 +1,4 @@
+/* eslint-disable max-len -- SVG path data, copied as drawn */
 import React from "react";
 
 import { cn } from "@/utils";
