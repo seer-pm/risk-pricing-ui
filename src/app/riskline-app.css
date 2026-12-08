@@ -618,3 +618,101 @@
 [data-pick]:disabled {
   background: transparent;
 }
+
+/* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as the winner's prose ---------- */
+.rl-guide {
+  max-width: 72ch;
+  color: var(--text);
+}
+.rl-guide h1 {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: 0 0 var(--space-4);
+}
+.rl-guide h2 {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: var(--space-12) 0 var(--space-3);
+  scroll-margin-top: 88px;
+}
+.rl-guide h3 {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  margin: var(--space-8) 0 var(--space-2);
+  scroll-margin-top: 88px;
+}
+.rl-guide p,
+.rl-guide ul,
+.rl-guide ol,
+.rl-guide blockquote,
+.rl-guide .ef-table-wrap {
+  margin: 0 0 var(--space-4);
+}
+.rl-guide ul,
+.rl-guide ol {
+  padding-left: 1.4em;
+}
+.rl-guide ul {
+  list-style: disc;
+}
+.rl-guide ol {
+  list-style: decimal;
+}
+.rl-guide li + li {
+  margin-top: var(--space-1);
+}
+.rl-guide li > ul,
+.rl-guide li > ol {
+  margin: var(--space-1) 0 0;
+}
+.rl-guide a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rl-guide strong {
+  font-weight: var(--fw-semibold);
+}
+.rl-guide code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.rl-guide blockquote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.rl-guide blockquote > :last-child {
+  margin-bottom: 0;
+}
+.rl-guide hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-12) 0;
+}
+.rl-guide img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-2) 0 var(--space-6);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+}
+.rl-guide .ef-table th,
+.rl-guide .ef-table td {
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .rl-guide h1 {
+    font-size: var(--fs-3xl);
+  }
+  .rl-guide h2 {
+    font-size: var(--fs-xl);
+  }
+}

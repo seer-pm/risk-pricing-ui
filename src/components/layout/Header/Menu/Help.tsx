@@ -15,5 +15,9 @@ export const HELP_ITEMS = [
     note: "ethereum.org",
     url: "https://ethereum.org/en/wallets/",
   },
-  { text: "FAQ", note: "In the guide", url: beginnerUserGuide },
+  {
+    text: "FAQ",
+    note: "In the guide",
+    url: `${beginnerUserGuide}#common-questions`,
+  },
 ];

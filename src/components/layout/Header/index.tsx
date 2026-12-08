@@ -251,14 +251,26 @@ const Header: React.FC = () => {
         closeLabel="Close help"
       >
         <ul className="sa-menu-apps">
-          {HELP_ITEMS.map(({ text, url, note }) => (
-            <li key={text}>
-              <a href={url} target="_blank" rel="noopener noreferrer">
-                <b>{text}</b>
-                <span>{note} ↗</span>
-              </a>
-            </li>
-          ))}
+          {HELP_ITEMS.map(({ text, url, note }) => {
+            // The guides are pages of Riskline: they open here, without the outbound arrow
+            const external = /^https?:\/\//.test(url);
+            return (
+              <li key={text}>
+                <a
+                  href={url}
+                  {...(external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                >
+                  <b>{text}</b>
+                  <span>
+                    {note}
+                    {external ? " ↗" : ""}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </WinnerSheet>
 

@@ -7,11 +7,10 @@ import LucideLandMark from "@/assets/svg/lucide-landmark.svg";
 import LucideScale from "@/assets/svg/lucide-scale.svg";
 import LucideShield from "@/assets/svg/lucide-shield.svg";
 
-export const beginnerUserGuide =
-  "https://jagged-ironclad-e1b.notion.site/Default-Risk-Prediction-Markets-Beginner-User-Guide-35da95a2cc7d80fba056c16d17e99303?source=copy_link";
+// The user guides live in the app (src/content/guides/*.md, drawn by app/(homepage)/guide/[slug])
+export const beginnerUserGuide = "/guide/beginner";
 
-export const advancedUserGuide =
-  "https://jagged-ironclad-e1b.notion.site/Default-Risk-Prediction-Markets-Under-the-hood-35da95a2cc7d80429390eda234554ec8?source=copy_link";
+export const advancedUserGuide = "/guide/advanced";
 
 export const tgLink = "https://t.me/+HrYn_tzqTGFlYTc0";
 

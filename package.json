@@ -26,6 +26,7 @@
     "graphql-request": "^7.3.1",
     "graphql-tag": "^2.12.6",
     "lightweight-charts": "^5.0.8",
+    "marked": "12.0.2",
     "micro-memoize": "^4.2.0",
     "next": "14.2.35",
     "papaparse": "^5.5.3",
