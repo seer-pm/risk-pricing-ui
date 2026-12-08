@@ -7,8 +7,8 @@ import { downloadCsvFile } from "@/utils/csv";
 import { RISK_PRICING_MARKET_ID } from "@/consts/markets";
 
 /**
- * Advanced: the market on Seer (LP or trade single outcome tokens) and the latest market data as CSV, as the
- * winner's quiet ghost buttons (.if-trade-more-row) inside the Predict card's "More" disclosure.
+ * The market on Seer (LP or trade single outcome tokens) and the latest market data as CSV: two small text
+ * links at the foot of the Predict card, always shown (every trade card carries a visible Seer link).
  */
 const AdvancedSection: React.FC = () => {
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
@@ -29,9 +29,8 @@ const AdvancedSection: React.FC = () => {
     );
   };
   return (
-    <div className="if-trade-more-row">
+    <p className="rl-pred-links">
       <a
-        className="ef-btn ef-btn--ghost"
         href={`https://app.seer.pm/markets/100/${RISK_PRICING_MARKET_ID}`}
         target="_blank"
         rel="noreferrer noopener"
@@ -40,13 +39,12 @@ const AdvancedSection: React.FC = () => {
       </a>
       <button
         type="button"
-        className="ef-btn ef-btn--ghost"
         onClick={handleDownload}
         title="The latest market data (updated in the last 24 hours)"
       >
         Download market data (CSV)
       </button>
-    </div>
+    </p>
   );
 };
 export default AdvancedSection;

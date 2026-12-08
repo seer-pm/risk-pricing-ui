@@ -229,9 +229,34 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.rl-pred-side .if-trade-more-row .ef-btn,
 .rl-trade .if-trade-more-row a {
   text-decoration: none;
+}
+/* The card's foot links: trade on Seer, market data as CSV (small text links, as .rp-quiet) */
+.rl-pred-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.rl-pred-links a,
+.rl-pred-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  color: var(--btn-2-fg);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .rl-pred-links a:hover,
+  .rl-pred-links button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 /* Below 1024px the asset cards need the full width: one column, the card after the list */
 @media (max-width: 1023px) {

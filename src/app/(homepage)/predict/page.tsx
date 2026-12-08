@@ -155,10 +155,7 @@ export default function Predict() {
                 </div>
               ) : null}
               <PredictAll enabled={hasPredictions} variant="trade" />
-              <details className="if-trade-more">
-                <summary>Advanced: the market on Seer</summary>
-                <AdvancedSection />
-              </details>
+              <AdvancedSection />
               <p className="if-trade-wallet">
                 <WinnerIcon name="wallet" size={14} />
                 <span>One trade wallet on Gnosis sends every estimate.</span>
