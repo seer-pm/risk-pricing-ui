@@ -205,7 +205,10 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
             (z-[1] above) covers it while it rests on the market value. */}
         <span
           aria-hidden="true"
-          className="bg-klerosUIComponentsPrimaryText pointer-events-none absolute top-1 w-0.75 -translate-x-1/2 rounded-full"
+          className={clsx(
+            "bg-klerosUIComponentsPrimaryText pointer-events-none absolute top-1",
+            "w-0.75 -translate-x-1/2 rounded-full",
+          )}
           style={{
             left: `${marketPos}%`,
             height: `calc(${MARKET_ROW_TOP} - 0.25rem)`,

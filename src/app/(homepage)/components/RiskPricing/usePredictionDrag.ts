@@ -56,9 +56,9 @@ export const usePredictionDrag = ({
     ),
   );
 
-  // Whether the user has ever set a value here. Without it the market marker
-  // would sit permanently slipped down on first paint, when the thumb still
-  // rests exactly on the market value.
+  // Whether the user has ever set a value here. Until then the thumb rests on
+  // the market value, which the market pill already reads out, so the slider
+  // keeps its own value label hidden.
   //
   // "No To All" never has a stored prediction of its own, so any asset
   // prediction - whether made on an asset slider or by dragging No To All -

@@ -84,9 +84,8 @@ export default function Predict() {
                 <CsvUpload />
               </div>
               <p className="rp-sec-line">
-                Predict as many assets as you like: the same capital backs every
-                estimate at once. Assets you leave alone stay at the
-                market&rsquo;s price.
+                Choose how many assets you predict: the same capital backs every
+                estimate at once.
               </p>
 
               {isError ? (

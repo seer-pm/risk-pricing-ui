@@ -82,13 +82,7 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-/* ---------- Loading and errors, inside .sa-main ---------- */
-.rl-loading {
-  display: grid;
-  place-items: center;
-  min-height: 60vh;
-}
-
+/* ---------- Loading, inside .sa-main ---------- */
 /* The page's shape in the winner's skeleton bars (core.css .ef-skel-*), pulsing with its t-skel-pulse
    for as long as the data takes (the winner pulses once: its skeletons wait a beat, these wait on a feed) */
 .rl-skel {
@@ -198,7 +192,7 @@
 
 /* ---------- Predict: the app's batch flow, laid out like the winner's asset page ----------
    Estimates in the main column (as .rp-acols), the winner's trade card beside them, pinned while the list
-   scrolls. Phones: one column, the card after the list. */
+   scrolls. Under 1024px: one column, the card after the list. */
 .rl-pred {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
@@ -239,15 +233,11 @@
 .rl-trade .if-trade-more-row a {
   text-decoration: none;
 }
+/* Below 1024px the asset cards need the full width: one column, the card after the list */
 @media (max-width: 1023px) {
   .rl-pred {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: var(--space-6);
-  }
-}
-@media (max-width: 767px) {
-  .rl-pred {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
   }
   .rl-pred-side {
     position: static;
