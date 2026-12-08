@@ -1,5 +1,6 @@
-import { Marked, Renderer } from "marked";
 import type { Metadata } from "next";
+
+import { Marked, Renderer } from "marked";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
