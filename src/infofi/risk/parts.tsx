@@ -24,33 +24,27 @@ const next = (q: string) => {
   return +m[2] === 4 ? `${+m[1] + 1}-Q1` : `${m[1]}-Q${+m[2] + 1}`;
 };
 
-/** The winner's quarter switch (risk.js quarterSwitch, .rp-qs) for the React pages. */
-export const QuarterSwitch: React.FC<{ current?: string }> = ({ current }) => {
+/**
+ * The winner's quarter switch (risk.js quarterSwitch) as one quiet line, for Predict: the estimates there
+ * always go to the current market, so the quarter is context rather than a choice. Same two links as the
+ * switch: the quarter's page, and the next quarter's "not open yet" page.
+ */
+export const QuarterLine: React.FC = () => {
   const q = getRiskPricingMarket()!.quarter;
   const n = next(q);
-  const ms = endTime * 1000 - Date.now();
-  const ended = ms <= 0;
-  const left = (() => {
-    const m = Math.floor(ms / 60000);
-    const d = Math.floor(m / 1440);
-    const h = Math.floor((m % 1440) / 60);
-    return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m % 60}m`;
-  })();
+  const end = new Date(endTime * 1000);
+  const month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  const day = `${end.getUTCDate()} ${month[end.getUTCMonth()]}`;
+  const ended = endTime * 1000 <= Date.now();
   return (
-    <nav className="rp-qs" aria-label="Quarter">
-      <Link
-        href={`/quarters?q=${q}`}
-        aria-current={current === q ? "page" : undefined}
-      >
-        <b>{quarterLabel(q)}</b>
-        <span>{ended ? "trading ended" : `ends in ${left}`}</span>
+    <nav className="rl-qline" aria-label="Quarter">
+      <Link href={`/quarters?q=${q}`} className="rl-qline-cur">
+        <i aria-hidden="true" data-ended={String(ended)} />
+        {quarterLabel(q)} market
+        <span>{ended ? `trading ended ${day}` : `trading ends ${day}`}</span>
       </Link>
-      <Link
-        href={`/quarters?q=${n}`}
-        aria-current={current === n ? "page" : undefined}
-      >
-        <b>{quarterLabel(n)}</b>
-        <span>coming soon</span>
+      <Link href={`/quarters?q=${n}`} className="rl-qline-next">
+        {quarterLabel(n)}: coming soon →
       </Link>
     </nav>
   );
@@ -94,6 +88,108 @@ export const DefaultAccordion: React.FC = () => {
     </div>
   );
 };
+
+export type SkeletonPage =
+  | "board"
+  | "asset"
+  | "quarter"
+  | "history"
+  | "predict";
+
+const Bar: React.FC<{ w: string; h?: string; className?: string }> = ({
+  w,
+  h,
+  className,
+}) => (
+  <span
+    className={`ef-skel-bar${className ? ` ${className}` : ""}`}
+    style={{ width: w, ...(h ? { height: h } : {}) }}
+  />
+);
+
+const SkelHead: React.FC<{
+  lines?: number;
+  aside?: boolean;
+  top?: boolean;
+}> = ({ lines = 1, aside = true, top = false }) => (
+  <div className={`rl-skel-head${top ? "is-top" : ""}`}>
+    <div className="rl-skel-stack">
+      <Bar w="min(420px, 80%)" className="rl-skel-h1" />
+      {lines > 1 ? <Bar w="min(300px, 60%)" className="rl-skel-h1" /> : null}
+      <Bar w="min(360px, 70%)" className="rl-skel-sub" />
+    </div>
+    {aside ? <span className="rl-skel-qs" /> : null}
+  </div>
+);
+
+/** A card in the winner's figure frame (.dv): its title and caption bars, the rest left quiet */
+const SkelPanel: React.FC<{ h: number; className?: string }> = ({
+  h,
+  className,
+}) => (
+  <div
+    className={`rl-skel-panel${className ? ` ${className}` : ""}`}
+    style={{ minHeight: h }}
+  >
+    <Bar w="min(220px, 60%)" className="ef-skel-bar--lg" />
+    <Bar w="min(140px, 40%)" />
+  </div>
+);
+
+const SkelRows: React.FC<{ n: number }> = ({ n }) => (
+  <div className="rl-skel-rows">
+    {Array.from({ length: n }, (_, i) => (
+      <span key={i} className="ef-skel-row" />
+    ))}
+  </div>
+);
+
+/**
+ * Loading state for the risk pages: the page's own shape in the winner's skeleton bars (core.css
+ * .ef-skel-bar / .ef-skel-row, --skeleton), pulsing until the market, its solve, Credora and the history
+ * have all arrived.
+ */
+export const RiskSkeleton: React.FC<{ page: SkeletonPage }> = ({ page }) => (
+  <div className="rl-skel" aria-busy="true" aria-live="polite">
+    <p className="ef-sr-only">Loading market data…</p>
+    {page === "asset" ? (
+      <>
+        <Bar w="160px" />
+        <SkelHead aside={false} />
+        <div className="rl-skel-acols">
+          <div className="rl-skel-stack">
+            <SkelPanel h={220} />
+            <SkelPanel h={300} />
+          </div>
+          <SkelPanel h={420} className="rl-skel-side" />
+        </div>
+      </>
+    ) : page === "predict" ? (
+      <>
+        <span className="ef-skel-row" />
+        <SkelPanel h={120} />
+        <SkelRows n={6} />
+      </>
+    ) : (
+      <>
+        <SkelHead
+          lines={page === "board" ? 2 : 1}
+          aside={page !== "history"}
+          top={page === "board"}
+        />
+        {page === "board" ? (
+          <div className="rl-skel-ctl">
+            <Bar w="260px" h="40px" />
+            <Bar w="200px" h="40px" />
+            <Bar w="220px" h="40px" />
+          </div>
+        ) : null}
+        <SkelPanel h={page === "quarter" ? 200 : 440} />
+        <SkelRows n={page === "board" ? 8 : 5} />
+      </>
+    )}
+  </div>
+);
 
 /** Once the market resolves: what each winning outcome paid (the app's ResolvedBanner, in winner parts). */
 export const ResolvedBanner: React.FC = () => {

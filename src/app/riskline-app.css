@@ -82,10 +82,6 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.rl-trade .if-trade-more-row a {
-  text-decoration: none;
-}
-
 /* ---------- Loading and errors, inside .sa-main ---------- */
 .rl-loading {
   display: grid;
@@ -93,13 +89,260 @@
   min-height: 60vh;
 }
 
-/* ---------- Predict: the app's batch flow under the winner's page head ---------- */
-.rl-predict {
+/* The page's shape in the winner's skeleton bars (core.css .ef-skel-*), pulsing with its t-skel-pulse
+   for as long as the data takes (the winner pulses once: its skeletons wait a beat, these wait on a feed) */
+.rl-skel {
   display: grid;
   gap: var(--space-6);
 }
-.rl-predict .rp-sec {
+.rl-skel .ef-skel-bar,
+.rl-skel .ef-skel-row,
+.rl-skel-qs {
+  animation: t-skel-pulse calc(var(--pulse-dur) * 1.6) ease-in-out infinite;
+}
+.rl-skel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.rl-skel-head.is-top {
+  align-items: flex-start;
+}
+.rl-skel-stack {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rl-skel .rl-skel-h1 {
+  height: calc(var(--fs-4xl) * 0.9);
+  border-radius: var(--radius-row);
+}
+.rl-skel .rl-skel-sub {
+  height: var(--fs-md);
+  margin-top: var(--space-1);
+}
+.rl-skel-qs {
+  flex: none;
+  width: 200px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--skeleton);
+}
+.rl-skel-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.rl-skel-ctl .ef-skel-bar {
+  border-radius: var(--radius-pill);
+  max-width: 100%;
+}
+.rl-skel-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.rl-skel-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+.rl-skel-acols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-8);
+  align-items: start;
+}
+@media (max-width: 1023px) {
+  .rl-skel-acols {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 767px) {
+  .rl-skel .rl-skel-h1 {
+    height: calc(var(--fs-3xl) * 0.9);
+  }
+  .rl-skel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rl-skel-acols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Phones trade from the bottom sheet, not a side card */
+  .rl-skel-side {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-skel .ef-skel-bar,
+  .rl-skel .ef-skel-row,
+  .rl-skel-qs {
+    animation: none;
+  }
+}
+
+/* ---------- Tables: the sticky first cell fades with its row ----------
+   The kit fades the row's background over 120ms but swaps the sticky first cell's own background at once,
+   so the asset column lit up a beat before the rest. Same transition on that cell: one change, one moment. */
+.ef-table tbody tr > :first-child {
+  transition: background-color 120ms var(--ease-out);
+}
+
+/* ---------- Predict: the app's batch flow, laid out like the winner's asset page ----------
+   Estimates in the main column (as .rp-acols), the winner's trade card beside them, pinned while the list
+   scrolls. Phones: one column, the card after the list. */
+.rl-pred {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-8);
+  align-items: start;
+}
+.rl-pred-main {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.rl-pred-side {
+  position: sticky;
+  top: calc(64px + var(--space-6));
+  min-width: 0;
+}
+.rl-pred-est .rp-sec-head {
+  align-items: center;
+}
+.rl-pred-list {
+  display: grid;
+  gap: var(--space-4);
+}
+.rl-pred-note {
   margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.rl-pred-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rl-pred-side .if-trade-more-row .ef-btn,
+.rl-trade .if-trade-more-row a {
+  text-decoration: none;
+}
+@media (max-width: 1023px) {
+  .rl-pred {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 767px) {
+  .rl-pred {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rl-pred-side {
+    position: static;
+  }
+}
+
+/* Predict's asset groups and cards in the winner's card language: no hard outline, the card shadow and
+   radius, the hover fill of its rows */
+.rl-group-head {
+  min-height: 56px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  transition: background-color 120ms var(--ease-out);
+}
+.rl-group-all {
+  color: var(--btn-2-fg);
+}
+.rl-asset > div > #expand-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (hover: hover) {
+  .rl-group-head:hover,
+  .rl-asset > div > #expand-button:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* The quarter as one quiet line under the page head (Predict): the current market, and the next one */
+.rl-qline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--fs-sm);
+}
+.rl-qline a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  text-decoration: none;
+}
+.rl-qline-cur {
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-qline-cur span {
+  color: var(--text-2);
+  font-weight: var(--fw-regular);
+}
+.rl-qline-cur i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pos);
+}
+.rl-qline-cur i[data-ended="true"] {
+  background: var(--text-3);
+}
+.rl-qline-next {
+  color: var(--text-2);
+}
+@media (hover: hover) {
+  .rl-qline-cur:hover {
+    background: var(--surface-3);
+  }
+  .rl-qline-next:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* "What counts as default": the winner's card-filled accordion has no inset of its own (Board, asset,
+   Quarters, Predict); give its head and body the card's padding */
+.rp-acc {
+  padding: 0 var(--space-6);
+}
+/* On the last paragraph, not the panel: the panel folds to 0fr, and padding there would stay open */
+.rp-acc-body > :last-child {
+  margin-bottom: var(--space-4);
+}
+@media (max-width: 767px) {
+  .rp-acc {
+    padding: 0 var(--space-4);
+  }
 }
 
 /* ---------- Tailwind's preflight zeroes form padding; the winner's inputs keep the browser's ---------- */

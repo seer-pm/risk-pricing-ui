@@ -132,14 +132,17 @@ const CsvUploadPopup: React.FC<ICsvUploadPopup> = ({
 const CsvUpload: React.FC = () => {
   const [isOpen, toggleIsOpen] = useToggle(false);
   return (
-    <div className="flex w-full justify-end">
-      <Button
-        text="Upload CSV predictions"
-        variant="secondary"
-        onPress={toggleIsOpen}
-      />
+    <>
+      {/* The winner's secondary button (core.css .ef-btn) */}
+      <button
+        type="button"
+        className="ef-btn ef-btn--secondary ef-btn--sm"
+        onClick={toggleIsOpen}
+      >
+        Upload CSV predictions
+      </button>
       {isOpen ? <CsvUploadPopup {...{ isOpen, toggleIsOpen }} /> : null}
-    </div>
+    </>
   );
 };
 export default CsvUpload;

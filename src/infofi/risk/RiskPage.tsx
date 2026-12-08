@@ -9,7 +9,6 @@ import { createPortal } from "react-dom";
 import { useDownloadMarketCsv } from "@/hooks/useDownloadMarketCsv";
 
 import { EMAIL_EVENT } from "@/components/layout/Header";
-import Loader from "@/components/Loader";
 
 import {
   advancedUserGuide,
@@ -20,7 +19,7 @@ import {
 import { loadWinner } from "../winner";
 
 import { useRiskModel } from "./model";
-import { ResolvedBanner } from "./parts";
+import { ResolvedBanner, RiskSkeleton } from "./parts";
 import { mountRiskline } from "./riskline";
 
 // The trade card brings the whole predict flow (wallet, quotes, swaps): only the asset page needs it
@@ -182,9 +181,7 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
             </p>
           </section>
         ) : !ready || !settled ? (
-          <div className="rl-loading">
-            <Loader />
-          </div>
+          <RiskSkeleton page={page} />
         ) : null}
       </main>
       {heroSlot ? createPortal(<ResolvedBanner />, heroSlot) : null}
