@@ -90,9 +90,9 @@ const PredictSteps: React.FC<IPredictSteps> = ({
 
     if (toBeAddedSeerCredits && toBeAddedSeerCredits > 0n) {
       steps.push({
-        title: "Add Foresight Credits to wallet",
+        title: "Add Credits to wallet",
         party: isAddingSeerCredits ? <Spinner className="mb-1" /> : "",
-        subtitle: `Adding ${formatValue(toBeAddedSeerCredits)} Foresight Credits`,
+        subtitle: `Adding ${formatValue(toBeAddedSeerCredits)} Credits`,
         Icon: isSeerCreditsAdded ? CheckOutline : CircleOutline,
         state: isAddingSeerCredits
           ? "loading"

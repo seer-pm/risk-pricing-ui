@@ -76,7 +76,7 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
           <span className="text-klerosUIComponentsSecondaryText text-xs">
             Balance: {formatValue(balance ?? 0n)} &nbsp;
             {selectedToken === TokenType.sDAI ? "sDAI" : "xDAI"}
-            {isUsingCredits ? " ( + Foresight credits)" : null}
+            {isUsingCredits ? " ( + credits)" : null}
           </span>
           <LightButton
             small
