@@ -29,7 +29,7 @@ const AdvancedSection: React.FC = () => {
     );
   };
   return (
-    <p className="rl-pred-links">
+    <p className="rl-card-links">
       <a
         href={`https://app.seer.pm/markets/100/${RISK_PRICING_MARKET_ID}`}
         target="_blank"

@@ -84,22 +84,17 @@ const AssetTradeCard: React.FC<{
     <TradeWalletProvider>
       <Body outcome={outcome} outcomes={outcomes} />
     </TradeWalletProvider>
-    <details className="if-trade-more">
-      <summary>More: the {outcome.outcome} token on Seer</summary>
-      <div className="if-trade-more-row">
-        <a
-          className="ef-btn ef-btn--ghost"
-          href={seerOutcomeUrl(outcome.outcomeIndex)}
-          target="_blank"
-          rel="noopener"
-        >
-          Trade {outcome.outcome} on Seer ↗
-        </a>
-        <a className="ef-btn ef-btn--ghost" href="/predict">
-          Every estimate on Predict
-        </a>
-      </div>
-    </details>
+    {/* Always shown, as on Predict: every trade card carries a visible Seer link */}
+    <p className="rl-card-links">
+      <a
+        href={seerOutcomeUrl(outcome.outcomeIndex)}
+        target="_blank"
+        rel="noopener"
+      >
+        LP or trade the tokens on Seer ↗
+      </a>
+      <a href="/predict">Every estimate on Predict</a>
+    </p>
     <p className="if-trade-wallet">
       <WinnerIcon name="wallet" size={14} />
       <span>One trade wallet on Gnosis sends every estimate.</span>

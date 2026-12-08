@@ -229,19 +229,17 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.rl-trade .if-trade-more-row a {
-  text-decoration: none;
-}
-/* The card's foot links: trade on Seer, market data as CSV (small text links, as .rp-quiet) */
-.rl-pred-links {
+/* A trade card's foot links (asset page, Predict): trade on Seer, and Predict or the market data as CSV.
+   Small text links, always shown */
+.rl-card-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-4);
   margin: 0;
   font-size: var(--fs-sm);
 }
-.rl-pred-links a,
-.rl-pred-links button {
+.rl-card-links a,
+.rl-card-links button {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -252,8 +250,8 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .rl-pred-links a:hover,
-  .rl-pred-links button:hover {
+  .rl-card-links a:hover,
+  .rl-card-links button:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
