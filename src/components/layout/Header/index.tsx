@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { EfIcon, SeerMark, useTheme } from "@seer-pm/ui-kit";
+import { EfIcon, useTheme } from "@seer-pm/ui-kit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToggle } from "react-use";
@@ -11,6 +11,7 @@ import { closeSheet, openSheet } from "@/infofi/winner";
 import { WinnerIcon } from "@/infofi/WinnerIcon";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
+import { SeerMark } from "@/components/brand";
 import WinnerWallet from "@/components/ConnectWallet/WinnerWallet";
 import EmailUpdatesModal from "@/components/EmailUpdates/EmailUpdatesModal";
 import FirstVisitGuide from "@/components/Guides/FirstVisit";
@@ -116,7 +117,7 @@ const Header: React.FC = () => {
             href="/"
             aria-label="Riskline by Seer, the board"
           >
-            <SeerMark size={24} />
+            <SeerMark size={34} />
             <span className="sa-name">Riskline</span>
             <span className="sa-by">by Seer</span>
           </Link>
