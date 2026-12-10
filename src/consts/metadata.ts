@@ -3,12 +3,13 @@ import { Metadata } from "next";
 export const websiteUrl = "https://risk.seer.pm";
 export const siteName = "risk.seer.pm";
 
-const title = "Riskline | Seer";
+/** Every tab reads "<page> · Riskline by Seer" (the winner's "History · Notch by Seer"); the board is plain */
+const title = "Riskline by Seer";
 const description =
   "How likely is each DeFi asset to default this year? One Seer market prices 33 assets.";
 
 export const metadata: Metadata = {
-  title,
+  title: { default: title, template: `%s · ${title}` },
   description,
   metadataBase: new URL(websiteUrl),
   twitter: {

@@ -28,7 +28,7 @@ export const generateMetadata = ({
   params: { slug: string };
 }): Metadata => {
   const guide = GUIDES[params.slug as Slug];
-  return guide ? { title: `${guide.title} | Riskline` } : {};
+  return guide ? { title: guide.title } : {};
 };
 
 const slugify = (text: string) =>
