@@ -125,10 +125,11 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
   );
 
   const theme = useMemo(
-    // The winner's tokens, so the slider follows light and dark
+    // Kit tokens (the fill up to the thumb, and the thumb's ring); the track and the thumb's own
+    // colour are set by .rl-pd-slider in riskline-app.css
     () => ({
-      sliderColor: "var(--risk-low-soft)",
-      thumbColor: "var(--risk-low)",
+      sliderColor: "var(--violet-soft)",
+      thumbColor: "var(--surface)",
     }),
     [],
   );
@@ -159,18 +160,13 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
       <div className="relative w-full" ref={track}>
         <Slider
           className={clsx(
-            "w-full",
+            // rl-pd-slider: the kit look (track --surface-3, thumb --violet), in riskline-app.css
+            "rl-pd-slider w-full",
             // The Slider's own value label is centred on the thumb and runs off
             // the track at either end; the clamped one below replaces it.
             "[&_#slider-label]:invisible",
             // The thumb (the label's parent) paints over the market stem
             "[&_div:has(>#slider-label)]:z-[1]",
-
-            // Thumb — reads against the track in both themes.
-            "[&_[role=slider]]:border-4",
-            "[&_[role=slider]]:border-klerosUIComponentsWhiteBackground",
-            "[&_[role=slider]]:bg-klerosUIComponentsWhiteBackground",
-            "[&_[role=slider]]:shadow-md",
           )}
           step={0.0001}
           maxValue={maxValue}
@@ -191,7 +187,7 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
           ref={value}
           aria-hidden="true"
           className={clsx(
-            "text-klerosUIComponentsPrimaryText pointer-events-none absolute -top-6 -translate-x-1/2",
+            "pointer-events-none absolute -top-6 -translate-x-1/2 text-[var(--violet)]",
             "text-sm leading-5 font-semibold whitespace-nowrap",
             !showValue && "invisible",
           )}
@@ -206,7 +202,7 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
         <span
           aria-hidden="true"
           className={clsx(
-            "bg-klerosUIComponentsPrimaryText pointer-events-none absolute top-1",
+            "pointer-events-none absolute top-1 bg-[var(--text-2)]",
             "w-0.75 -translate-x-1/2 rounded-full",
           )}
           style={{
@@ -234,7 +230,7 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
           {/* pointer-events-auto: the marker wrapper disables pointer events so
             it never blocks the slider, but the tooltip still needs hover. */}
           <div className="pointer-events-auto flex items-center justify-center whitespace-nowrap">
-            <label className="text-klerosUIComponentsPrimaryText text-xs">
+            <label className="text-xs text-[var(--text-2)]">
               Market PD (Ann.)
             </label>
             <WithHelpTooltip tooltipMsg={MARKET_PD_TOOLTIP} place="top" />

@@ -116,19 +116,11 @@ export type Zone = {
    * Pastel pair used to FILL an area at this risk level: the asset bars in
    * MarketEstimateRisk and the market pin on a PredictionSlider.
    *
-   * Deliberately NOT the legend palette below. These fills are wide, and the
+   * Deliberately NOT the legend's --risk-* tokens (zoneToken). These fills are wide, and the
    * asset bars carry a category colour at 70% opacity on top of them, which a
    * saturated pair would drown.
    */
   colors: string[];
-  /**
-   * Saturated colour for the legend LINE and its icon pill.
-   *
-   * The legend is a thin rule rather than a filled band, and the pastel pair
-   * above is all but invisible at that weight against the light background -
-   * saturation is what carries the colour once the height is gone.
-   */
-  accent: string;
 };
 
 export const zones: Zone[] = [
@@ -137,28 +129,24 @@ export const zones: Zone[] = [
     from: 0,
     to: 2,
     colors: ["#d5efe2", "#e6f5ed"],
-    accent: "#1f9e62",
   },
   {
     label: "MODERATE",
     from: 2,
     to: 5,
     colors: ["#f6ead2", "#f3dcb3"],
-    accent: "#c98a1d",
   },
   {
     label: "HIGH",
     from: 5,
     to: 10,
     colors: ["#f6d9cb", "#f1c0a8"],
-    accent: "#d0632f",
   },
   {
     label: "CRITICAL",
     from: 10,
     to: 100,
     colors: ["#f3c3c3", "#ea9a9b"],
-    accent: "#d6403f",
   },
 ];
 export const zoneAxis = zones
@@ -187,36 +175,15 @@ export const logScaleToValue = (percent: number): number =>
  * Track position of a zone's centre, 0..100.
  *
  * The legend places a zone's icon and label here AND anchors that zone's
- * gradient stop here, so a pill always sits on solid colour of its own accent -
+ * gradient stop here, so a pill always sits on solid colour of its own zone -
  * icon and line cannot drift apart.
- *
- * Declared below logScalePercent on purpose: ZONE_LEGEND_GRADIENT runs it at
- * module load, and a const arrow function is still in its TDZ above this point.
  */
 export const zoneMidpointPercent = (zone: Zone): number =>
   (logScalePercent(zone.from) + logScalePercent(zone.to)) / 2;
 
-/**
- * One continuous ramp across the whole legend track.
- *
- * A zone reaches its own accent at its icon - the band midpoint - and then holds
- * it flat to the end of the band, so every pill sits on solid colour of its own
- * accent and all the blending happens in the gaps between pills. The first zone
- * opens on its accent and the last runs out to 100%, which leaves a flat green
- * start and a flat red tail with three transitions in between.
- *
- * Nothing here marks a zone boundary; the axis ticks below the track do that.
- *
- * Declared below logScalePercent and zoneMidpointPercent on purpose: this runs
- * both at module load, and a const arrow function is still in its TDZ above.
- */
-export const ZONE_LEGEND_GRADIENT = `linear-gradient(to right, ${[
-  `${zones[0].accent} 0%`,
-  ...zones.flatMap((zone) => [
-    `${zone.accent} ${zoneMidpointPercent(zone)}%`,
-    `${zone.accent} ${logScalePercent(zone.to)}%`,
-  ]),
-].join(", ")})`;
+/** A zone's colour as the kit token (--risk-low, --risk-moderate, ...), for light and dark */
+export const zoneToken = (zone: Zone): string =>
+  `var(--risk-${zone.label.toLowerCase()})`;
 
 export const MARKET_PD_TOOLTIP =
   "The market's current consensus on the annualized probability this asset defaults, " +
