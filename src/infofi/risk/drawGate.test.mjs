@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
-import { readyToDraw } from "./drawGate.ts";
+import { modelSignature, readyToDraw } from "./drawGate.ts";
 import { mountRiskline } from "./riskline.js";
 
 const settled = {
@@ -186,4 +186,30 @@ describe("the resolved banner's slot on /quarters (R1)", () => {
       assert.match(out.html, /<div data-rl-slot="hero"><\/div>/);
     });
   }
+});
+
+describe("modelSignature (R4: when to offer new prices)", () => {
+  const base = model({ resolved: false });
+  it("is the same for a refetch with the same numbers", () => {
+    const again = structuredClone(base);
+    assert.equal(modelSignature(again), modelSignature(base));
+  });
+  it("changes when a PD moves", () => {
+    const moved = structuredClone(base);
+    moved.assets[0].pdYearly = 0.013;
+    assert.notEqual(modelSignature(moved), modelSignature(base));
+  });
+  it("changes when the market resolves or Credora comes back", () => {
+    const resolved = structuredClone(base);
+    resolved.period.resolved = true;
+    assert.notEqual(modelSignature(resolved), modelSignature(base));
+    const failed = structuredClone(base);
+    failed.meta.credoraFailed = true;
+    const back = structuredClone(base);
+    back.meta.credoraFetchedAt = "2026-12-10T10:05:00.000Z";
+    assert.notEqual(modelSignature(failed), modelSignature(back));
+  });
+  it("is empty without a model", () => {
+    assert.equal(modelSignature(undefined), "");
+  });
 });

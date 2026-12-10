@@ -100,6 +100,8 @@ export const useRiskHistory = () =>
   useQuery<RiskPricingHistory>({
     queryKey: ["riskPricingHistory"],
     staleTime: 5 * 60 * 1000,
+    // One retry, not three: a failing source would hold the risk pages' skeleton for ~7 s (R4)
+    retry: 1,
     queryFn: async () => {
       const res = await fetch("/api/v1/risk-pricing/history");
       if (!res.ok) throw new Error(`History request failed (${res.status})`);

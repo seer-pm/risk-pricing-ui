@@ -18,7 +18,7 @@ import {
 
 import { loadWinner } from "../winner";
 
-import { readyToDraw } from "./drawGate";
+import { modelSignature, readyToDraw } from "./drawGate";
 import { useRiskModel } from "./model";
 import { ResolvedBanner, RiskSkeleton } from "./parts";
 import { mountRiskline } from "./riskline";
@@ -76,17 +76,29 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
 
   // Draw once every source has settled (Credora, the history and the on-chain resolution read arrive after
   // the market), then keep that drawing: a refetch must not wipe the page (scroll, focus, an open trade card).
-  // New data shows on the next page, which draws from the latest model.
+  // When a refetch brings numbers that differ from the drawing, a "New prices" pill offers the redraw (R4);
+  // the next page draws from the latest model anyway.
   const solver = board.market.solver;
-  const settled = readyToDraw({
+  const settledNow = readyToDraw({
     hasModel: !!model,
     solver,
     credoraLoading: board.credora.isLoading,
     historyLoading: board.history.isLoading,
     resolutionLoading: resolution.isLoading,
   });
+  // Once drawn, stay drawn: a source that failed (no data) and is fetched again on window focus reads
+  // "loading" again, which used to put the skeleton back into <main> over the renderers' DOM, wipe the page
+  // and leave React removing nodes that were no longer there
+  const settledOnce = useRef(false);
+  if (settledNow) settledOnce.current = true;
+  const settled = settledOnce.current;
   const latest = useRef(model);
   latest.current = model;
+  const [drawKey, setDrawKey] = useState(0);
+  const [drawnSig, setDrawnSig] = useState("");
+  const keepScroll = useRef<number | null>(null);
+  const sig = modelSignature(model);
+  const fresh = settled && drawnSig !== "" && sig !== drawnSig;
 
   // A layout effect: its cleanup runs before React detaches <main>, so nothing draws into a removed page
   useLayoutEffect(() => {
@@ -106,11 +118,17 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
       onCsv: () => downloadRef.current(),
     });
     setHeroSlot(el.querySelector<HTMLElement>('[data-rl-slot="hero"]'));
+    setDrawnSig(modelSignature(m));
+    // A redraw asked for from the pill keeps the reader where they were
+    if (keepScroll.current !== null) {
+      window.scrollTo(0, keepScroll.current);
+      keepScroll.current = null;
+    }
     return () => {
       setHeroSlot(null);
       dispose();
     };
-  }, [ready, settled, page, symbol, quarter, router]);
+  }, [ready, settled, page, symbol, quarter, router, drawKey]);
 
   // The renderers write plain links; route the app's own through Next
   useEffect(() => {
@@ -187,6 +205,21 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
           <RiskSkeleton page={page} />
         ) : null}
       </main>
+      {fresh ? (
+        <div className="rl-fresh" role="status">
+          <span>New numbers are in.</span>
+          <button
+            type="button"
+            className="ef-btn ef-btn--primary ef-btn--sm"
+            onClick={() => {
+              keepScroll.current = window.scrollY;
+              setDrawKey((k) => k + 1);
+            }}
+          >
+            Show them
+          </button>
+        </div>
+      ) : null}
       {heroSlot ? createPortal(<ResolvedBanner />, heroSlot) : null}
       {tradeHost && asset
         ? createPortal(

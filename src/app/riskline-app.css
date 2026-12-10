@@ -82,6 +82,27 @@
   list-style: none;
 }
 
+/* ---------- Every risk page: "New prices are in" once a refetch changes the numbers (R4) ---------- */
+/* Under the top bar (64px), above the page and below the sheets (70+) */
+.rl-fresh {
+  position: fixed;
+  z-index: 35;
+  top: 76px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 32px);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--overlay-bg);
+  box-shadow: var(--elev-overlay);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
 /* ---------- Asset page: the winner's trade card (.if-trade) holding the app's estimate and Predict ---------- */
 .rl-trade .rl-trade-est {
   display: flex;
