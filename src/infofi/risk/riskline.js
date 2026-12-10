@@ -182,8 +182,9 @@ export function mountRiskline(R, env) {
       '<div class="rp-hero-top"><div><h1 class="rp-h1" id="rp-h1">How likely is each asset to default this year?</h1>' +
       '<p class="rp-sub">' + ASSETS.length + ' DeFi assets, one Seer market, placed by Credora rating.</p></div>' +
       quarterSwitch(R.period.quarter) + '</div>' +
-      // Riskline: once the market resolves, the payout banner (React fills it)
-      (R.period.resolved ? '<div data-rl-slot="hero"></div>' : '') +
+      // Riskline: the payout banner's slot, always there: React fills it once the market resolves, even if the
+      // resolution read lands after this drawing (empty, it takes no space)
+      '<div data-rl-slot="hero"></div>' +
       '<div class="dv-ctl rp-ctl">' +
       '<div class="rp-find t-input-wrap"><label class="ef-sr-only" for="rp-find">Find an asset</label><div class="rp-find-box t-input">' + icon('search') + '<input id="rp-find" type="search" autocomplete="off" spellcheck="false" placeholder="Find an asset · USDS, stETH, cbBTC…" aria-describedby="rp-count"></div></div>' +
       '<div class="rp-ctl-f"><span class="rp-ctl-k" id="rp-cat-k">Category</span>' + segHTML('rp-cats', 'Category', [['all', 'All']].concat(CATS.map(function (c) { return [c.id, c.label.replace(/ based$/i, '')]; })), st.cat) + '</div>' +
@@ -833,8 +834,8 @@ export function mountRiskline(R, env) {
     function x(iso) { return ((Date.parse(iso) - t0) / (t1 - t0) * 100).toFixed(2); }
     var hasMoney = isNum(act.liquidityUSD);
     MAIN.innerHTML = '<header class="rp-qhead"><div><h1 class="rp-h1">' + esc(QUARTER) + '</h1><p class="rp-sub">' + esc(R.market.uiQuestion) + '</p></div>' + quarterSwitch(q) + '</header>' +
-      // Riskline: once the market resolves, the payout banner (React fills it)
-      (P.resolved ? '<div data-rl-slot="hero"></div>' : '') +
+      // Riskline: the payout banner's slot, always there (see the board)
+      '<div data-rl-slot="hero"></div>' +
       '<section class="rp-life" aria-labelledby="rp-life-h"><h2 class="ef-sr-only" id="rp-life-h">The market’s dates</h2><ol class="rp-life-track" style="--done:' + x(new Date(Math.min(now, Date.parse(P.tradingEnds))).toISOString()) + '%">' + stops.map(function (s) {
         var reached = s[1] && Date.parse(s[1]) <= now;
         return '<li class="' + (reached ? 'is-done' : 'is-wait') + '" style="--x:' + (s[1] ? x(s[1]) : 100) + '%"><i aria-hidden="true"></i><b>' + esc(s[0]) + '</b><span>' + esc(s[1] ? day(s[1]) : (s[0] === 'Answer on Reality.eth' ? 'no answer yet' : 'not known')) + '</span></li>';

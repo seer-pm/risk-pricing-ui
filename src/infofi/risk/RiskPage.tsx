@@ -18,6 +18,7 @@ import {
 
 import { loadWinner } from "../winner";
 
+import { readyToDraw } from "./drawGate";
 import { useRiskModel } from "./model";
 import { ResolvedBanner, RiskSkeleton } from "./parts";
 import { mountRiskline } from "./riskline";
@@ -50,7 +51,7 @@ const readLabel = (iso: string) => {
  * parts that are the app's: the trade card on the asset page, the resolved banner, the email modal and the CSV.
  */
 const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
-  const { model, board } = useRiskModel();
+  const { model, board, resolution } = useRiskModel();
   const main = useRef<HTMLElement>(null);
   const router = useRouter();
   const search = useSearchParams();
@@ -73,15 +74,17 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
     };
   }, []);
 
-  // Draw once every source has settled (Credora and the history arrive after the market), then keep that
-  // drawing: a refetch must not wipe the page (scroll, focus, an open trade card). New data shows on the next
-  // page, which draws from the latest model.
+  // Draw once every source has settled (Credora, the history and the on-chain resolution read arrive after
+  // the market), then keep that drawing: a refetch must not wipe the page (scroll, focus, an open trade card).
+  // New data shows on the next page, which draws from the latest model.
   const solver = board.market.solver;
-  const settled =
-    !!model &&
-    solver === "done" &&
-    !board.credora.isLoading &&
-    !board.history.isLoading;
+  const settled = readyToDraw({
+    hasModel: !!model,
+    solver,
+    credoraLoading: board.credora.isLoading,
+    historyLoading: board.history.isLoading,
+    resolutionLoading: resolution.isLoading,
+  });
   const latest = useRef(model);
   latest.current = model;
 

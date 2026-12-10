@@ -57,6 +57,10 @@
 }
 
 /* ---------- Board / quarter: the payout banner once the market resolves ---------- */
+/* Its slot is always drawn; until React fills it, it takes no space (no gap in the hero's grid) */
+[data-rl-slot="hero"]:empty {
+  display: none;
+}
 .rl-resolved {
   display: grid;
   gap: var(--space-2);
