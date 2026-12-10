@@ -981,3 +981,16 @@
     0 0 0 1px var(--violet),
     0 0 0 4px var(--focus);
 }
+
+/* Footer legal row (R8): the Kleros credit, then the design credit; they wrap as one group */
+.rl-foot-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+}
+.rl-kleros {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
