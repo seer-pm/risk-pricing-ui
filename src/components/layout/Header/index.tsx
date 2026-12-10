@@ -196,17 +196,27 @@ const Header: React.FC = () => {
         {/* Riskline: the app's own controls, in the sheet's list style, after the winner's wallet */}
         <p className="sa-menu-label">Guides</p>
         <ul className="sa-menu-apps rl-guide-rows">
-          {GUIDE_ITEMS.map(({ text, url }) => (
+          {GUIDE_ITEMS.map(({ text, url, external }) => (
             <li key={text}>
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={closeSheet}
-              >
-                <b>{text}</b>
-                <EfIcon name="external-link" label="(opens in a new tab)" />
-              </a>
+              {external ? (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeSheet}
+                >
+                  <b>{text}</b>
+                  <EfIcon name="external-link" label="(opens in a new tab)" />
+                </a>
+              ) : (
+                <Link
+                  href={url}
+                  onClick={closeSheet}
+                  aria-current={pathname === url ? "page" : undefined}
+                >
+                  <b>{text}</b>
+                </Link>
+              )}
             </li>
           ))}
         </ul>
