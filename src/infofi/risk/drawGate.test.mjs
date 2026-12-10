@@ -188,6 +188,31 @@ describe("the resolved banner's slot on /quarters (R1)", () => {
   }
 });
 
+describe("the previous market's line on /quarters (design item 12)", () => {
+  let dispose = () => {};
+  afterEach(() => dispose());
+
+  it("names the replaced market when there is one", () => {
+    fakeBrowser();
+    const R = model({ resolved: false });
+    R.market.previousMarket = { assets: 24 };
+    R.period.marketOpened = "2026-08-12T10:00:00.000Z";
+    const out = draw("quarter", R);
+    dispose = out.dispose;
+    // The fake SeerUI formats dates as ISO days; the page shows "12 Aug 2026"
+    assert.match(
+      out.html,
+      /<p class="rp-prev">Replaced an earlier 24-asset Q3 2026 market on 2026-08-12\.<\/p>/,
+    );
+  });
+  it("is left out when the market replaced none", () => {
+    fakeBrowser();
+    const out = draw("quarter", model({ resolved: false }));
+    dispose = out.dispose;
+    assert.doesNotMatch(out.html, /rp-prev/);
+  });
+});
+
 describe("modelSignature (R4: when to offer new prices)", () => {
   const base = model({ resolved: false });
   it("is the same for a refetch with the same numbers", () => {

@@ -14,6 +14,7 @@ import {
   getRiskPricingMarket,
   RISK_PRICING_MARKET_ID,
 } from "@/consts/markets";
+import { previousMarketOf } from "@/consts/replacedMarkets";
 
 /*
   The live data in the shape the winner's renderers read (SEER_DATA.risk in the entry): fractions, not percent,
@@ -208,6 +209,8 @@ const buildModel = (
       chain: "Gnosis",
       collateral: { symbol: "sDAI" },
       outcomeCount: assets.length + 2,
+      // The quarter page's "Replaced an earlier N-asset ... market" line (design item 12)
+      previousMarket: previousMarketOf(RISK_PRICING_MARKET_ID),
       uiQuestion: `What is the yearly Probability of Default (PD) for the following DeFi assets during ${QL}?`,
       activity: raw
         ? {
