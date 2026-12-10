@@ -5,7 +5,6 @@ import Web3Context from "@/context/Web3Context";
 
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
-import Onboarding from "@/components/layout/Onboarding";
 
 import "@kleros/ui-components-library/style.css";
 import "./globals.css";
@@ -37,7 +36,6 @@ export default function RootLayout({
           <Header />
           {children}
           <Footer />
-          <Onboarding />
         </Web3Context>
       </body>
     </html>

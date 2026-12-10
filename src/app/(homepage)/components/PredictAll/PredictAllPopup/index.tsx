@@ -31,13 +31,11 @@ import RiskMarketHeader from "./RiskMarketHeader";
 interface IPredictAllPopup {
   isOpen: boolean;
   toggleIsOpen: () => void;
-  toggleGuide: (val: boolean) => void;
 }
 
 export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   isOpen,
   toggleIsOpen,
-  toggleGuide,
 }) => {
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
 
@@ -230,7 +228,6 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     onDone: () => {
       toggleIsOpen();
       resetUI();
-      toggleGuide(true);
 
       // if it was the first prediction from user
       if (firstPredictionRef.current) {

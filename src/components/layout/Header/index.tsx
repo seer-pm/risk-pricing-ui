@@ -14,11 +14,13 @@ import WinnerSheet from "@/infofi/WinnerSheet";
 import { SeerMark } from "@/components/brand";
 import WinnerWallet from "@/components/ConnectWallet/WinnerWallet";
 import EmailUpdatesModal from "@/components/EmailUpdates/EmailUpdatesModal";
-import FirstVisitGuide from "@/components/Guides/FirstVisit";
 
 import { isNavActive, NAV_ITEMS } from "../seerApps";
 
+import { GUIDE_ITEMS } from "./Menu/Guides";
 import { HELP_ITEMS } from "./Menu/Help";
+
+import GuideMenu from "./GuideMenu";
 
 /** Dispatched on window to open the email notifications modal */
 export const EMAIL_EVENT = "riskline:email";
@@ -58,13 +60,12 @@ const ThemeButton: React.FC = () => {
 /**
  * The winner's standalone top bar for the risk app (risk.js shell()): "Riskline by Seer", the sections, the
  * Seer app link, the wallet pill, the theme button and, below 1024px, a menu sheet. Riskline adds what the
- * app had in its bar (rl-extra): the Gnosis chain, the quick guide, email notifications and help; below
+ * app had in its bar (rl-extra): the Gnosis chain, the guides menu, email notifications and help; below
  * 1024px they move into the menu sheet.
  */
 const Header: React.FC = () => {
   const pathname = usePathname() ?? "/";
   const [scrolled, setScrolled] = useState(false);
-  const [isGuideOpen, toggleGuide] = useToggle(false);
   const [isEmailOpen, toggleEmail] = useToggle(false);
   const menu = useRef<HTMLDivElement>(null);
   const help = useRef<HTMLDivElement>(null);
@@ -136,15 +137,7 @@ const Header: React.FC = () => {
               Gnosis
             </span>
             <WinnerWallet variant="pill" />
-            <button
-              type="button"
-              className="if-iconbtn rl-extra"
-              aria-label="Quick guide"
-              title="Quick guide"
-              onClick={toggleGuide}
-            >
-              <WinnerIcon name="book" />
-            </button>
+            <GuideMenu />
             <button
               type="button"
               className="if-iconbtn rl-extra"
@@ -201,21 +194,24 @@ const Header: React.FC = () => {
         </ul>
         <WinnerWallet variant="menu" />
         {/* Riskline: the app's own controls, in the sheet's list style, after the winner's wallet */}
+        <p className="sa-menu-label">Guides</p>
+        <ul className="sa-menu-apps rl-guide-rows">
+          {GUIDE_ITEMS.map(({ text, url }) => (
+            <li key={text}>
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={closeSheet}
+              >
+                <b>{text}</b>
+                <EfIcon name="external-link" label="(opens in a new tab)" />
+              </a>
+            </li>
+          ))}
+        </ul>
         <p className="sa-menu-label">Riskline</p>
         <ul className="sa-menu-apps">
-          <li>
-            <a
-              href="#guide"
-              role="button"
-              onClick={(e) => {
-                e.preventDefault();
-                fromMenu(toggleGuide)();
-              }}
-            >
-              <b>Quick guide</b>
-              <span>How Riskline works</span>
-            </a>
-          </li>
           <li>
             <a
               href="#email"
@@ -275,10 +271,6 @@ const Header: React.FC = () => {
         </ul>
       </WinnerSheet>
 
-      <FirstVisitGuide
-        isVisible={isGuideOpen}
-        closeGuide={() => toggleGuide(false)}
-      />
       {/* mount only while open so the verification polling stops on close */}
       {isEmailOpen ? (
         <EmailUpdatesModal isOpen={isEmailOpen} toggleIsOpen={toggleEmail} />

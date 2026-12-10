@@ -7,7 +7,6 @@ import { useAccount, useSwitchChain } from "wagmi";
 import { usePredictionMarkets } from "@/hooks/usePredictionMarkets";
 
 import EnsureChain from "@/components/EnsureChain";
-import AdvancedGuide from "@/components/Guides/AdvancedGuide";
 
 import CheckOutline from "@/assets/svg/check-outline-button.svg";
 
@@ -86,21 +85,12 @@ const PredictAll = ({
 }) => {
   const [isOpen, toggleIsOpen] = useToggle(false);
   const markets = usePredictionMarkets();
-  const [isGuideOpen, toggleGuide] = useToggle(false);
 
   if (variant === "trade")
     return (
       <>
         <TradeGo enabled={enabled} onPredict={toggleIsOpen} />
-        {isOpen ? (
-          <PredictAllPopup {...{ isOpen, toggleIsOpen, toggleGuide }} />
-        ) : null}
-        <AdvancedGuide
-          isVisible={isGuideOpen}
-          closeGuide={() => {
-            toggleGuide(false);
-          }}
-        />
+        {isOpen ? <PredictAllPopup {...{ isOpen, toggleIsOpen }} /> : null}
       </>
     );
 
@@ -139,15 +129,7 @@ const PredictAll = ({
             isDisabled={!enabled}
           />
         </MaybeTooltip>
-        {isOpen ? (
-          <PredictAllPopup {...{ isOpen, toggleIsOpen, toggleGuide }} />
-        ) : null}
-        <AdvancedGuide
-          isVisible={isGuideOpen}
-          closeGuide={() => {
-            toggleGuide(false);
-          }}
-        />
+        {isOpen ? <PredictAllPopup {...{ isOpen, toggleIsOpen }} /> : null}
       </EnsureChain>
     </Card>
   );

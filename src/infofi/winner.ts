@@ -7,6 +7,11 @@
 
 type SeerUI = {
   sheet: { open: (el: Element | string) => void; close: () => void };
+  /** TD 05 dropdown: wires the trigger (click, aria-expanded) and the menu (Escape, arrows, outside click) */
+  dropdown: (
+    trigger: Element,
+    menu: Element,
+  ) => { open: () => void; close: (refocus?: boolean) => void } | undefined;
   init: (ctx?: Element) => void;
   toast: (msg: string, o?: { tone?: string }) => void;
   theme: { get: () => "light" | "dark" };

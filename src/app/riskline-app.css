@@ -23,6 +23,28 @@
     display: none;
   }
 }
+/* The guides menu: the winner's dropdown (.ef-menu) hanging from the book button's right edge */
+.rl-guides {
+  position: relative;
+}
+@media (min-width: 1024px) {
+  .rl-guides {
+    display: inline-flex;
+  }
+}
+.rl-guides-menu {
+  top: calc(100% + var(--space-2));
+  right: 0;
+  min-width: 232px;
+}
+.rl-guides-menu .ef-menu-item {
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.rl-guides-menu .ef-menu-item svg,
+.rl-guide-rows a svg {
+  color: var(--text-2);
+}
 
 .rl-account-body {
   display: grid;
