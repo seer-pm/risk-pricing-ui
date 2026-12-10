@@ -6194,14 +6194,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.5.tgz::locator=futarchy-poc-14%40workspace%3A.":
-  version: 0.0.3-infofi.5
-  resolution: "@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.5.tgz#vendor/seer-pm-ui-kit-0.0.3-infofi.5.tgz::hash=b67820&locator=futarchy-poc-14%40workspace%3A."
+"@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.6.tgz::locator=futarchy-poc-14%40workspace%3A.":
+  version: 0.0.3-infofi.6
+  resolution: "@seer-pm/ui-kit@file:vendor/seer-pm-ui-kit-0.0.3-infofi.6.tgz#vendor/seer-pm-ui-kit-0.0.3-infofi.6.tgz::hash=8ea27b&locator=futarchy-poc-14%40workspace%3A."
   peerDependencies:
     react: ">=18.0.0"
     react-dom: ">=18.0.0"
     tailwindcss: ">=4.0.0"
-  checksum: 10c0/4e6b6321dde31e52ca924f58dab61c4591f5feb1a1fb9d4116b6dd09428fd4905e572711cb809fa4835a2c7fa0dfd8c39c4f4f696989730b76fbdc23feff4753
+  checksum: 10c0/42ee185ba93e65a0a47d211cc81ba9945798836f062a67a158c8d7149edfb64dcb368c6f1b76d4802b75cfd691588a31a2a1282262b619df46d21e2d25a4b911
   languageName: node
   linkType: hard
 
@@ -11107,7 +11107,7 @@ __metadata:
     "@kleros/ui-components-library": "npm:^3.7.0"
     "@reown/appkit": "npm:^1.7.11"
     "@reown/appkit-adapter-wagmi": "npm:^1.7.11"
-    "@seer-pm/ui-kit": "file:vendor/seer-pm-ui-kit-0.0.3-infofi.5.tgz"
+    "@seer-pm/ui-kit": "file:vendor/seer-pm-ui-kit-0.0.3-infofi.6.tgz"
     "@svgr/webpack": "npm:^8.1.0"
     "@swapr/sdk": "https://github.com/seer-pm/swapr-sdk/archive/6dea7e63f7e05c84a4374717ee1ad5baca86f7de.tar.gz"
     "@tailwindcss/postcss": "npm:^4.1.4"
