@@ -82,7 +82,142 @@
   list-style: none;
 }
 
-/* ---------- Every risk page: "New prices are in" once a refetch changes the numbers (R4) ---------- */
+/* ---------- Dialogs: the kit's sheet (KitDialog), as Deep's are ---------- */
+/* Centred from 768px, a bottom sheet below; its scrim (z 70) covers the top bar (z 30) */
+.rl-dialog .rl-dialog-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.rl-dialog .rl-dialog-body > p {
+  margin: 0;
+  color: var(--text-2);
+}
+.rl-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+/* Long dialogs (Predict) keep their buttons in view while the body scrolls */
+.rl-dialog-foot.is-sticky {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
+  margin-bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
+  padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--overlay-bg);
+}
+@media (max-width: 767px) {
+  .rl-dialog-foot {
+    flex-direction: column-reverse;
+  }
+  .rl-dialog-foot > .ef-btn {
+    width: 100%;
+  }
+}
+/* Account: the avatar, address and chain, centred */
+.rl-account-dialog {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+/* A busy button: the Kleros Button's spinner, in the button's own colour */
+.rl-btn-spin {
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-2);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rl-spin 0.8s linear infinite;
+}
+@keyframes rl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-btn-spin {
+    animation-duration: 2.4s;
+  }
+}
+/* The CSV columns, as a quiet code sample */
+.rl-csv-sample {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.rl-csv-k {
+  margin: 0 0 var(--space-1);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-csv-sample pre {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.rl-csv-sample pre span {
+  color: var(--text-2);
+}
+/* The drop zone: Deep's dashed panel on the kit's tokens */
+.rl-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast, 120ms) ease,
+    background-color var(--dur-fast, 120ms) ease;
+}
+.rl-drop svg {
+  color: var(--text-2);
+}
+.rl-drop b {
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.rl-drop span {
+  color: var(--text-2);
+}
+.rl-drop:hover,
+.rl-drop[data-dragging] {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.rl-drop:focus-visible {
+  outline: 2px solid var(--focus, var(--violet));
+  outline-offset: 2px;
+}
+.rl-drop[data-error] {
+  border-color: var(--neg);
+}
+.rl-drop-msg {
+  margin: var(--space-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-drop-msg[data-error] {
+  color: var(--neg);
+}
+
+/* ---------- Every risk page: "New numbers are in" once a refetch changes the numbers (R4) ---------- */
 /* Under the top bar (64px), above the page and below the sheets (70+) */
 .rl-fresh {
   position: fixed;

@@ -1,11 +1,6 @@
 import React, { FormEvent, useMemo, useState } from "react";
 
-import {
-  BigNumberField,
-  Button,
-  Form,
-  Modal,
-} from "@kleros/ui-components-library";
+import { BigNumberField, Form } from "@kleros/ui-components-library";
 import clsx from "clsx";
 import { Address, formatUnits, parseUnits } from "viem";
 import { useAccount } from "wagmi";
@@ -15,9 +10,8 @@ import { useRiskPredictionStore } from "@/store/riskMarketStore";
 import { useTradeExecutorRiskMarketMerge } from "@/hooks/tradeWallet/useTradeExecutorRiskMarketMerge";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
-
-import CloseIcon from "@/assets/svg/close-icon.svg";
 
 import { formatValue, isUndefined } from "@/utils";
 
@@ -82,79 +76,64 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
   };
 
   return (
-    <Modal
-      className="relative h-fit w-max overflow-x-hidden p-6 py-8"
-      onOpenChange={toggleIsOpen}
-      {...{ isOpen }}
+    <KitDialog
+      isOpen={isOpen}
+      onClose={toggleIsOpen}
+      title="Merge project tokens"
+      description="Merge project tokens to your account"
+      dismissible={!tradeExecutorMerge.isPending}
     >
-      <LightButton
-        className="absolute top-4 right-4 p-1"
-        ariaLabel="Close"
-        text=""
-        icon={
-          <CloseIcon className="[&_path]:stroke-klerosUIComponentsSecondaryText size-4" />
-        }
-        onPress={toggleIsOpen}
-      />
-
-      <div className="flex size-full flex-col gap-6">
-        <div className="flex w-full flex-col items-center gap-2">
-          <h2 className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
-            Merge Project tokens
-          </h2>
-          <p className="text-klerosUIComponentsPrimaryText text-sm">
-            Merge Project tokens to your account
-          </p>
+      <Form className="flex flex-col items-center gap-4" onSubmit={onSubmit}>
+        <div className="relative w-full">
+          <BigNumberField
+            isRequired
+            className="w-full"
+            name="amount"
+            value={amount}
+            minValue={"0"}
+            defaultValue={"0"}
+            showFieldError
+            validate={(curr) => {
+              if (!curr) return null;
+              return parseUnits(curr.toString() ?? "0", 18) >
+                (minMarketBalance ?? 0n)
+                ? "Not enough balance"
+                : undefined;
+            }}
+            message={
+              isBalanceLoading
+                ? "Loading..."
+                : `Available: ${formatValue(minMarketBalance ?? 0n)} sDAI`
+            }
+            isReadOnly={tradeExecutorMerge.isPending}
+          />
+          <LightButton
+            small
+            text="Max"
+            onPress={handleMaxClick}
+            isDisabled={tradeExecutorMerge.isPending}
+            className={clsx(
+              "absolute -right-1 -bottom-1 px-1 py-0.5",
+              "[&_.button-text]:text-klerosUIComponentsPrimaryBlue [&_.button-text]:text-sm",
+            )}
+          />
         </div>
-        <Form className="flex flex-col items-center gap-4" onSubmit={onSubmit}>
-          <div className="relative w-full">
-            <BigNumberField
-              isRequired
-              name="amount"
-              value={amount}
-              minValue={"0"}
-              defaultValue={"0"}
-              showFieldError
-              validate={(curr) => {
-                if (!curr) return null;
-                return parseUnits(curr.toString() ?? "0", 18) >
-                  (minMarketBalance ?? 0n)
-                  ? "Not enough balance"
-                  : undefined;
-              }}
-              message={
-                isBalanceLoading
-                  ? "Loading..."
-                  : `Available: ${formatValue(minMarketBalance ?? 0n)} sDAI`
-              }
-              isReadOnly={tradeExecutorMerge.isPending}
-              className="md:min-w-xl"
-            />
-            <LightButton
-              small
-              text="Max"
-              onPress={handleMaxClick}
-              isDisabled={tradeExecutorMerge.isPending}
-              className={clsx(
-                "absolute -right-1 -bottom-1 px-1 py-0.5",
-                "[&_.button-text]:text-klerosUIComponentsPrimaryBlue [&_.button-text]:text-sm",
-              )}
-            />
-          </div>
 
-          <Button
+        <DialogActions>
+          <KitButton
             type="submit"
-            text="Merge"
-            isDisabled={
+            disabled={
               tradeExecutorMerge.isPending ||
               isBalanceLoading ||
               minMarketBalance === 0n
             }
-            isLoading={tradeExecutorMerge.isPending}
-          />
-        </Form>
-      </div>
-    </Modal>
+            loading={tradeExecutorMerge.isPending}
+          >
+            Merge
+          </KitButton>
+        </DialogActions>
+      </Form>
+    </KitDialog>
   );
 };
 

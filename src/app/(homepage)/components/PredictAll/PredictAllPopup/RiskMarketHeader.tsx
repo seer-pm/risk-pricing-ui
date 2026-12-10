@@ -54,9 +54,7 @@ const RiskMarketHeader: React.FC = () => {
         "flex flex-col items-center gap-4",
       )}
     >
-      <h2 className="text-klerosUIComponentsPrimaryText shrink-0 text-2xl font-semibold">
-        Predict
-      </h2>
+      {/* The dialog's own head says "Predict" (KitDialog) */}
       <ScrollFade
         className={clsx("rounded-base w-full shrink", "max-h-40 min-h-18")}
       >

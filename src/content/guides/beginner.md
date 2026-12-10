@@ -266,7 +266,7 @@ You can come back and change your estimates at any time while the market is open
 
 To set many assets at once, click **Upload CSV predictions** on the Predict page. Each row is an asset and your yearly probability of default, for example `USDF,30%`.
 
-Click **Download CSV Template** for a file with every asset already filled in (your estimates, or the market's where you haven't set one), edit it, choose it, and click **Load Predictions**. Then send them with **Predict selected** as usual.
+Click **Download CSV template** for a file with every asset already filled in (your estimates, or the market's where you haven't set one), edit it, drop it on the upload box (or click the box to choose it), and click **Load predictions**. Then send them with **Predict selected** as usual.
 
 **Download market data (CSV)** in the Predict card gives you the latest market figures.
 

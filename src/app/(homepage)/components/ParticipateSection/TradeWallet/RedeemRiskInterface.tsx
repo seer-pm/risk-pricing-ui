@@ -1,6 +1,5 @@
 import React, { useMemo } from "react";
 
-import { Button, Modal } from "@kleros/ui-components-library";
 import { Address, formatUnits } from "viem";
 
 import { useRedeemRiskToTradeExecutor } from "@/hooks/tradeWallet/useRedeemRiskToTradeExecutor";
@@ -8,9 +7,7 @@ import { useRawMarketData } from "@/hooks/useMarketData";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
-import LightButton from "@/components/LightButton";
-
-import CloseIcon from "@/assets/svg/close-icon.svg";
+import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
 import { isUndefined } from "@/utils";
 
@@ -103,42 +100,26 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
         : "Nothing to redeem.";
 
   return (
-    <Modal
-      className="relative h-fit w-max min-w-full overflow-x-hidden p-6 py-8 md:min-w-2xl"
-      onOpenChange={toggleIsOpen}
-      {...{ isOpen }}
+    <KitDialog
+      isOpen={isOpen}
+      onClose={toggleIsOpen}
+      title="Redeem tokens"
+      dismissible={!redeemRiskFromTradeExecutor.isPending}
     >
-      <LightButton
-        className="absolute top-4 right-4 p-1"
-        ariaLabel="Close"
-        text=""
-        icon={
-          <CloseIcon className="[&_path]:stroke-klerosUIComponentsSecondaryText size-4" />
-        }
-        onPress={toggleIsOpen}
-      />
-
-      <div className="flex size-full flex-col items-center gap-6">
-        <div className="flex w-full flex-col items-center gap-2">
-          <h2 className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
-            Redeem Tokens
-          </h2>
-          <p className="text-klerosUIComponentsPrimaryText text-sm">
-            {statusMessage}
-          </p>
-        </div>
-
-        <Button
-          text="Redeem"
-          isDisabled={
+      <p>{statusMessage}</p>
+      <DialogActions>
+        <KitButton
+          disabled={
             redeemRiskFromTradeExecutor.isPending ||
             isCheckingStatus ||
             !isRedeemable
           }
-          isLoading={redeemRiskFromTradeExecutor.isPending}
-          onPress={handleRedeem}
-        />
-      </div>
-    </Modal>
+          loading={redeemRiskFromTradeExecutor.isPending}
+          onClick={handleRedeem}
+        >
+          Redeem
+        </KitButton>
+      </DialogActions>
+    </KitDialog>
   );
 };
