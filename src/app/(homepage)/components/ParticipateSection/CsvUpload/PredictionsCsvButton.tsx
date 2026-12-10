@@ -13,7 +13,7 @@ import { downloadCsvFile } from "@/utils/csv";
  * Downloads the current predictions (falling back to the market value for any
  * asset the user hasn't moved) as CSV.
  *
- * Used twice with different labels - "Download CSV Template" inside the upload
+ * Used twice with different labels - "Download CSV template" inside the upload
  * modal and "Export Predictions" on the page - which previously existed as two
  * byte-identical components.
  */
@@ -49,7 +49,7 @@ const PredictionsCsvButton: React.FC<{ text: string }> = ({ text }) => {
 
     const csv = Papa.unparse(data, { columns: ["asset", "probability"] });
     downloadCsvFile(
-      `risk-pricing-predictions-${new Date().toUTCString()}.csv`,
+      `riskline-predictions-${new Date().toUTCString()}.csv`,
       csv,
     );
   };

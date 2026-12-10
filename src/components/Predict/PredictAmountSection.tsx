@@ -110,7 +110,7 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Checkbox
               small
-              label={`Use your Foresight Credits. Available: ${formatValue(seerCreditsBalance)}
+              label={`Use your Credits. Available: ${formatValue(seerCreditsBalance)}
                       ${isXDAI ? `( ~${formatValue(seerCreditsEquivalentXDAI)} xdai )` : ""}`}
               onChange={toggleIsUsingCredits}
               defaultSelected={isUsingSeerCredits}

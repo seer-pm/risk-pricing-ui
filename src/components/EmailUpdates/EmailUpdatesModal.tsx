@@ -1,9 +1,9 @@
 "use client";
 import React, { useState } from "react";
 
-import { Button, Modal, TextField } from "@kleros/ui-components-library";
+import { TextField } from "@kleros/ui-components-library";
+import { useAppKit } from "@reown/appkit/react";
 import { useQueryClient } from "@tanstack/react-query";
-import clsx from "clsx";
 
 import { useSignIn } from "@/hooks/subscription/useSignIn";
 import { useSubscribe } from "@/hooks/subscription/useSubscribe";
@@ -12,10 +12,7 @@ import {
   useSubscriptionStatus,
 } from "@/hooks/subscription/useSubscriptionStatus";
 
-import ConnectWallet from "@/components/ConnectWallet";
-import LightButton from "@/components/LightButton";
-
-import CloseIcon from "@/assets/svg/close-icon.svg";
+import { KitButton, KitDialog } from "@/components/KitDialog";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
@@ -33,6 +30,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
   const signIn = useSignIn();
   const { subscribe, unsubscribe, resendVerification } = useSubscribe();
   const queryClient = useQueryClient();
+  const { open: openWallet } = useAppKit();
 
   // null = untouched, so the saved email stays prefilled even if it
   // loads after the modal opened
@@ -79,24 +77,26 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
         }
         className="w-full"
       />
-      <div className="flex flex-wrap gap-3.5">
+      <div className="rl-dialog-foot">
         {isEditingEmail ? (
-          <Button
-            text="Cancel"
+          <KitButton
             variant="secondary"
-            isDisabled={isMutating}
-            onPress={() => {
+            disabled={isMutating}
+            onClick={() => {
               setIsEditingEmail(false);
               setEmailInput(null);
             }}
-          />
+          >
+            Cancel
+          </KitButton>
         ) : null}
-        <Button
-          text={isEditingEmail ? "Save" : "Subscribe"}
-          isDisabled={!isEmailValid || isMutating}
-          isLoading={subscribe.isPending}
-          onPress={handleSubscribe}
-        />
+        <KitButton
+          disabled={!isEmailValid || isMutating}
+          loading={subscribe.isPending}
+          onClick={handleSubscribe}
+        >
+          {isEditingEmail ? "Save" : "Subscribe"}
+        </KitButton>
       </div>
       {subscribe.isError ? (
         <p className="text-klerosUIComponentsError text-sm">
@@ -107,20 +107,22 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
   );
 
   const manageButtons = (
-    <div className="flex flex-wrap gap-3.5">
-      <Button
-        text="Change email"
+    <div className="rl-dialog-foot">
+      <KitButton
         variant="secondary"
-        isDisabled={isMutating}
-        onPress={() => setIsEditingEmail(true)}
-      />
-      <Button
-        text="Unsubscribe"
+        disabled={isMutating}
+        onClick={() => setIsEditingEmail(true)}
+      >
+        Change email
+      </KitButton>
+      <KitButton
         variant="secondary"
-        isDisabled={isMutating}
-        isLoading={unsubscribe.isPending}
-        onPress={handleUnsubscribe}
-      />
+        disabled={isMutating}
+        loading={unsubscribe.isPending}
+        onClick={handleUnsubscribe}
+      >
+        Unsubscribe
+      </KitButton>
     </div>
   );
 
@@ -132,7 +134,9 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
             <p className="text-klerosUIComponentsSecondaryText text-sm">
               Connect your wallet to subscribe to email notifications.
             </p>
-            <ConnectWallet />
+            <KitButton onClick={() => openWallet({ view: "Connect" })}>
+              Connect wallet
+            </KitButton>
           </div>
         );
       case SubscriptionStatus.NOT_SIGNED_IN:
@@ -142,12 +146,13 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
               Sign a message with your wallet to manage email notifications.
               It&apos;s free — no transaction is sent.
             </p>
-            <Button
-              text="Sign in"
-              isLoading={signIn.isPending}
-              isDisabled={signIn.isPending}
-              onPress={() => signIn.mutate()}
-            />
+            <KitButton
+              disabled={signIn.isPending}
+              loading={signIn.isPending}
+              onClick={() => signIn.mutate()}
+            >
+              Sign in
+            </KitButton>
             {signIn.isError ? (
               <p className="text-klerosUIComponentsError text-sm">
                 Sign-in failed. Please try again.
@@ -193,27 +198,30 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
                 Verification email sent.
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-3.5">
-              <Button
-                text="Resend email"
+            <div className="rl-dialog-foot">
+              <KitButton
                 variant="secondary"
-                isDisabled={isMutating || !user?.email}
-                isLoading={resendVerification.isPending}
-                onPress={() => resendVerification.mutate(user!.email!)}
-              />
-              <Button
-                text="Change email"
+                disabled={isMutating || !user?.email}
+                loading={resendVerification.isPending}
+                onClick={() => resendVerification.mutate(user!.email!)}
+              >
+                Resend email
+              </KitButton>
+              <KitButton
                 variant="secondary"
-                isDisabled={isMutating}
-                onPress={() => setIsEditingEmail(true)}
-              />
-              <Button
-                text="Unsubscribe"
+                disabled={isMutating}
+                onClick={() => setIsEditingEmail(true)}
+              >
+                Change email
+              </KitButton>
+              <KitButton
                 variant="secondary"
-                isDisabled={isMutating}
-                isLoading={unsubscribe.isPending}
-                onPress={handleUnsubscribe}
-              />
+                disabled={isMutating}
+                loading={unsubscribe.isPending}
+                onClick={handleUnsubscribe}
+              >
+                Unsubscribe
+              </KitButton>
             </div>
           </div>
         );
@@ -237,45 +245,29 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
             <p className="text-klerosUIComponentsError text-sm">
               Something went wrong while loading your subscription.
             </p>
-            <Button
-              text="Retry"
+            <KitButton
               variant="secondary"
-              onPress={() => {
+              onClick={() => {
                 queryClient.invalidateQueries({ queryKey: ["seerUser"] });
                 queryClient.invalidateQueries({ queryKey: ["seerFavorites"] });
               }}
-            />
+            >
+              Retry
+            </KitButton>
           </div>
         );
     }
   };
 
   return (
-    <Modal
-      className={clsx(
-        "fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transform",
-        "h-auto w-full max-w-md",
-        "flex flex-col gap-4 p-6",
-      )}
-      onOpenChange={toggleIsOpen}
-      isDismissable
-      {...{ isOpen }}
+    <KitDialog
+      isOpen={isOpen}
+      onClose={toggleIsOpen}
+      title="Email notifications"
+      className="rl-mail-dialog"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-klerosUIComponentsPrimaryText text-lg font-semibold">
-          Email notifications
-        </h2>
-        <LightButton
-          ariaLabel="Close"
-          text=""
-          icon={
-            <CloseIcon className="[&_path]:stroke-klerosUIComponentsSecondaryText size-4" />
-          }
-          onPress={toggleIsOpen}
-        />
-      </div>
       {renderContent()}
-    </Modal>
+    </KitDialog>
   );
 };
 

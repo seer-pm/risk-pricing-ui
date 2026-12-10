@@ -36,6 +36,9 @@ const nextConfig = {
     // Modify the file loader rule to ignore *.svg, since we have it handled now.
     fileLoaderRule.exclude = /\.svg$/i;
 
+    // The user guides are Markdown files in src/content/guides, imported as plain text
+    config.module.rules.push({ test: /\.md$/i, type: "asset/source" });
+
     return config;
   },
 };

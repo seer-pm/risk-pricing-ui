@@ -1,0 +1,1015 @@
+/*
+  What Riskline adds to the winner's risk pages, for the features the winner has no place for. Same layer as the
+  winner's CSS (components), after it. Built from the winner's tokens and spacing; nothing here restyles a
+  winner element, it only places the app's extras (classes rl-*).
+*/
+
+/* ---------- Top bar: the chain, guide, email and help (from 1024px; below, in the menu sheet) ---------- */
+.sa-actions .if-chain {
+  padding: 0 var(--space-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.rl-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rl-account > div {
+  flex: none;
+}
+@media (max-width: 1023px) {
+  .rl-extra {
+    display: none;
+  }
+}
+/* The Help menu: the winner's dropdown (.ef-menu) hanging from the help button's right edge, in three
+   groups (guides, email notifications, help links) with small labels and rules between them */
+.rl-help {
+  position: relative;
+}
+@media (min-width: 1024px) {
+  .rl-help {
+    display: inline-flex;
+  }
+}
+.rl-help-menu {
+  top: calc(100% + var(--space-2));
+  right: 0;
+  min-width: 272px;
+}
+.rl-help-menu .ef-menu-item {
+  white-space: nowrap;
+}
+.rl-help-menu .ef-menu-item > span {
+  margin-right: auto;
+}
+.rl-help-menu .ef-menu-item small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-help-menu .ef-menu-item svg,
+.rl-guide-rows a svg {
+  flex: none;
+  color: var(--text-2);
+}
+/* Menu sheet rows with a note and the external-link icon: the note sits by the icon, on the right */
+.rl-guide-rows a > span {
+  margin-left: auto;
+}
+.rl-guide-rows a > span + svg {
+  margin-left: var(--space-2);
+}
+.rl-menu-label {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.rl-menu-sep {
+  margin: var(--space-1) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.rl-account-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+.rl-account-body .ef-btn {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Board / quarter: the payout banner once the market resolves ---------- */
+/* Its slot is always drawn; until React fills it, it takes no space (no gap in the hero's grid) */
+[data-rl-slot="hero"]:empty {
+  display: none;
+}
+.rl-resolved {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.rl-resolved-h {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+.rl-resolved ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Dialogs: the kit's sheet (KitDialog), as Deep's are ---------- */
+/* Centred from 768px, a bottom sheet below; its scrim (z 70) covers the top bar (z 30) */
+.rl-dialog .rl-dialog-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.rl-dialog .rl-dialog-body > p {
+  margin: 0;
+  color: var(--text-2);
+}
+.rl-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+/* Long dialogs (Predict) keep their buttons in view while the body scrolls */
+.rl-dialog-foot.is-sticky {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
+  margin-bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
+  padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--overlay-bg);
+}
+@media (max-width: 767px) {
+  .rl-dialog-foot {
+    flex-direction: column-reverse;
+  }
+  .rl-dialog-foot > .ef-btn {
+    width: 100%;
+  }
+}
+/* Account: the avatar, address and chain, centred */
+.rl-account-dialog {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+/* A busy button: the Kleros Button's spinner, in the button's own colour */
+.rl-btn-spin {
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-2);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rl-spin 0.8s linear infinite;
+}
+@keyframes rl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-btn-spin {
+    animation-duration: 2.4s;
+  }
+}
+/* The CSV columns, as a quiet code sample */
+.rl-csv-sample {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.rl-csv-k {
+  margin: 0 0 var(--space-1);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-csv-sample pre {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.rl-csv-sample pre span {
+  color: var(--text-2);
+}
+/* The drop zone: Deep's dashed panel on the kit's tokens */
+.rl-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast, 120ms) ease,
+    background-color var(--dur-fast, 120ms) ease;
+}
+.rl-drop svg {
+  color: var(--text-2);
+}
+.rl-drop b {
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.rl-drop span {
+  color: var(--text-2);
+}
+.rl-drop:hover,
+.rl-drop[data-dragging] {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.rl-drop:focus-visible {
+  outline: 2px solid var(--focus, var(--violet));
+  outline-offset: 2px;
+}
+.rl-drop[data-error] {
+  border-color: var(--neg);
+}
+.rl-drop-msg {
+  margin: var(--space-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-drop-msg[data-error] {
+  color: var(--neg);
+}
+
+/* ---------- Every risk page: "New numbers are in" once a refetch changes the numbers (R4) ---------- */
+/* Under the top bar (64px), above the page and below the sheets (70+) */
+.rl-fresh {
+  position: fixed;
+  z-index: 35;
+  top: 76px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 32px);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--overlay-bg);
+  box-shadow: var(--elev-overlay);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ---------- Asset page: the winner's trade card (.if-trade) holding the app's estimate and Predict ---------- */
+.rl-trade .rl-trade-est {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rl-trade .rl-trade-slider {
+  padding: var(--space-6) 0 var(--space-2);
+}
+.rl-trade .rl-trade-slider .rl-zone-label {
+  display: none;
+}
+.rl-trade .rl-trade-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.rl-trade .rl-trade-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* ---------- Loading, inside .sa-main ---------- */
+/* The page's shape in the winner's skeleton bars (core.css .ef-skel-*), pulsing with its t-skel-pulse
+   for as long as the data takes (the winner pulses once: its skeletons wait a beat, these wait on a feed) */
+.rl-skel {
+  display: grid;
+  gap: var(--space-6);
+}
+.rl-skel .ef-skel-bar,
+.rl-skel .ef-skel-row,
+.rl-skel-qs {
+  animation: t-skel-pulse calc(var(--pulse-dur) * 1.6) ease-in-out infinite;
+}
+.rl-skel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.rl-skel-head.is-top {
+  align-items: flex-start;
+}
+.rl-skel-stack {
+  display: grid;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rl-skel .rl-skel-h1 {
+  height: calc(var(--fs-4xl) * 0.9);
+  border-radius: var(--radius-row);
+}
+.rl-skel .rl-skel-sub {
+  height: var(--fs-md);
+  margin-top: var(--space-1);
+}
+.rl-skel-qs {
+  flex: none;
+  width: 200px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--skeleton);
+}
+.rl-skel-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.rl-skel-ctl .ef-skel-bar {
+  border-radius: var(--radius-pill);
+  max-width: 100%;
+}
+.rl-skel-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.rl-skel-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+.rl-skel-acols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-8);
+  align-items: start;
+}
+@media (max-width: 1023px) {
+  .rl-skel-acols {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 767px) {
+  .rl-skel .rl-skel-h1 {
+    height: calc(var(--fs-3xl) * 0.9);
+  }
+  .rl-skel-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rl-skel-acols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Phones trade from the bottom sheet, not a side card */
+  .rl-skel-side {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rl-skel .ef-skel-bar,
+  .rl-skel .ef-skel-row,
+  .rl-skel-qs {
+    animation: none;
+  }
+}
+
+/* ---------- Tables: the sticky first cell fades with its row ----------
+   The kit fades the row's background over 120ms but swaps the sticky first cell's own background at once,
+   so the asset column lit up a beat before the rest. Same transition on that cell: one change, one moment. */
+.ef-table tbody tr > :first-child {
+  transition: background-color 120ms var(--ease-out);
+}
+
+/* ---------- Predict: the app's batch flow, laid out like the winner's asset page ----------
+   Estimates in the main column (as .rp-acols), the winner's trade card beside them, pinned while the list
+   scrolls. Under 1024px: one column, the card after the list. */
+.rl-pred {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-8);
+  align-items: start;
+}
+.rl-pred-main {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.rl-pred-side {
+  position: sticky;
+  top: calc(64px + var(--space-6));
+  min-width: 0;
+}
+.rl-pred-est .rp-sec-head {
+  align-items: center;
+}
+.rl-pred-list {
+  display: grid;
+  gap: var(--space-4);
+}
+.rl-pred-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.rl-pred-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* A trade card's foot links (asset page, Predict): trade on Seer, and Predict or the market data as CSV.
+   Small text links, always shown */
+.rl-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.rl-card-links a,
+.rl-card-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  color: var(--btn-2-fg);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .rl-card-links a:hover,
+  .rl-card-links button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* Below 1024px the asset cards need the full width: one column, the card after the list */
+@media (max-width: 1023px) {
+  .rl-pred {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  .rl-pred-side {
+    position: static;
+  }
+}
+
+/* Predict's asset groups and cards in the winner's card language: no hard outline, the card shadow and
+   radius, the hover fill of its rows */
+.rl-group-head {
+  min-height: 56px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  transition: background-color 120ms var(--ease-out);
+}
+.rl-group-all {
+  color: var(--btn-2-fg);
+}
+.rl-asset > div > #expand-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (hover: hover) {
+  .rl-group-head:hover,
+  .rl-asset > div > #expand-button:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* The quarter as one quiet line under the page head (Predict): the current market, and the next one */
+.rl-qline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--fs-sm);
+}
+.rl-qline a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  text-decoration: none;
+}
+.rl-qline-cur {
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-qline-cur span {
+  color: var(--text-2);
+  font-weight: var(--fw-regular);
+}
+.rl-qline-cur i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pos);
+}
+.rl-qline-cur i[data-ended="true"] {
+  background: var(--text-3);
+}
+.rl-qline-next {
+  color: var(--text-2);
+}
+@media (hover: hover) {
+  .rl-qline-cur:hover {
+    background: var(--surface-3);
+  }
+  .rl-qline-next:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* "What counts as default": the winner's card-filled accordion has no inset of its own (Board, asset,
+   Quarters, Predict); give its head and body the card's padding */
+.rp-acc {
+  padding: 0 var(--space-6);
+}
+/* On the last paragraph, not the panel: the panel folds to 0fr, and padding there would stay open */
+.rp-acc-body > :last-child {
+  margin-bottom: var(--space-4);
+}
+@media (max-width: 767px) {
+  .rp-acc {
+    padding: 0 var(--space-4);
+  }
+}
+
+/* ---------- Tailwind's preflight zeroes form padding; the winner's inputs keep the browser's ---------- */
+.t-input > input {
+  padding: 1px 2px;
+}
+
+/* ---------- Risk bars (the app's bars view, M11): board figure "Bars" and History "Bars" ---------- */
+.rl-bars {
+  --rl-bars-lab: 128px;
+  display: grid;
+  gap: var(--space-3);
+}
+.rl-bars-scroll {
+  position: relative;
+  padding: var(--space-6) var(--space-2) var(--space-2) 0;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.rl-bars-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--rl-bars-lab);
+  right: var(--space-2);
+  pointer-events: none;
+}
+.rl-bars-grid i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  border-left: 1px dashed var(--chart-grid);
+}
+.rl-bars-rows {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.rl-bars-rows li {
+  display: grid;
+  grid-template-columns: var(--rl-bars-lab) minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+}
+.rl-bars-n {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-right: var(--space-3);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rl-bars-n i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc, var(--text-3));
+}
+@media (hover: hover) {
+  .rl-bars-n:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.rl-bars-plot {
+  position: relative;
+  height: 32px;
+}
+.rl-bars-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 12px;
+  translate: 0 -50%;
+  border-radius: 999px;
+  min-width: 2px;
+}
+.rl-bars-v {
+  position: absolute;
+  left: var(--x);
+  top: 50%;
+  translate: 0 -50%;
+  padding-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rl-bars-v b {
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-bars-v.is-flip {
+  top: auto;
+  bottom: calc(50% + 8px);
+  translate: -100% 0;
+  padding: 0;
+}
+.rl-bars-zones {
+  display: grid;
+  gap: var(--space-1);
+  margin-left: var(--rl-bars-lab);
+  margin-right: var(--space-2);
+}
+.rl-bars-band {
+  position: relative;
+  height: 22px;
+}
+.rl-bars-band span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.rl-bars-band [data-zone="low"] {
+  background: var(--risk-low-soft);
+  color: var(--risk-low);
+  border-radius: 999px 0 0 999px;
+}
+.rl-bars-band [data-zone="moderate"] {
+  background: var(--risk-moderate-soft);
+  color: var(--risk-moderate);
+}
+.rl-bars-band [data-zone="high"] {
+  background: var(--risk-high-soft);
+  color: var(--risk-high);
+}
+.rl-bars-band [data-zone="critical"] {
+  background: var(--risk-critical-soft);
+  color: var(--risk-critical);
+  border-radius: 0 999px 999px 0;
+}
+.rl-bars-ticks {
+  position: relative;
+  height: 16px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.rl-bars-ticks span {
+  position: absolute;
+  left: var(--x);
+  translate: -50% 0;
+}
+.rl-bars-ticks span:first-child {
+  translate: 0 0;
+}
+.rl-bars-ticks span:last-child {
+  translate: -100% 0;
+}
+.rl-bars-cap,
+.rl-bars-none {
+  max-width: none;
+}
+.rl-bars-cap {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-bars-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-block: 1px solid var(--border);
+  background: var(--pos-soft);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.rl-bars-none span {
+  color: var(--text);
+}
+.rl-bars-none b {
+  font-family: var(--font-mono);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+.rl-bars-none a {
+  color: var(--btn-2-fg);
+  text-decoration: none;
+}
+@media (max-width: 767px) {
+  /* Phones: each row stacks name, bar, then the two figures, so nothing runs off the edge */
+  .rl-bars {
+    --rl-bars-lab: 0px;
+  }
+  .rl-bars-scroll {
+    padding-top: var(--space-2);
+  }
+  .rl-bars-rows li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-height: 0;
+  }
+  .rl-bars-n {
+    font-size: var(--fs-xs);
+  }
+  .rl-bars-plot {
+    height: auto;
+    display: grid;
+    gap: 4px;
+  }
+  .rl-bars-bar {
+    position: relative;
+    top: auto;
+    translate: none;
+    display: block;
+    height: 10px;
+  }
+  .rl-bars-v,
+  .rl-bars-v.is-flip {
+    position: static;
+    translate: none;
+    padding: 0;
+  }
+  .rl-bars-band span {
+    font-size: 0;
+  }
+  .rl-bars-band span::after {
+    content: attr(data-short);
+    font-size: 10px;
+  }
+}
+
+/* ---------- History: the Over time / Bars switch, the scale, Clear all / Select all, the category picks ---------- */
+.rl-hist-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.rl-hist-view .rl-hscale-f {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rl-hist-view .rl-hscale-f[hidden] {
+  display: none;
+}
+.rl-pick-cats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.rl-pick-cats .rp-ctl-k {
+  margin-right: var(--space-1);
+}
+/* The category drawn now reads as chosen: the primary fill */
+.rl-pick-cats .ef-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: var(--on-violet);
+}
+.rl-pick-cn {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+/* A pick drawn dashed (the seventh on) shows a dashed ring in its colour */
+.rp-pick-b[aria-pressed="true"][data-dash] {
+  box-shadow: none;
+  outline: 2px dashed var(--c);
+  outline-offset: -2px;
+}
+.rl-pick-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+#rp-hc .if-chart-plot path[data-series] {
+  transition: opacity var(--dur-fast, 120ms) ease;
+}
+
+/* History picks: a disabled ghost button stays bare (the kit fills disabled buttons) */
+[data-pick]:disabled {
+  background: transparent;
+}
+
+/* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as the winner's prose ---------- */
+.rl-guide {
+  max-width: 72ch;
+  color: var(--text);
+}
+.rl-guide h1 {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: 0 0 var(--space-4);
+}
+.rl-guide h2 {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: var(--space-12) 0 var(--space-3);
+  scroll-margin-top: 88px;
+}
+.rl-guide h3 {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  margin: var(--space-8) 0 var(--space-2);
+  scroll-margin-top: 88px;
+}
+.rl-guide p,
+.rl-guide ul,
+.rl-guide ol,
+.rl-guide blockquote,
+.rl-guide .ef-table-wrap {
+  margin: 0 0 var(--space-4);
+}
+.rl-guide ul,
+.rl-guide ol {
+  padding-left: 1.4em;
+}
+.rl-guide ul {
+  list-style: disc;
+}
+.rl-guide ol {
+  list-style: decimal;
+}
+.rl-guide li + li {
+  margin-top: var(--space-1);
+}
+.rl-guide li > ul,
+.rl-guide li > ol {
+  margin: var(--space-1) 0 0;
+}
+.rl-guide a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rl-guide strong {
+  font-weight: var(--fw-semibold);
+}
+.rl-guide code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.rl-guide blockquote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.rl-guide blockquote > :last-child {
+  margin-bottom: 0;
+}
+.rl-guide hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-12) 0;
+}
+.rl-guide img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-2) 0 var(--space-6);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+}
+.rl-guide .ef-table th,
+.rl-guide .ef-table td {
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .rl-guide h1 {
+    font-size: var(--fs-3xl);
+  }
+  .rl-guide h2 {
+    font-size: var(--fs-xl);
+  }
+}
+
+/* Seer's crow in place of InfoFi's bolt (manager's call, 2026-12-09).
+   Sizes follow the winner (design item 8): the crow is 24px in the header lockup and in the footer.
+   Header: the crow (src/components/brand).
+   Footer: the kit's AppFooter draws the bolt with no slot for another mark, so its svg box is kept,
+   its shapes hidden, and the crow at 24px plus the same "seer" wordmark painted in currentColor
+   through a mask (public/seer-lockup.svg, 90.93 x 30): it follows the theme like the bolt did. */
+.sa-logo svg {
+  width: 24px;
+  height: 24px;
+}
+.if-foot-brand > a > svg {
+  width: 72.74px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: url("/seer-lockup.svg") center / contain no-repeat;
+  mask: url("/seer-lockup.svg") center / contain no-repeat;
+}
+.if-foot-brand > a > svg > * {
+  visibility: hidden;
+}
+
+/* The Predict slider in the kit's look (design item 2): a --surface-3 track, the fill up to the thumb in
+   --violet-soft, a --violet thumb (the kit primary) with a surface ring. The Kleros Slider sets the track and the thumb
+   inline, hence !important. Its children: a hidden label, the track, the fill, the thumb. */
+.rl-pd-slider .h-7 > div:nth-child(2) {
+  background-color: var(--surface-3) !important;
+}
+.rl-pd-slider .h-7 > div:nth-child(2),
+.rl-pd-slider .h-7 > div:nth-child(3) {
+  height: 6px;
+}
+.rl-pd-slider .h-7 > div:nth-child(4) {
+  width: 22px;
+  height: 22px;
+  background-color: var(--violet) !important;
+  border-width: 3px;
+  box-shadow:
+    0 0 0 1px var(--violet),
+    0 1px 4px rgb(0 0 0 / 0.25);
+}
+.rl-pd-slider .h-7 > div:nth-child(4):has(input:focus-visible) {
+  box-shadow:
+    0 0 0 1px var(--violet),
+    0 0 0 4px var(--focus);
+}
+
+/* Footer (R8): the note's second line, the Kleros credit under the data-source line (as Deep's .dp-foot-line) */
+.rl-foot-line {
+  display: block;
+  margin-top: 4px;
+}

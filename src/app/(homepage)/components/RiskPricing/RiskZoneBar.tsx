@@ -8,10 +8,10 @@ import { cn } from "@/utils";
 
 import {
   logScalePercent,
-  ZONE_LEGEND_GRADIENT,
   zoneAxis,
   zoneMidpointPercent,
   zones,
+  zoneToken,
 } from "./constants";
 
 type Size = "sm" | "lg";
@@ -89,12 +89,20 @@ const SIZES: Record<
   },
 };
 
+/** Axis ticks and numbers: the kit's tertiary text, light and dark */
+const AXIS_GREY = "var(--text-3)";
+
 /**
- * Axis ticks and numbers, in both themes. Not a theme token: the design uses
- * one grey here light and dark, and it has to sit between the page background
- * and the secondary text that labels the chart above.
+ * The legend's ramp in the kit's zone colours (--risk-*), so it follows light and dark. A zone reaches its
+ * colour at its icon and holds it to its end; the blending happens between icons.
  */
-const AXIS_GREY = "#bbb";
+const ZONE_LEGEND_GRADIENT = `linear-gradient(to right, ${[
+  `${zoneToken(zones[0])} 0%`,
+  ...zones.flatMap((zone) => [
+    `${zoneToken(zone)} ${zoneMidpointPercent(zone)}%`,
+    `${zoneToken(zone)} ${logScalePercent(zone.to)}%`,
+  ]),
+].join(", ")})`;
 
 interface IRiskZoneBar {
   size?: Size;
@@ -126,24 +134,25 @@ const RiskZoneBar: React.FC<IRiskZoneBar> = ({
 
           return (
             <React.Fragment key={zone.label}>
-              {/* White in BOTH themes: the glyph is knocked out of the icon's
+              {/* The card's surface: the glyph is knocked out of the icon's
                   filled disc rather than drawn on top of it, so this circle is
                   what the check/!/x actually read as. */}
               <div
                 aria-hidden="true"
                 className={cn(
                   "absolute top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2",
-                  "items-center justify-center rounded-full bg-white",
+                  "items-center justify-center rounded-full bg-[var(--surface)]",
                   s.pill,
                 )}
-                style={{ left, color: zone.accent }}
+                style={{ left, color: zoneToken(zone) }}
               >
                 <Icon className={s.glyph} />
               </div>
 
               <span
                 className={cn(
-                  "text-klerosUIComponentsPrimaryText absolute -translate-x-1/2",
+                  // rl-zone-label: the asset page's narrow panel hides these.
+                  "rl-zone-label absolute -translate-x-1/2 text-[var(--text-2)]",
                   "text-center font-normal whitespace-nowrap",
                   index % 2 === 1 ? s.labelOdd : s.label,
                 )}

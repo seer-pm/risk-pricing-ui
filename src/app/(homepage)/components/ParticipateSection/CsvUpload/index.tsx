@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useId, useRef, useState } from "react";
 
-import { Button, FileUploader, Modal } from "@kleros/ui-components-library";
-import clsx from "clsx";
 import { useToggle } from "react-use";
 
+import { WinnerIcon } from "@/infofi/WinnerIcon";
 import { useRiskPredictionStore } from "@/store/riskMarketStore";
 
 import { isTwoStringsEqual } from "@/hooks/liquidity/utils";
+
+import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
 import { isUndefined } from "@/utils";
 import { parseRiskCSV } from "@/utils/csv";
@@ -66,82 +67,111 @@ const CsvUploadPopup: React.FC<ICsvUploadPopup> = ({
     }
   }, [file, outcomes, setRiskPredictions, toggleIsOpen]);
 
+  const pick = (f: File | undefined) => {
+    if (!f) return;
+    setParseError(undefined);
+    setFile(f);
+  };
+
   return (
-    <Modal
-      className="relative h-fit w-full overflow-x-hidden p-8 md:w-162.5"
-      onOpenChange={toggleIsOpen}
-      {...{ isOpen }}
+    <KitDialog
+      isOpen={isOpen}
+      onClose={toggleIsOpen}
+      title="Upload CSV predictions"
+      description="Each row is your yearly probability of default for one asset."
+      wide
     >
-      <div className="flex size-full flex-col justify-center gap-6">
-        <h2 className="text-klerosUIComponentsPrimaryText w-full text-center text-2xl font-semibold">
-          Upload CSV Predictions
-        </h2>
-        <div
-          className={clsx(
-            "bg-klerosUIComponentsMediumBlue rounded-base w-full px-4 pt-3 pb-4.5",
-            "flex flex-col gap-2",
-          )}
-        >
-          <h3 className="text-klerosUIComponentsPrimaryText text-sm font-medium">
-            Required CSV File
-          </h3>
-          <div
-            className={clsx(
-              "border-klerosUIComponentsPrimaryText rounded-base bg-klerosUIComponentsLightBlue border p-4 pb-5",
-              "flex w-full flex-1 flex-col",
-            )}
-          >
-            <span className="text-klerosUIComponentsSecondaryText text-sm">
-              asset,probability
-            </span>
-            <span className="text-klerosUIComponentsPrimaryText text-sm">
-              LBTC,55%
-            </span>
-            <span className="text-klerosUIComponentsPrimaryText text-sm">
-              USDF,30%
-            </span>
-            <span className="text-klerosUIComponentsSecondaryText text-sm">
-              ...
-            </span>
-          </div>
-          <span className="text-klerosUIComponentsPrimaryText text-sm">
-            {
-              "Each row represents a prediction for a protocol's score in the Gnosis ecosystem."
-            }
-          </span>
-        </div>
-        <PredictionsCsvButton text="Download CSV Template" />
-        <FileUploader
-          className="w-full [&_small]:top-0 [&_small]:text-sm"
-          callback={(file) => {
-            setParseError(undefined);
-            setFile(file);
-          }}
-          acceptedFileTypes={[".csv"]}
-          selectedFile={file}
-          msg={parseError ?? "Required CSV File"}
-          variant={parseError ? "error" : "info"}
-        />
-        <div className="mt-7.5 flex w-full flex-row justify-center gap-3.5 max-md:flex-col-reverse">
-          <Button text="Close" variant="secondary" onPress={toggleIsOpen} />
-          <Button text="Load Predictions" onPress={handleLoad} />
-        </div>
+      <div className="rl-csv-sample">
+        <p className="rl-csv-k">Required columns</p>
+        <pre>
+          <span>asset,probability</span>
+          {"\nLBTC,55%\nUSDF,30%\n"}
+          <span>…</span>
+        </pre>
       </div>
-    </Modal>
+      <PredictionsCsvButton text="Download CSV template" />
+      <CsvDropZone file={file} error={parseError} onFile={pick} />
+      <DialogActions>
+        <KitButton variant="secondary" onClick={toggleIsOpen}>
+          Close
+        </KitButton>
+        <KitButton onClick={handleLoad} disabled={!file}>
+          Load predictions
+        </KitButton>
+      </DialogActions>
+    </KitDialog>
+  );
+};
+
+/**
+ * The drop zone, in Deep's look on the kit's tokens: a dashed panel that takes a dropped .csv or opens the
+ * file picker; it names the chosen file, and says what went wrong in the error colour.
+ */
+const CsvDropZone: React.FC<{
+  file?: File;
+  error?: string;
+  onFile: (f: File | undefined) => void;
+}> = ({ file, error, onFile }) => {
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const hint = useId();
+  return (
+    <div className="rl-drop-wrap">
+      <button
+        type="button"
+        className="rl-drop"
+        data-dragging={dragging || undefined}
+        data-error={error ? "" : undefined}
+        aria-describedby={hint}
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          onFile(e.dataTransfer.files?.[0]);
+        }}
+      >
+        <WinnerIcon name="upload" size={20} />
+        <b>{file ? file.name : "Drop a CSV file here"}</b>
+        <span>
+          {file ? "Drop another file to replace it" : "or choose one"}
+        </span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".csv"
+        hidden
+        onChange={(e) => {
+          onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <p id={hint} className="rl-drop-msg" data-error={error ? "" : undefined}>
+        {error ?? "A .csv file with the columns above."}
+      </p>
+    </div>
   );
 };
 
 const CsvUpload: React.FC = () => {
   const [isOpen, toggleIsOpen] = useToggle(false);
   return (
-    <div className="flex w-full justify-end">
-      <Button
-        text="Upload CSV Predictions"
-        variant="secondary"
-        onPress={toggleIsOpen}
-      />
+    <>
+      {/* The winner's secondary button (core.css .ef-btn) */}
+      <button
+        type="button"
+        className="ef-btn ef-btn--secondary ef-btn--sm"
+        onClick={toggleIsOpen}
+      >
+        Upload CSV predictions
+      </button>
       {isOpen ? <CsvUploadPopup {...{ isOpen, toggleIsOpen }} /> : null}
-    </div>
+    </>
   );
 };
 export default CsvUpload;

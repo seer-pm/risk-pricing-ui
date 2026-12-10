@@ -58,7 +58,8 @@ const RiskPricing = ({ outcome }: { outcome: RiskPricingOutcome }) => {
     <CustomAccordion
       aria-label="card"
       className={clsx(
-        "bg-klerosUIComponentsLightBackground flex h-auto w-full max-w-full flex-col gap-4",
+        // rl-asset: the winner's quiet row card (Predict); the slider body keeps its own padding
+        "rl-asset bg-klerosUIComponentsLightBackground flex h-auto w-full max-w-full flex-col gap-4",
         "transition-shadow hover:shadow-md [&>div]:my-0",
       )}
       items={[
@@ -72,7 +73,7 @@ const RiskPricing = ({ outcome }: { outcome: RiskPricingOutcome }) => {
                       className="size-2 rounded-full"
                       style={{ backgroundColor: colorOf(outcomeName) }}
                     />
-                    <h3 className="text-klerosUIComponentsPrimaryText text-left text-lg font-semibold">
+                    <h3 className="text-klerosUIComponentsPrimaryText text-left text-base font-medium">
                       {outcomeName}
                     </h3>
                   </div>

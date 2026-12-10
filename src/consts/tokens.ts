@@ -7,7 +7,7 @@ import {
 } from "@/generated";
 
 import DAIIcon from "@/assets/svg/dai.svg";
-import ForesightCreditsIcon from "@/assets/svg/foresight-logo.svg";
+import CreditsIcon from "@/assets/svg/lucide-coins.svg";
 
 export enum TokenType {
   sDAI = "sDAI",
@@ -34,6 +34,6 @@ export const Tokens: Record<
   },
   [TokenType.SeerCredits]: {
     address: foresightCreditsAddress,
-    Icon: ForesightCreditsIcon,
+    Icon: CreditsIcon,
   },
 };

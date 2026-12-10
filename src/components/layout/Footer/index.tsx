@@ -1,88 +1,52 @@
-import React from "react";
+"use client";
 
-import clsx from "clsx";
-import Link from "next/link";
+import { AppFooter } from "@seer-pm/ui-kit";
 
-import GithubLogo from "@/assets/socialmedia/github.svg";
-import TelegramLogo from "@/assets/socialmedia/telegram.svg";
-import XLogo from "@/assets/socialmedia/x.svg";
-import SecuredByKlerosLogo from "@/assets/svg/secured-by-kleros.svg";
+import { useMarketData } from "@/hooks/useMarketData";
 
-import { cn } from "@/utils";
+/**
+ * Kleros built and secures Riskline (it started as kleros/futarchy-ui), so its attribution stays: the
+ * old footer's "Secured by Kleros" and its X and GitHub links. As in Deep's footer, they are the note's
+ * second line, under the data-source line; the kit's design credit follows as usual.
+ */
+const KLEROS_LINKS = [
+  { label: "X", href: "https://x.com/kleros_io" },
+  { label: "GitHub", href: "https://github.com/kleros/futarchy-ui" },
+];
 
-import { tgLink } from "@/consts/markets";
-
-// TODO: update links
-const socialmedia = {
-  telegram: {
-    icon: TelegramLogo,
-    url: tgLink,
-    label: "Telegram",
-  },
-  x: {
-    icon: XLogo,
-    url: "https://x.com/kleros_io",
-    label: "X",
-  },
-  github: {
-    icon: GithubLogo,
-    url: "https://github.com/kleros/futarchy-ui",
-    label: "GitHub",
-  },
-};
-
-const SecuredByKleros: React.FC = () => (
-  <Link
-    className="hover:underline"
-    href="https://kleros.io"
-    aria-label="Secured by Kleros"
-    target="_blank"
-    rel="noreferrer"
-  >
-    <SecuredByKlerosLogo
-      className={clsx(
-        "hover-short-transition ml-2 min-h-6",
-        "[&_path]:fill-white/75 hover:[&_path]:fill-white",
-      )}
+/** The kit footer (the winner's columns are its default); Riskline adds its note and the Kleros line. */
+const Footer: React.FC = () => {
+  const { data } = useMarketData();
+  const n = data?.outcomes ? data.outcomes.length - 2 : undefined;
+  const prices = n ? `${n} prices` : "prices";
+  return (
+    <AppFooter
+      appId="risk"
+      note={
+        <>
+          {`Default risk from Riskline's market on Gnosis, solved from its ${prices}; ratings from Credora.`}
+          <span className="rl-foot-line">
+            Secured by{" "}
+            <a
+              href="https://kleros.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Kleros ↗
+            </a>
+            {KLEROS_LINKS.map((l) => (
+              <span key={l.href}>
+                {" · "}
+                <a href={l.href} target="_blank" rel="noopener noreferrer">
+                  {l.label} ↗
+                </a>
+              </span>
+            ))}
+          </span>
+        </>
+      }
     />
-  </Link>
-);
-
-// A plain link, not a Link wrapping a LightButton: a <button> inside an <a> is
-// invalid and gives each icon two tab stops, only one of which navigates.
-const SocialMedia = () => (
-  <div className="flex">
-    {Object.values(socialmedia).map(({ url, icon: Icon, label }) => (
-      <Link
-        key={url}
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={label}
-        title={label}
-        className={cn(
-          "hover-short-transition rounded-lg p-2",
-          "hover:bg-whiteLowOpacityStrong",
-          "focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none",
-        )}
-      >
-        <Icon className="[&_path]:fill-white/75 hover:[&_path]:fill-white" />
-      </Link>
-    ))}
-  </div>
-);
-
-const Footer: React.FC = () => (
-  <div
-    className={clsx(
-      "bg-footer-background",
-      "min-h-16 w-full",
-      "flex shrink-0 flex-col items-center justify-between gap-4 px-6 py-5 md:flex-row md:py-0",
-    )}
-  >
-    <SecuredByKleros />
-    <SocialMedia />
-  </div>
-);
+  );
+};
 
 export default Footer;

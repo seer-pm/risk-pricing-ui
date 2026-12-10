@@ -5,6 +5,8 @@ import { Button } from "@kleros/ui-components-library";
 import { useAppKit, useAppKitState } from "@reown/appkit/react";
 import { useAccount, useSwitchChain } from "wagmi";
 
+import { cn } from "@/utils";
+
 import { DEFAULT_CHAIN } from "@/consts";
 
 import AccountDisplay from "./AccountDisplay";
@@ -53,11 +55,22 @@ const ConnectButton: React.FC<{ text?: string; className?: string }> = ({
   );
 };
 
-const ConnectWallet: React.FC<{ text?: string; className?: string }> = ({
-  className,
-  text,
-}) => {
+/**
+ * InfoFi's top-bar wallet control is a white pill on the kit's elevation rather
+ * than a filled primary button; every other call site keeps the default.
+ */
+const PILL_CLASS = cn(
+  "rounded-full! bg-surface! shadow-elev! hover:shadow-elev-hover! h-11! px-4!",
+  "[&_.button-text]:text-fg! [&_.button-text]:font-medium! [&_.button-text]:text-sm!",
+);
+
+const ConnectWallet: React.FC<{
+  text?: string;
+  className?: string;
+  variant?: "default" | "pill";
+}> = ({ className: classNameProp, text, variant = "default" }) => {
   const { isConnected, chainId } = useAccount();
+  const className = cn(variant === "pill" && PILL_CLASS, classNameProp);
 
   if (isConnected) {
     if (chainId !== DEFAULT_CHAIN.id) {

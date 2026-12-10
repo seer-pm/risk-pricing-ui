@@ -30,7 +30,8 @@ const metadata = {
   name: siteName,
   description: websiteMetadata.description ?? "",
   url: websiteUrl,
-  icons: ["icon1.png"],
+  // Seer's own 96px crow (seer-pm/demo web/public/assets), absolute so wallets can load it
+  icons: [`${websiteUrl}/favicon-96x96.png`],
 };
 
 createAppKit({

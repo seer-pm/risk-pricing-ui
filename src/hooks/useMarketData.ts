@@ -166,6 +166,11 @@ export const useMarketData = () => {
   useEffect(() => {
     setOutcomes(outcomes ?? []);
   }, [outcomes, setOutcomes]);
-  if (!outcomes) return queryResult;
-  return { ...queryResult, data: { ...queryResult.data, outcomes } };
+  // solver: the PDs are 0 until it is "done" (pages that draw once wait for it)
+  if (!outcomes) return { ...queryResult, solver: state.status };
+  return {
+    ...queryResult,
+    data: { ...queryResult.data, outcomes },
+    solver: state.status,
+  };
 };

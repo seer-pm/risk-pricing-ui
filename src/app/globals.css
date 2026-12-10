@@ -2,21 +2,50 @@
 @import "../../node_modules/@kleros/ui-components-library/dist/assets/theme.css";
 @source "../../node_modules/@kleros/ui-components-library";
 
+/*
+  Riskline is the Rebrand Part II winner's risk app (InfoFi: ask the market before you decide, @TurbanCoder).
+  The look is the winner's CSS, verbatim and in its own <link> order, all in one layer (components):
+    @seer-pm/ui-kit/styles.css  tokens, base, core, infofi and chartkit (the kit's ef/), plus the kit's own few rules
+    ../infofi/risk/risk.css     designs/infofi/risk/risk.css, untouched
+    ./riskline-app.css          what Riskline adds for the features the winner has no place for
+  The kit's standalone.css is not loaded: it styles the kit's AppHeader, and Riskline's top bar is risk.css's own.
+*/
+@import "@seer-pm/ui-kit/styles.css";
+@import "../infofi/risk/risk.css" layer(components);
+@import "./riskline-app.css" layer(components);
+@import "./fonts.css";
+@import "./kleros-theme.css";
+
+/* The Kleros library colours h1, h2, p and small in @layer base; the winner's text inherits its colour */
+@layer base {
+  h1,
+  h2,
+  p,
+  small {
+    color: inherit;
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  /* next/font/local exposes Geist as --font-geist-* on <body> (see layout.tsx);
-     these bind it to Tailwind's font utilities and to Preflight's default. */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-red-2: var(--red-2);
-  --color-green-2: var(--green-2);
-  --color-footer-background: #1d6aaa;
+/* The app's older Tailwind names, for the components that predate the redesign; each is a winner token */
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-input: var(--input-border);
+  --color-btn2: var(--btn-2-bg);
+  --color-btn2-fg: var(--btn-2-fg);
+  --color-btn2-hover: var(--btn-2-bg-hover);
+  --color-grid: var(--chart-grid);
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-red-2: var(--neg);
+  --color-green-2: var(--pos);
   --color-whiteLowOpacityStrong: #ffffff26;
+  --shadow-elev: var(--elev-1);
+  --shadow-elev-hover: var(--elev-1-hover);
+}
 
+@theme {
   @keyframes slideInLeft {
     0% {
       transform: translateX(100%);
@@ -86,147 +115,35 @@
   If we ever want to remove these styles, we need to add an explicit border
   color utility to any element that depends on these defaults.
 */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-  :root {
-    --background: #ffffff;
-    --foreground: #171717;
-    --red-2: #f75c7b;
-    --green-2: #3fec65;
-  }
-
-  :root.dark {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --red-2: #ffd2db;
-    --green-2: #d2ffdc;
-  }
-
-  body {
-    color: var(--foreground);
-    background: var(--background);
-    font-family: var(--font-sans);
-
-    /* ================================
-   Custom scrollbar styles
-   ================================ */
-
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: var(--background);
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--color-klerosUIComponentsSecondaryBlue);
-      border-radius: 999px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--color-klerosUIComponentsSecondaryBlue);
-    }
-
-    /* Firefox */
-    * {
-      scrollbar-width: thin;
-      scrollbar-color: var(--color-klerosUIComponentsSecondaryBlue)
-        var(--background);
-    }
-  }
-}
-
 @utility text-balance {
   text-wrap: balance;
 }
 
 @layer utilities {
+  /* Was a purple-to-blue gradient hairline. InfoFi cards are a plain surface
+     with the kit's elevation (a ring in dark, a soft shadow in light). */
   .border-gradient-purple-blue {
     position: relative;
     border-radius: 12px;
     z-index: 1;
+    background-color: var(--surface);
+    box-shadow: var(--elev-1);
   }
 
-  .border-gradient-purple-blue::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(to right, #a865ff, #6cc5ff);
-    opacity: 50%;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    z-index: -1;
-  }
-
+  /* The winner's spinner (core.css .ef-btn.is-loading): a quiet ring in the
+     text colour, for the few small waits left (Credora details, CoW setup).
+     Whole pages wait on skeletons instead (RiskSkeleton). */
   .loader {
-    width: 85px;
-    height: 50px;
-    /* The gap colour has to be the page background, not white - this loader is
-       the first thing a dark-mode user sees. */
-    --g1: conic-gradient(
-      from 90deg at left 3px top 3px,
-      #8b52f6 90deg,
-      var(--background) 0
-    );
-    --g2: conic-gradient(
-      from -90deg at bottom 3px right 3px,
-      #8b52f6 90deg,
-      var(--background) 0
-    );
-    background:
-      var(--g1), var(--g1), var(--g1), var(--g2), var(--g2), var(--g2);
-    background-position: left, center, right;
-    background-repeat: no-repeat;
-    animation: l9 1.5s infinite;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--text-3);
+    border-right-color: transparent;
+    animation: ef-spin 700ms linear infinite;
   }
-  @keyframes l9 {
-    0% {
-      background-size:
-        25px 50%,
-        25px 50%,
-        25px 50%;
-    }
-    25% {
-      background-size:
-        25px 100%,
-        25px 50%,
-        25px 50%;
-    }
-    50% {
-      background-size:
-        25px 50%,
-        25px 100%,
-        25px 50%;
-    }
-    75% {
-      background-size:
-        25px 50%,
-        25px 50%,
-        25px 100%;
-    }
-    100% {
-      background-size:
-        25px 50%,
-        25px 50%,
-        25px 50%;
+  @media (prefers-reduced-motion: reduce) {
+    .loader {
+      animation: none;
     }
   }
 

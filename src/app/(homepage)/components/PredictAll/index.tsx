@@ -1,13 +1,16 @@
 import { Button, Card, Tooltip } from "@kleros/ui-components-library";
+import { useAppKit } from "@reown/appkit/react";
 import clsx from "clsx";
 import { useToggle } from "react-use";
+import { useAccount, useSwitchChain } from "wagmi";
 
 import { usePredictionMarkets } from "@/hooks/usePredictionMarkets";
 
 import EnsureChain from "@/components/EnsureChain";
-import AdvancedGuide from "@/components/Guides/AdvancedGuide";
 
 import CheckOutline from "@/assets/svg/check-outline-button.svg";
+
+import { DEFAULT_CHAIN } from "@/consts";
 
 import { PredictAllPopup } from "./PredictAllPopup";
 
@@ -24,10 +27,72 @@ const MaybeTooltip: React.FC<{
     <>{children}</>
   );
 
-const PredictAll = ({ enabled }: { enabled: boolean }) => {
+/**
+ * The asset page's trade card (the winner's .if-trade): the same connect / switch / predict steps, as the
+ * card's one full-width primary button (.if-trade-go) instead of a card of its own.
+ */
+const TradeGo: React.FC<{ enabled: boolean; onPredict: () => void }> = ({
+  enabled,
+  onPredict,
+}) => {
+  const { isConnected, chainId } = useAccount();
+  const { open } = useAppKit();
+  const { switchChain } = useSwitchChain();
+  const cls = "ef-btn ef-btn--primary if-trade-go";
+  if (!isConnected)
+    return (
+      <button
+        type="button"
+        className={cls}
+        onClick={() => open({ view: "Connect" })}
+      >
+        Connect to predict
+      </button>
+    );
+  if (chainId !== DEFAULT_CHAIN.id)
+    return (
+      <button
+        type="button"
+        className={cls}
+        onClick={() => switchChain?.({ chainId: DEFAULT_CHAIN.id })}
+      >
+        Switch to {DEFAULT_CHAIN.name}
+      </button>
+    );
+  return (
+    <button
+      type="button"
+      className={cls}
+      disabled={!enabled}
+      title={
+        enabled
+          ? undefined
+          : "Move a slider away from the market estimate to make a prediction."
+      }
+      onClick={onPredict}
+    >
+      Predict selected
+    </button>
+  );
+};
+
+const PredictAll = ({
+  enabled,
+  variant = "card",
+}: {
+  enabled: boolean;
+  variant?: "card" | "trade";
+}) => {
   const [isOpen, toggleIsOpen] = useToggle(false);
   const markets = usePredictionMarkets();
-  const [isGuideOpen, toggleGuide] = useToggle(false);
+
+  if (variant === "trade")
+    return (
+      <>
+        <TradeGo enabled={enabled} onPredict={toggleIsOpen} />
+        {isOpen ? <PredictAllPopup {...{ isOpen, toggleIsOpen }} /> : null}
+      </>
+    );
 
   return (
     <Card
@@ -59,20 +124,12 @@ const PredictAll = ({ enabled }: { enabled: boolean }) => {
                 )}
               />
             }
-            text="Predict Selected"
+            text="Predict selected"
             onPress={toggleIsOpen}
             isDisabled={!enabled}
           />
         </MaybeTooltip>
-        {isOpen ? (
-          <PredictAllPopup {...{ isOpen, toggleIsOpen, toggleGuide }} />
-        ) : null}
-        <AdvancedGuide
-          isVisible={isGuideOpen}
-          closeGuide={() => {
-            toggleGuide(false);
-          }}
-        />
+        {isOpen ? <PredictAllPopup {...{ isOpen, toggleIsOpen }} /> : null}
       </EnsureChain>
     </Card>
   );

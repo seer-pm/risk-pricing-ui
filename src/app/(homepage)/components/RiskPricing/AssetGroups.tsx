@@ -75,9 +75,9 @@ const GroupSection = ({
         aria-controls={bodyId}
         onClick={() => onToggle(id)}
         className={cn(
-          "bg-klerosUIComponentsWhiteBackground border-klerosUIComponentsStroke border",
-          "hover-medium-blue hover-short-transition cursor-pointer",
-          "rounded-base flex w-full items-center gap-3 px-4 py-3 md:px-8",
+          // The winner's card (surface, elev-1, card radius; rl-group-head)
+          "rl-group-head cursor-pointer",
+          "flex w-full items-center gap-3 px-4 py-3 md:px-6",
           FOCUS_RING,
         )}
       >
@@ -85,10 +85,10 @@ const GroupSection = ({
           className="size-2 shrink-0 rounded-full"
           style={{ backgroundColor: color }}
         />
-        <span className="text-klerosUIComponentsPrimaryText text-lg font-semibold">
+        <span className="text-klerosUIComponentsPrimaryText text-base font-medium">
           {label}
         </span>
-        <span className="text-klerosUIComponentsSecondaryText text-sm font-semibold">
+        <span className="text-klerosUIComponentsSecondaryText text-sm">
           {assets.length}
         </span>
         <EditedBadge assets={assets} />
@@ -109,7 +109,7 @@ const GroupSection = ({
         <div
           id={bodyId}
           className={cn(
-            "flex flex-col gap-4 pt-4 pl-0 md:pl-4",
+            "flex flex-col gap-2 pt-2 pl-0 md:pl-4",
             !isOpen && "hidden",
           )}
         >
@@ -189,13 +189,13 @@ const AssetGroups = ({ assets }: { assets: RiskPricingOutcome[] }) => {
   const allOpen = openIds.length === groups.length;
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="flex w-full flex-col gap-3">
       <div className="flex justify-end">
         <button
           type="button"
           onClick={() => persist(allOpen ? [] : groups.map(({ id }) => id))}
           className={cn(
-            "text-klerosUIComponentsPrimaryBlue rounded-base cursor-pointer px-1 text-sm font-semibold hover:underline",
+            "rl-group-all rounded-base cursor-pointer px-1 text-sm hover:underline",
             FOCUS_RING,
           )}
         >

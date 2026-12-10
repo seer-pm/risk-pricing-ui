@@ -7,20 +7,10 @@ import LucideLandMark from "@/assets/svg/lucide-landmark.svg";
 import LucideScale from "@/assets/svg/lucide-scale.svg";
 import LucideShield from "@/assets/svg/lucide-shield.svg";
 
-export const positionExplainerLink =
-  "https://kleros.notion.site/Kleros-Foresight-Advanced-Guide-What-Actually-Happens-After-Your-First-Prediction-30d9a9db4f0880f8a44ecb13d34ad3c6#30d9a9db4f0881969c23e8152ab1146d";
+// The user guides live in the app (src/content/guides/*.md, drawn by app/(homepage)/guide/[slug])
+export const beginnerUserGuide = "/guide/beginner";
 
-export const appGuideLink =
-  "https://kleros.notion.site/Kleros-Foresight-Beginner-User-Guide-30d9a9db4f088064a588f7d5acc2751f";
-
-export const faqLink =
-  "https://kleros.notion.site/Kleros-Foresight-Beginner-User-Guide-30d9a9db4f088064a588f7d5acc2751f#30d9a9db4f088138a266e870c56159e0";
-
-export const beginnerUserGuide =
-  "https://jagged-ironclad-e1b.notion.site/Default-Risk-Prediction-Markets-Beginner-User-Guide-35da95a2cc7d80fba056c16d17e99303?source=copy_link";
-
-export const advancedUserGuide =
-  "https://jagged-ironclad-e1b.notion.site/Default-Risk-Prediction-Markets-Under-the-hood-35da95a2cc7d80429390eda234554ec8?source=copy_link";
+export const advancedUserGuide = "/guide/advanced";
 
 export const tgLink = "https://t.me/+HrYn_tzqTGFlYTc0";
 
@@ -82,7 +72,7 @@ export interface RiskProfile {
 }
 
 export const marketMetadata = {
-  name: "Risk Pricing Predictions",
+  name: "Riskline",
   question:
     "What is the yearly Probability of Default (PD) for the following DeFi assets during Q3 2026?",
 };

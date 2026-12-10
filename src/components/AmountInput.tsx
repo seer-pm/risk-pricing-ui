@@ -72,7 +72,7 @@ const AmountInput: React.FC<IAmountInput> = ({
             icon: <SDAIIcon className="mr-2 size-6" />,
           },
           {
-            text: "Foresight Credits",
+            text: "Credits",
             itemValue: TokenType.SeerCredits,
             id: TokenType.SeerCredits,
             icon: <SeerCreditsIcon className="mr-2 size-6" />,
@@ -84,12 +84,13 @@ const AmountInput: React.FC<IAmountInput> = ({
   }, [isWithdraw]);
 
   return (
-    <div className={cn("relative mb-8 w-full md:min-w-lg", className)}>
+    // Fills its dialog (KitDialog: 440px, or the phone's width), the token picker beside the number
+    <div className={cn("relative mb-8 w-full", className)}>
       <div className="border-klerosUIComponentsStroke rounded-base flex h-fit flex-row border">
         <BigNumberField
           isRequired
           className={clsx(
-            "inline-block flex-1 max-md:w-max",
+            "inline-block w-auto min-w-0 flex-1",
             "[&_input]:rounded-r-none [&_input]:border-none [&_input]:focus:shadow-none",
           )}
           onChange={(e) => {

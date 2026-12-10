@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Slider } from "@kleros/ui-components-library";
 import clsx from "clsx";
@@ -11,7 +17,6 @@ import { Skeleton } from "@/components/Skeleton";
 import WithHelpTooltip from "@/components/WithHelpTooltip";
 
 import { formatPd, SLIDER_PD_DECIMALS } from "@/utils";
-import { getReadableTextColor } from "@/utils/getReadableTextColor";
 
 import {
   logScalePercent,
@@ -22,7 +27,6 @@ import {
 } from "./constants";
 import RiskZoneBar from "./RiskZoneBar";
 import { usePredictionDrag } from "./usePredictionDrag";
-import { interpolateColor } from "./utils";
 
 const LoadingSkeleton: React.FC = () => (
   <div className="relative w-full">
@@ -38,16 +42,41 @@ const LoadingSkeleton: React.FC = () => (
 );
 const maxValue = MAX_RISK;
 
-// How close (in percent of track width) the prediction has to get to the market
-// marker before the marker slips out of the way of the slider's own value label.
-// futarchy-ui uses 5; ours needs more because the pill stretches to the width of
-// the "Market PD (Ann.)" caption (~115px on a 1000px track = 5.75% per side),
-// and the value label adds ~2.5% more before the two actually touch.
-const NEAR_MARKET_THRESHOLD_PERCENT = 9;
+// Top of the market row: the pill sits under the thumb (24px tall, centred on
+// the 28px track row), and the stem runs from just above the track down to it.
+const MARKET_ROW_TOP = "36px";
 
-// How far the marker slips down. Hiding the 36px stem already drops the pill to
-// just under the track; this clears the thumb on top of that.
-const MARKET_PIN_SLIP_DISTANCE = "32px";
+/**
+ * Track and label widths, for labels that stay on the track: a label centres
+ * on its value and only slides inwards as far as its own width needs to fit
+ * between the two ends. Until the first measure it simply centres.
+ */
+const useTrackWidths = (ready: boolean) => {
+  const track = useRef<HTMLDivElement>(null);
+  const value = useRef<HTMLSpanElement>(null);
+  const market = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState({ track: 0, value: 0, market: 0 });
+  useEffect(() => {
+    if (!ready) return;
+    const measure = () =>
+      setW({
+        track: track.current?.offsetWidth ?? 0,
+        value: value.current?.offsetWidth ?? 0,
+        market: market.current?.offsetWidth ?? 0,
+      });
+    measure();
+    const ro = new ResizeObserver(measure);
+    [track, value, market].forEach((r) => r.current && ro.observe(r.current));
+    return () => ro.disconnect();
+  }, [ready]);
+  const left = (percent: number, width: number) => {
+    if (!w.track || !width) return `${percent}%`;
+    const half = Math.min(width, w.track) / 2;
+    const x = (percent / 100) * w.track;
+    return `${Math.min(Math.max(x, half), w.track - half)}px`;
+  };
+  return { track, value, market, w, left };
+};
 
 // ---------------------------------------------------------------------------
 // Component
@@ -95,61 +124,54 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
     [marketPercent],
   );
 
-  const color = useMemo(
-    () =>
-      interpolateColor(
-        zone.colors[0],
-        zone.colors[1],
-        (marketPercent - zone.from) / (zone.to - zone.from),
-      ),
-    [marketPercent, zone],
-  );
-
   const theme = useMemo(
-    () => ({ sliderColor: "#D2FFDC", thumbColor: "#D2FFDC" }),
+    // Kit tokens (the fill up to the thumb, and the thumb's ring); the track and the thumb's own
+    // colour are set by .rl-pd-slider in riskline-app.css
+    () => ({
+      sliderColor: "var(--violet-soft)",
+      thumbColor: "var(--surface)",
+    }),
     [],
   );
 
-  // Compared in SCALED space (0..100 = percent of track width) rather than in
-  // probability space: the track is log-scaled, so only the scaled distance
-  // tells us whether the two labels are about to collide on screen.
-  const isPredictionNearMarket =
-    Math.abs(logScalePercent(displayValue) - logScalePercent(marketPercent)) <=
-    NEAR_MARKET_THRESHOLD_PERCENT;
+  const marketPos = logScalePercent(marketPercent);
+  const valuePos = logScalePercent(displayValue);
+  const { track, value, market, w, left } = useTrackWidths(mounted);
 
-  const shouldRepositionMarketPin = isPredictionNearMarket && hasUserPrediction;
+  // At rest the thumb sits on the market value, which the market pill already
+  // reads out, so the estimate above the thumb shows once it says something new.
+  const showValue =
+    hasUserPrediction || Math.abs(displayValue - marketPercent) > 1e-9;
 
   if (!mounted) return <LoadingSkeleton />;
 
   return (
     // The inset lives on this OUTER wrapper, never on the relative container
-    // below: `left: %` on the marker resolves against the padding box, so
-    // padding the positioning context itself would shift and rescale the
-    // marker away from the track. Insetting here keeps the marker exactly on
-    // its value while giving the centred "Market PD (Ann.)" label room to stay
-    // inside the accordion body, which is overflow-hidden for its animation.
+    // below: `left: %` on the stem resolves against the padding box, so
+    // padding the positioning context itself would shift it off its value.
     <div className="w-full px-4 md:px-10">
-      {/* Positioning context for the marker only — the ZoneBar and Axis stay
-          outside it so the marker's `bottom-0` means "bottom of the track box"
-          rather than "bottom of the whole column". */}
-      <div className="relative w-full">
-        {/* Slider */}
+      {/* Positioning context: the track box. Three rows that never share
+          space, so nothing covers anything at any value:
+          - the estimate, above the thumb;
+          - the track, with the market stem crossing it at the market value;
+          - the market pill and its "Market PD (Ann.)" caption, under the thumb.
+          Both labels centre on their value and stop at the ends of the track;
+          the stem keeps marking the exact market value. */}
+      <div className="relative w-full" ref={track}>
         <Slider
           className={clsx(
-            "w-full",
-            "[&_#slider-label]:!text-klerosUIComponentsPrimaryText",
-            "[&_#slider-label]:font-semibold",
-
-            // Thumb — reads against the track in both themes.
-            "[&_[role=slider]]:border-4",
-            "[&_[role=slider]]:border-klerosUIComponentsWhiteBackground",
-            "[&_[role=slider]]:bg-klerosUIComponentsWhiteBackground",
-            "[&_[role=slider]]:shadow-md",
+            // rl-pd-slider: the kit look (track --surface-3, thumb --violet), in riskline-app.css
+            "rl-pd-slider w-full",
+            // The Slider's own value label is centred on the thumb and runs off
+            // the track at either end; the clamped one below replaces it.
+            "[&_#slider-label]:invisible",
+            // The thumb (the label's parent) paints over the market stem
+            "[&_div:has(>#slider-label)]:z-[1]",
           )}
           step={0.0001}
           maxValue={maxValue}
           minValue={0}
-          value={logScalePercent(displayValue)}
+          value={valuePos}
           leftLabel=""
           rightLabel=""
           aria-label={`${outcome.outcome} probability of default`}
@@ -160,63 +182,65 @@ const PredictionSlider = ({ outcome }: { outcome: RiskPricingOutcome }) => {
           theme={theme}
         />
 
-        {/* Market-probability marker (does not move while dragging).
-
-            At rest it sits just above the track with its stem crossing it, and
-            it covers the Slider's own bold value label — the thumb starts on
-            the market value, so there is nothing to read there anyway. Once the
-            user drags and the prediction comes within
-            NEAR_MARKET_THRESHOLD_PERCENT of the market, the whole group slips
-            down (transition-transform, 250ms from the Kleros theme), the stem
-            hides and the caption flips below the pill, freeing that space.
-
-            Rendered after the Slider so it paints on top of it: both are
-            positioned with z-index auto, so DOM order decides. */}
-        <div
+        {/* The estimate, above the thumb (the Slider's own label, kept on the track) */}
+        <span
+          ref={value}
+          aria-hidden="true"
           className={clsx(
-            "pointer-events-none absolute bottom-0 flex flex-col transition-transform",
-            shouldRepositionMarketPin && "flex-col-reverse",
+            "pointer-events-none absolute -top-6 -translate-x-1/2 text-[var(--violet)]",
+            "text-sm leading-5 font-semibold whitespace-nowrap",
+            !showValue && "invisible",
+          )}
+          style={{ left: left(valuePos, w.value) }}
+        >
+          {formatPd(displayValue, SLIDER_PD_DECIMALS)}
+        </span>
+
+        {/* The market stem: from just above the track down to the pill.
+            Rendered after the Slider so it paints over the track; the thumb
+            (z-[1] above) covers it while it rests on the market value. */}
+        <span
+          aria-hidden="true"
+          className={clsx(
+            "pointer-events-none absolute top-1 bg-[var(--text-2)]",
+            "w-0.75 -translate-x-1/2 rounded-full",
           )}
           style={{
-            left: `${logScalePercent(marketPercent)}%`,
-            transform: `translateX(-50%) translateY(${
-              shouldRepositionMarketPin ? MARKET_PIN_SLIP_DISTANCE : "0"
-            })`,
+            left: `${marketPos}%`,
+            height: `calc(${MARKET_ROW_TOP} - 0.25rem)`,
           }}
-        >
-          {/* pointer-events-auto: the marker wrapper disables pointer events so
-            it never blocks the slider, but the tooltip still needs hover. */}
-          <div className="pointer-events-auto flex items-center justify-center whitespace-nowrap">
-            <label className="text-klerosUIComponentsPrimaryText text-xs">
-              Market PD (Ann.)
-            </label>
-            <WithHelpTooltip tooltipMsg={MARKET_PD_TOOLTIP} place="top" />
-          </div>
+        />
 
+        {/* The market pill and caption (they do not move while dragging) */}
+        <div
+          ref={market}
+          className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center"
+          style={{ top: MARKET_ROW_TOP, left: left(marketPos, w.market) }}
+        >
           <div
-            className={clsx("rounded-base px-2 py-0.75 text-center text-xs")}
+            className="rounded-base px-2 py-0.75 text-center text-xs"
+            // The market's zone in the winner's zone-chip colours (they follow light and dark)
             style={{
-              backgroundColor: color,
-              color: getReadableTextColor(color),
+              backgroundColor: `var(--risk-${zone.label.toLowerCase()}-soft)`,
+              color: `var(--risk-${zone.label.toLowerCase()})`,
             }}
           >
             {formatPd(marketPercent, SLIDER_PD_DECIMALS)}
           </div>
-
-          <span
-            className={clsx(
-              "bg-klerosUIComponentsPrimaryText mx-auto block h-9 w-0.75",
-              shouldRepositionMarketPin ? "hidden" : "rounded-b-full",
-            )}
-          />
+          {/* pointer-events-auto: the marker wrapper disables pointer events so
+            it never blocks the slider, but the tooltip still needs hover. */}
+          <div className="pointer-events-auto flex items-center justify-center whitespace-nowrap">
+            <label className="text-xs text-[var(--text-2)]">
+              Market PD (Ann.)
+            </label>
+            <WithHelpTooltip tooltipMsg={MARKET_PD_TOOLTIP} place="top" />
+          </div>
         </div>
       </div>
 
-      {/* mt-14: when the prediction comes near the market, the marker slips
-          32px below the track. This gap is the room it lands in. The legend's
-          icon pills poke 10px above its line (a 24px pill centred on a 4px
-          track), so the slipped caption has ~13px of clearance; mt-12 would
-          cut that to ~5px. */}
+      {/* mt-14: room for the market pill and caption under the track (they end
+          ~38px below the track box); the legend's icon pills poke 10px above
+          its line. */}
       <RiskZoneBar size="sm" className="mt-14" />
     </div>
   );

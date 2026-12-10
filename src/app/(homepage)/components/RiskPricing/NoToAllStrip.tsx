@@ -32,13 +32,11 @@ import { usePredictionDrag } from "./usePredictionDrag";
  * Pinned flush to the top of the viewport, with the band painted in the page
  * background so cards scroll behind it rather than through the gap.
  *
- * It does not need to clear the app header. That header is `sticky top-0`, but
- * its containing block is `body`, which layout.tsx sizes `size-full` - so it
- * unpins about 900px down, long before the slider list this strip belongs to
- * comes into view. The two are never both pinned, and the header's z-30 beats
- * this z-20 if they ever were.
+ * It pins just under the app header, which stays at the top of the viewport
+ * (64px, `h-16`) on every page, so the strip clears it rather than sliding
+ * beneath it. The header's z-30 sits above this z-20.
  */
-const STICKY_OFFSET = "top-0";
+const STICKY_OFFSET = "top-16";
 
 /**
  * "No To All" as a pinned strip rather than a card in the list.
@@ -122,7 +120,7 @@ const NoToAllStrip = ({ outcome }: { outcome: RiskPricingOutcome }) => {
               className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: NO_TO_ALL_COLOR }}
             />
-            <h3 className="text-klerosUIComponentsPrimaryText text-base font-semibold tracking-wide uppercase">
+            <h3 className="text-klerosUIComponentsPrimaryText text-base font-semibold">
               No To All
             </h3>
             <WithHelpTooltip tooltipMsg={NO_TO_ALL_TOOLTIP} place="bottom" />

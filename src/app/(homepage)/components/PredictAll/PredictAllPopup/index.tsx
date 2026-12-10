@@ -1,7 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
 
-import { Button, Modal } from "@kleros/ui-components-library";
-import clsx from "clsx";
 import { useToggle } from "react-use";
 import { useAccount, useBalance } from "wagmi";
 
@@ -18,6 +16,7 @@ import { useFirstPredictionStatus } from "@/hooks/useFirstPredictionStatus";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import { PredictAmountSection } from "@/components/Predict/PredictAmountSection";
 import PredictSteps from "@/components/Predict/PredictSteps";
 import { ScrollFade } from "@/components/ScrollFade";
@@ -31,13 +30,11 @@ import RiskMarketHeader from "./RiskMarketHeader";
 interface IPredictAllPopup {
   isOpen: boolean;
   toggleIsOpen: () => void;
-  toggleGuide: (val: boolean) => void;
 }
 
 export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   isOpen,
   toggleIsOpen,
-  toggleGuide,
 }) => {
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
 
@@ -230,7 +227,6 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     onDone: () => {
       toggleIsOpen();
       resetUI();
-      toggleGuide(true);
 
       // if it was the first prediction from user
       if (firstPredictionRef.current) {
@@ -243,14 +239,22 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     isSending || (!isUndefined(amount) && amount > availableBalance);
 
   return (
-    <Modal
-      className={clsx(
-        "fixed top-[5vh] left-1/2 -translate-x-1/2 transform",
-        "h-auto max-h-[90vh] w-max max-md:w-full max-md:max-w-sm",
-        "flex p-4 pb-0! md:px-10 md:py-8",
-      )}
-      onOpenChange={toggleIsOpen}
-      {...{ isOpen }}
+    // Not dismissible while sending: a click on the scrim used to close it mid-transaction
+    <KitDialog
+      isOpen={isOpen}
+      onClose={
+        // After a prediction whose notes are showing, closing is "Done"; before it, "Cancel"
+        isPredictionSuccessful && tradeNotes?.length
+          ? finish
+          : () => {
+              toggleIsOpen();
+              resetUI();
+            }
+      }
+      title="Predict"
+      wide
+      dismissible={!isSending}
+      className="rl-predict-dialog"
     >
       <div className="flex flex-col items-center">
         <RiskMarketHeader />
@@ -297,38 +301,38 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
           />
         </ScrollFade>
 
-        <div className="bg-klerosUIComponentsWhiteBackground sticky bottom-0 py-4">
-          <div className="flex flex-wrap gap-3.5">
-            {isPredictionSuccessful && tradeNotes?.length ? (
-              // The prediction is in; the popup only stayed open so the notes
-              // above could be read. Offering "Predict" again here would send
-              // a second trade.
-              <Button text="Done" onPress={finish} />
-            ) : (
-              <>
-                <Button
-                  text="Cancel"
-                  variant="secondary"
-                  onPress={() => {
-                    toggleIsOpen();
-                    resetUI();
-                  }}
-                  isDisabled={isSending}
-                />
-                <Button
-                  text="Predict"
-                  onPress={() => {
-                    firstPredictionRef.current = isFirstPrediction;
-                    handlePredict();
-                  }}
-                  isDisabled={disabled}
-                  isLoading={isSending}
-                />
-              </>
-            )}
-          </div>
-        </div>
+        <DialogActions className="is-sticky">
+          {isPredictionSuccessful && tradeNotes?.length ? (
+            // The prediction is in; the popup only stayed open so the notes
+            // above could be read. Offering "Predict" again here would send
+            // a second trade.
+            <KitButton onClick={finish}>Done</KitButton>
+          ) : (
+            <>
+              <KitButton
+                variant="secondary"
+                onClick={() => {
+                  toggleIsOpen();
+                  resetUI();
+                }}
+                disabled={isSending}
+              >
+                Cancel
+              </KitButton>
+              <KitButton
+                onClick={() => {
+                  firstPredictionRef.current = isFirstPrediction;
+                  handlePredict();
+                }}
+                disabled={disabled}
+                loading={isSending}
+              >
+                Predict
+              </KitButton>
+            </>
+          )}
+        </DialogActions>
       </div>
-    </Modal>
+    </KitDialog>
   );
 };

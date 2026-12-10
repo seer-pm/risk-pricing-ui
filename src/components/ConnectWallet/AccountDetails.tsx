@@ -1,7 +1,9 @@
-import { Button, Copiable, Modal } from "@kleros/ui-components-library";
+import { Copiable } from "@kleros/ui-components-library";
 import clsx from "clsx";
 import Link from "next/link";
 import { useAccount, useDisconnect } from "wagmi";
+
+import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
 import {
   AddressOrName,
@@ -20,27 +22,18 @@ const AccountDetails: React.FC<IAccountDetails> = ({
   const { disconnect } = useDisconnect();
 
   return (
-    <Modal
-      isDismissable
-      className={clsx(
-        "absolute top-0 right-2 left-auto h-auto w-75.5",
-        "mt-18 flex flex-col items-center justify-center gap-4 px-4 py-8",
-        "shadow-default rounded-base border-klerosUIComponentsStroke bg-klerosUIComponentsWhiteBackground border",
-        "animate-slide-in-left z-40",
-      )}
-      isOpen={isOpen}
-      onOpenChange={toggleIsOpen}
-    >
-      <IdenticonOrAvatar size={56} />
-      <CopiableAddressDisplay />
-      <ChainDisplay />
-      <Button
-        variant="secondary"
-        small
-        text="Disconnect"
-        onPress={() => disconnect()}
-      />
-    </Modal>
+    <KitDialog isOpen={!!isOpen} onClose={toggleIsOpen} title="Account">
+      <div className="rl-account-dialog">
+        <IdenticonOrAvatar size={56} />
+        <CopiableAddressDisplay />
+        <ChainDisplay />
+      </div>
+      <DialogActions>
+        <KitButton variant="secondary" onClick={() => disconnect()}>
+          Disconnect
+        </KitButton>
+      </DialogActions>
+    </KitDialog>
   );
 };
 

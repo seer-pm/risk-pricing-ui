@@ -27,8 +27,8 @@ const LightButton: React.FC<ILightButton> = ({
     aria-label={ariaLabel}
     {...props}
     className={cn(
-      "hover-short-transition rounded-lg! bg-transparent p-2",
-      "hover:bg-whiteLowOpacityStrong",
+      "hover-short-transition rounded-full! bg-transparent p-2",
+      "hover:bg-surface-2",
       FOCUS_RING,
       "[&>svg]:fill-klerosUIComponentsSecondaryText hover:[&>svg]:fill-klerosUIComponentsPrimaryText [&>svg]:mr-0",
       "[&>svg_path]:fill-klerosUIComponentsSecondaryText hover:[&>svg_path]:fill-klerosUIComponentsPrimaryText",
