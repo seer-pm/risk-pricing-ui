@@ -963,18 +963,18 @@
 }
 
 /* Seer's crow in place of InfoFi's bolt (manager's call, 2026-12-09).
-   Sizes follow Seer One (its lines are fine and read faint any smaller).
-   Header: the crow (src/components/brand) at 34px.
+   Sizes follow the winner (design item 8): the crow is 24px in the header lockup and in the footer.
+   Header: the crow (src/components/brand).
    Footer: the kit's AppFooter draws the bolt with no slot for another mark, so its svg box is kept,
-   its shapes hidden, and the crow at 30px plus the same "seer" wordmark painted in currentColor
-   through a mask (public/seer-lockup.svg): it follows the theme like the bolt did. */
+   its shapes hidden, and the crow at 24px plus the same "seer" wordmark painted in currentColor
+   through a mask (public/seer-lockup.svg, 90.93 x 30): it follows the theme like the bolt did. */
 .sa-logo svg {
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
 }
 .if-foot-brand > a > svg {
-  width: 90.93px;
-  height: 30px;
+  width: 72.74px;
+  height: 24px;
   background-color: currentColor;
   -webkit-mask: url("/seer-lockup.svg") center / contain no-repeat;
   mask: url("/seer-lockup.svg") center / contain no-repeat;

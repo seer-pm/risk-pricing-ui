@@ -38,7 +38,7 @@ const CrowShapes: React.FC = () => (
 /** The crow alone. Its lines are fine: Seer One draws it at 34px in the header, 30px in the footer. */
 export const SeerMark: React.FC<{ className?: string; size?: number }> = ({
   className,
-  size = 34,
+  size = 24,
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

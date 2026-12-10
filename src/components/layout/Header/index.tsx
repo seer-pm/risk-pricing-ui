@@ -116,7 +116,7 @@ const Header: React.FC = () => {
             href="/"
             aria-label="Riskline by Seer, the board"
           >
-            <SeerMark size={34} />
+            <SeerMark size={24} />
             <span className="sa-name">Riskline</span>
             <span className="sa-by">by Seer</span>
           </Link>
