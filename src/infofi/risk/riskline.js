@@ -66,8 +66,17 @@ export function mountRiskline(R, env) {
   function marketHref() { return env.links.market; }
   var RNAME = 'Riskline';
   var ENDED = !!R.period.ended;
-  // Riskline: before the close the switch counts down, as the app's Countdown did
-  function endedWord() { return ENDED ? 'trading ended' : 'ends in ' + fmt.countdown(Date.parse(R.period.tradingEnds) - Date.now()); }
+  // Riskline: before the close the switch counts down, as the app's Countdown did, live: every
+  // [data-rl-countdown] redraws once a minute (the timer is undone with the page) and reads "trading ended"
+  // from the minute trading closes
+  function endedWord() { var left = Date.parse(R.period.tradingEnds) - Date.now(); return ENDED || left <= 0 ? 'trading ended' : left < 60000 ? 'ends in under 1m' : 'ends in ' + fmt.countdown(left); }
+  // Riskline: the close's time of day, as the app wrote it ("23:59 UTC")
+  function clock(iso) { return new Date(iso).toISOString().slice(11, 16) + ' UTC'; }
+  function endsAt(iso) { return day(iso) + ', ' + clock(iso); }
+  if (!ENDED) {
+    var tick = setInterval(function () { $$('[data-rl-countdown]', MAIN).forEach(function (el) { el.textContent = endedWord(); }); }, 60000);
+    undo.push(function () { clearInterval(tick); });
+  }
 
   /* ---------- Trade panel slot (Riskline: React fills the host) ---------- */
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 767px)') : { matches: false, addListener: function () {}, removeListener: function () {} };
@@ -92,7 +101,7 @@ export function mountRiskline(R, env) {
   function zoneChip(z) { return '<span class="rp-zone" data-zone="' + z + '"><i aria-hidden="true"></i>' + esc(zoneWord(z)) + '</span>'; }
   function quarterSwitch(cur) {
     return '<nav class="rp-qs" aria-label="Quarter">' +
-      '<a href="' + quarterHref(R.period.quarter) + '"' + (cur === R.period.quarter ? ' aria-current="page"' : '') + '><b>' + esc(QUARTER) + '</b><span>' + esc(endedWord()) + '</span></a>' +
+      '<a href="' + quarterHref(R.period.quarter) + '"' + (cur === R.period.quarter ? ' aria-current="page"' : '') + '><b>' + esc(QUARTER) + '</b><span data-rl-countdown>' + esc(endedWord()) + '</span></a>' +
       '<a href="' + quarterHref(NEXT.quarter) + '"' + (cur === NEXT.quarter ? ' aria-current="page"' : '') + '><b>' + esc(NEXT.label) + '</b><span>' + esc(String(NEXT.status || '').toLowerCase()) + '</span></a></nav>';
   }
   function crumbs(list) { return '<nav class="rp-crumbs" aria-label="Breadcrumb"><ol>' + list.map(function (c, i) { return '<li>' + (c[1] ? '<a href="' + esc(c[1]) + '">' + esc(c[0]) + '</a>' : '<span aria-current="page">' + esc(c[0]) + '</span>') + '</li>'; }).join('') + '</ol></nav>'; }
@@ -801,7 +810,7 @@ export function mountRiskline(R, env) {
       '<nav class="rp-near" aria-label="Neighbouring assets">' + (lower ? '<a href="' + assetHref(lower.name) + '"><span>Lower risk</span><b>' + esc(lower.name + ' · ' + pctY(lower.pdYearly)) + '</b></a>' : '<span></span>') +
       (higher ? '<a href="' + assetHref(higher.name) + '" class="is-next"><span>Higher risk</span><b>' + esc(higher.name + ' · ' + pctY(higher.pdYearly)) + '</b></a>' : '') + '</nav>' +
       oneLine([['How the market prices default', env.links.pricing], ['Full market page', marketHref()], ['Read this number from your code', DEV]]) +
-      '</div><aside class="rp-aside" aria-label="Predict"><div class="rp-predict"><p class="rp-predict-k">Predict</p><p class="rp-predict-t">' + esc(NEXT.label) + ' market: ' + esc(String(NEXT.status || '').toLowerCase()) + '. ' + esc(QUARTER) + (ENDED ? ' trading ended ' : ' trading ends ') + esc(day(R.period.tradingEnds)) + '. Token prices are not probabilities.</p></div></aside></div>';
+      '</div><aside class="rp-aside" aria-label="Predict"><div class="rp-predict"><p class="rp-predict-k">Predict</p><p class="rp-predict-t">' + esc(NEXT.label) + ' market: ' + esc(String(NEXT.status || '').toLowerCase()) + '. ' + esc(QUARTER) + (ENDED ? ' trading ended ' : ' trading ends ') + esc(endsAt(R.period.tradingEnds)) + '. Token prices are not probabilities.</p></div></aside></div>';
     U.init(MAIN);
     var aside = $('.rp-aside');
     tradeSlot(aside, { title: 'Predict ' + a.name, barLabel: 'Predict ' + a.name });
@@ -838,7 +847,7 @@ export function mountRiskline(R, env) {
       '<div data-rl-slot="hero"></div>' +
       '<section class="rp-life" aria-labelledby="rp-life-h"><h2 class="ef-sr-only" id="rp-life-h">The market’s dates</h2><ol class="rp-life-track" style="--done:' + x(new Date(Math.min(now, Date.parse(P.tradingEnds))).toISOString()) + '%">' + stops.map(function (s) {
         var reached = s[1] && Date.parse(s[1]) <= now;
-        return '<li class="' + (reached ? 'is-done' : 'is-wait') + '" style="--x:' + (s[1] ? x(s[1]) : 100) + '%"><i aria-hidden="true"></i><b>' + esc(s[0]) + '</b><span>' + esc(s[1] ? day(s[1]) : (s[0] === 'Answer on Reality.eth' ? 'no answer yet' : 'not known')) + '</span></li>';
+        return '<li class="' + (reached ? 'is-done' : 'is-wait') + '" style="--x:' + (s[1] ? x(s[1]) : 100) + '%"><i aria-hidden="true"></i><b>' + esc(s[0]) + '</b><span>' + (s[1] && s[1] === P.tradingEnds ? esc(day(s[1])) + '<br>' + esc(clock(s[1])) : esc(s[1] ? day(s[1]) : (s[0] === 'Answer on Reality.eth' ? 'no answer yet' : 'not known'))) + '</span></li>';
       }).join('') + '</ol><p class="rp-life-note">' + (P.resolved ? 'The market has resolved; winning tokens redeem on Predict.' : 'Nothing pays out until an answer is posted.') + '</p></section>' +
       '<section class="rp-qnums" aria-label="The quarter in numbers">' +
       '<div><p class="rp-est-k">Any of the ' + ASSETS.length + ' defaults within a year</p><p class="rp-qv">' + esc(pctY(R.noToAll.pdAnyYearly)) + '</p><p class="rp-est-n">' + esc('None defaults: ' + pctY(R.noToAll.probabilityYearly)) + '</p></div>' +

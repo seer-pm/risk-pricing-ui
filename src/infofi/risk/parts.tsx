@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { EfIcon } from "@seer-pm/ui-kit";
 import Link from "next/link";
@@ -24,24 +24,66 @@ const next = (q: string) => {
   return +m[2] === 4 ? `${+m[1] + 1}-Q1` : `${m[1]}-Q${+m[2] + 1}`;
 };
 
+/** "3d 4h", "4h 12m", "12m": ui.js fmt.countdown, which the quarter switch uses; "under 1m" at the end */
+const countdown = (ms: number) => {
+  if (ms < 60_000) return "under 1m";
+  const m = Math.floor(ms / 60000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m % 60}m`;
+};
+
+/**
+ * The time now, read again on mount (the server's clock drew the first paint) and then every minute until
+ * `until` (the app's live Countdown)
+ */
+const useMinuteClock = (until: number) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let id: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= until && id) clearInterval(id);
+    };
+    tick();
+    if (Date.now() < until) id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, [until]);
+  return now;
+};
+
 /**
  * The winner's quarter switch (risk.js quarterSwitch) as one quiet line, for Predict: the estimates there
  * always go to the current market, so the quarter is context rather than a choice. Same two links as the
- * switch: the quarter's page, and the next quarter's "not open yet" page.
+ * switch: the quarter's page, and the next quarter's "not open yet" page. The close carries its time of day
+ * and, while trading is open, a countdown that moves every minute.
  */
 export const QuarterLine: React.FC = () => {
   const q = getRiskPricingMarket()!.quarter;
   const n = next(q);
-  const end = new Date(endTime * 1000);
+  const endMs = endTime * 1000;
+  const end = new Date(endMs);
   const month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-  const day = `${end.getUTCDate()} ${month[end.getUTCMonth()]}`;
-  const ended = endTime * 1000 <= Date.now();
+  const hhmm = end.toISOString().slice(11, 16);
+  const day = `${end.getUTCDate()} ${month[end.getUTCMonth()]}, ${hhmm} UTC`;
+  const now = useMinuteClock(endMs);
+  const ended = endMs <= now;
   return (
     <nav className="rl-qline" aria-label="Quarter">
       <Link href={`/quarters?q=${q}`} className="rl-qline-cur">
-        <i aria-hidden="true" data-ended={String(ended)} />
+        <i
+          aria-hidden="true"
+          data-ended={String(ended)}
+          suppressHydrationWarning
+        />
         {quarterLabel(q)} market
-        <span>{ended ? `trading ended ${day}` : `trading ends ${day}`}</span>
+        {/* The server's minute and the browser's can differ; the clock reads again on mount */}
+        <span suppressHydrationWarning>
+          {ended
+            ? `trading ended ${day}`
+            : `trading ends ${day} · ${countdown(endMs - now)} left`}
+        </span>
       </Link>
       <Link href={`/quarters?q=${n}`} className="rl-qline-next">
         {quarterLabel(n)}: coming soon →
