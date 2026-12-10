@@ -1008,15 +1008,8 @@
     0 0 0 4px var(--focus);
 }
 
-/* Footer legal row (R8): the Kleros credit, then the design credit; they wrap as one group */
-.rl-foot-credits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-6);
-}
-.rl-kleros {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
+/* Footer (R8): the note's second line, the Kleros credit under the data-source line (as Deep's .dp-foot-line) */
+.rl-foot-line {
+  display: block;
+  margin-top: 4px;
 }
