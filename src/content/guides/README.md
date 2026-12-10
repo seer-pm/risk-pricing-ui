@@ -4,8 +4,8 @@ Riskline's user guides, shown in the app at:
 
 | Page | File |
 |---|---|
-| `/guide/beginner` (Help menu "App guide" and "FAQ", Guides menu, "How it works") | `beginner.md` |
-| `/guide/advanced` ("Under the hood": Guides menu, "How the market prices default", position links) | `advanced.md` |
+| `/guide/beginner` (Help menu "Beginner User Guide" and "FAQ", "How it works") | `beginner.md` |
+| `/guide/advanced` ("Under the hood": Help menu, "How the market prices default", position links) | `advanced.md` |
 
 Edit the Markdown and the page updates; nothing else needs to change. The page is drawn by
 `src/app/(homepage)/guide/[slug]/page.tsx` with the Riskline prose styles (`.rl-guide` in `src/app/riskline-app.css`).

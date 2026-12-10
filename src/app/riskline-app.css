@@ -23,27 +23,53 @@
     display: none;
   }
 }
-/* The guides menu: the winner's dropdown (.ef-menu) hanging from the book button's right edge */
-.rl-guides {
+/* The Help menu: the winner's dropdown (.ef-menu) hanging from the help button's right edge, in three
+   groups (guides, email notifications, help links) with small labels and rules between them */
+.rl-help {
   position: relative;
 }
 @media (min-width: 1024px) {
-  .rl-guides {
+  .rl-help {
     display: inline-flex;
   }
 }
-.rl-guides-menu {
+.rl-help-menu {
   top: calc(100% + var(--space-2));
   right: 0;
-  min-width: 232px;
+  min-width: 272px;
 }
-.rl-guides-menu .ef-menu-item {
-  justify-content: space-between;
+.rl-help-menu .ef-menu-item {
   white-space: nowrap;
 }
-.rl-guides-menu .ef-menu-item svg,
-.rl-guide-rows a svg {
+.rl-help-menu .ef-menu-item > span {
+  margin-right: auto;
+}
+.rl-help-menu .ef-menu-item small {
   color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.rl-help-menu .ef-menu-item svg,
+.rl-guide-rows a svg {
+  flex: none;
+  color: var(--text-2);
+}
+/* Menu sheet rows with a note and the external-link icon: the note sits by the icon, on the right */
+.rl-guide-rows a > span {
+  margin-left: auto;
+}
+.rl-guide-rows a > span + svg {
+  margin-left: var(--space-2);
+}
+.rl-menu-label {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.rl-menu-sep {
+  margin: var(--space-1) var(--space-2);
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 .rl-account-body {

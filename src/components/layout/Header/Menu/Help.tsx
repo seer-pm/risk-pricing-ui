@@ -1,7 +1,11 @@
 import { beginnerUserGuide, tgLink } from "@/consts/markets";
 
-/** The help links the app's Help menu listed, now rows in the winner's sheet list (Header). */
-export const HELP_ITEMS = [
+/**
+ * The help links the app's Help menu listed. They sit in the top bar's one Help menu (HelpMenu), after the
+ * guides and Email notifications, and in the menu sheet's Help section below 1024px. The guides themselves
+ * are GUIDE_ITEMS.
+ */
+export const HELP_ITEMS: { text: string; note: string; url: string }[] = [
   { text: "Get help", note: "Telegram", url: tgLink },
   {
     text: "Report a bug",
@@ -9,7 +13,6 @@ export const HELP_ITEMS = [
     url: "https://github.com/seer-pm/risk-pricing-ui/issues",
   },
   { text: "Give feedback", note: "Telegram", url: tgLink },
-  { text: "App guide", note: "For beginners", url: beginnerUserGuide },
   {
     text: "Crypto beginner's guide",
     note: "ethereum.org",
@@ -17,7 +20,10 @@ export const HELP_ITEMS = [
   },
   {
     text: "FAQ",
-    note: "In the guide",
+    note: "In the beginner guide",
     url: `${beginnerUserGuide}#common-questions`,
   },
 ];
+
+/** A link that leaves the app (a new tab, the external-link icon); the guides and the FAQ stay in it */
+export const isExternal = (url: string) => /^https?:\/\//.test(url);

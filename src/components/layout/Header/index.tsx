@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import { useToggle } from "react-use";
 
 import { closeSheet, openSheet } from "@/infofi/winner";
-import { WinnerIcon } from "@/infofi/WinnerIcon";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
 import { SeerMark } from "@/components/brand";
@@ -18,9 +17,9 @@ import EmailUpdatesModal from "@/components/EmailUpdates/EmailUpdatesModal";
 import { isNavActive, NAV_ITEMS } from "../seerApps";
 
 import { GUIDE_ITEMS } from "./Menu/Guides";
-import { HELP_ITEMS } from "./Menu/Help";
+import { HELP_ITEMS, isExternal } from "./Menu/Help";
 
-import GuideMenu from "./GuideMenu";
+import HelpMenu from "./HelpMenu";
 
 /** Dispatched on window to open the email notifications modal */
 export const EMAIL_EVENT = "riskline:email";
@@ -60,15 +59,14 @@ const ThemeButton: React.FC = () => {
 /**
  * The winner's standalone top bar for the risk app (risk.js shell()): "Riskline by Seer", the sections, the
  * Seer app link, the wallet pill, the theme button and, below 1024px, a menu sheet. Riskline adds what the
- * app had in its bar (rl-extra): the Gnosis chain, the guides menu, email notifications and help; below
- * 1024px they move into the menu sheet.
+ * app had in its bar (rl-extra): the Gnosis chain and one Help menu (the guides, email notifications and the
+ * help links); below 1024px they move into the menu sheet's Help section.
  */
 const Header: React.FC = () => {
   const pathname = usePathname() ?? "/";
   const [scrolled, setScrolled] = useState(false);
   const [isEmailOpen, toggleEmail] = useToggle(false);
   const menu = useRef<HTMLDivElement>(null);
-  const help = useRef<HTMLDivElement>(null);
 
   // Pages ask for the email modal too (the next quarter's "Tell me when it opens")
   useEffect(() => {
@@ -137,26 +135,7 @@ const Header: React.FC = () => {
               Gnosis
             </span>
             <WinnerWallet variant="pill" />
-            <GuideMenu />
-            <button
-              type="button"
-              className="if-iconbtn rl-extra"
-              aria-label="Email notifications"
-              title="Email notifications"
-              onClick={toggleEmail}
-            >
-              <WinnerIcon name="mail" />
-            </button>
-            <button
-              type="button"
-              className="if-iconbtn rl-extra"
-              aria-label="Help"
-              title="Help"
-              aria-haspopup="dialog"
-              onClick={() => openSheet(help.current)}
-            >
-              <WinnerIcon name="help" />
-            </button>
+            <HelpMenu onEmail={() => toggleEmail(true)} />
             <ThemeButton />
             <button
               type="button"
@@ -194,90 +173,50 @@ const Header: React.FC = () => {
         </ul>
         <WinnerWallet variant="menu" />
         {/* Riskline: the app's own controls, in the sheet's list style, after the winner's wallet */}
-        <p className="sa-menu-label">Guides</p>
+        {/* Riskline: the top bar's Help menu, as rows in the sheet's list style, after the winner's wallet */}
+        <p className="sa-menu-label">Help</p>
         <ul className="sa-menu-apps rl-guide-rows">
-          {GUIDE_ITEMS.map(({ text, url, external }) => (
-            <li key={text}>
-              {external ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={closeSheet}
-                >
-                  <b>{text}</b>
-                  <EfIcon name="external-link" label="(opens in a new tab)" />
-                </a>
-              ) : (
-                <Link
-                  href={url}
-                  onClick={closeSheet}
-                  aria-current={pathname === url ? "page" : undefined}
-                >
-                  <b>{text}</b>
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="sa-menu-label">Riskline</p>
-        <ul className="sa-menu-apps">
+          {[...GUIDE_ITEMS, ...HELP_ITEMS].map(({ text, url, ...rest }) => {
+            const note = "note" in rest ? rest.note : undefined;
+            return (
+              <li key={text}>
+                {isExternal(url) ? (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={closeSheet}
+                  >
+                    <b>{text}</b>
+                    {note ? <span>{note}</span> : null}
+                    <EfIcon name="external-link" label="(opens in a new tab)" />
+                  </a>
+                ) : (
+                  <Link
+                    href={url}
+                    onClick={closeSheet}
+                    aria-current={pathname === url ? "page" : undefined}
+                  >
+                    <b>{text}</b>
+                    {note ? <span>{note}</span> : null}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
           <li>
             <a
               href="#email"
               role="button"
               onClick={(e) => {
                 e.preventDefault();
-                fromMenu(toggleEmail)();
+                fromMenu(() => toggleEmail(true))();
               }}
             >
               <b>Email notifications</b>
               <span>Alerts for this market</span>
             </a>
           </li>
-          <li>
-            <a
-              href="#help"
-              role="button"
-              onClick={(e) => {
-                e.preventDefault();
-                fromMenu(() => openSheet(help.current))();
-              }}
-            >
-              <b>Help</b>
-              <span>Questions, bugs, feedback</span>
-            </a>
-          </li>
-        </ul>
-      </WinnerSheet>
-
-      <WinnerSheet
-        ref={help}
-        title="Help"
-        className="sa-menu rl-help"
-        closeLabel="Close help"
-      >
-        <ul className="sa-menu-apps">
-          {HELP_ITEMS.map(({ text, url, note }) => {
-            // The guides are pages of Riskline: they open here, without the outbound arrow
-            const external = /^https?:\/\//.test(url);
-            return (
-              <li key={text}>
-                <a
-                  href={url}
-                  {...(external
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                >
-                  <b>{text}</b>
-                  <span>
-                    {note}
-                    {external ? " ↗" : ""}
-                  </span>
-                </a>
-              </li>
-            );
-          })}
         </ul>
       </WinnerSheet>
 

@@ -168,7 +168,7 @@ You will need:
   - xDAI for gas fees
   - sDAI or xDAI to predict with
 
-Gas on Gnosis is usually cheap, but always keep a little xDAI for it. The **Acquire xDAI** link in the **Guides** menu (the book icon in the top bar) opens a swap from ETH to xDAI.
+Gas on Gnosis is usually cheap, but always keep a little xDAI for it. The **Acquire xDAI** link in the **Help** menu (the ? button in the top bar) opens a swap from ETH to xDAI.
 
 ---
 
@@ -191,7 +191,7 @@ The top bar has four pages:
 - **Quarters**: each quarterly market, its timeline and what counts as default
 - **History**: how each asset's risk moved over time
 
-On the right: a link to the Seer app, the network (Gnosis), your wallet, and buttons for the **Guides** menu (this guide, the advanced guide and Acquire xDAI), **Email notifications**, **Help** and the light or dark theme. On a phone, these sit in the **Menu**.
+On the right: a link to the Seer app, the network (Gnosis), your wallet, and buttons for the **Help** menu (this guide, the advanced guide, Acquire xDAI, Email notifications and the help links) and the light or dark theme. On a phone, the Help items sit in the **Menu**.
 
 ### The Board
 
@@ -301,7 +301,7 @@ The [Quarters page](/quarters) shows each market's timeline: when trading ends a
 
 Once the market has resolved, click **Redeem outcome tokens** in your Trade Wallet on the Predict page to collect your payout.
 
-To hear when the market gets an answer or is resolved, click the **Email notifications** button in the top bar and subscribe.
+To hear when the market gets an answer or is resolved, open the **Help** menu (?) in the top bar, click **Email notifications** and subscribe.
 
 ---
 
@@ -318,16 +318,20 @@ Riskline covers what you need to make straightforward predictions. For more:
 
 ## Getting help
 
-![The Help menu](/guide/help-menu.png "=400")
+![The Help menu](/guide/help-menu.png "=305")
 
 Click the **Help** button (?) in the top bar to find:
 
+- **Beginner User Guide**: this guide, and the **Advanced User Guide**
+- **Acquire xDAI**: a swap from ETH to xDAI
+- **Email notifications**
 - **Get help** on Telegram
 - **Report a bug** on GitHub
 - **Give feedback** on Telegram
-- **App guide**: this guide
 - **Crypto beginner's guide** on ethereum.org
 - **FAQ**: the questions below
+
+On a phone, the same items are in the **Menu**, under **Help**.
 
 To understand the concepts in depth, read [Under the hood](/guide/advanced) and the [Seer docs](https://docs.seer.pm).
 
