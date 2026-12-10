@@ -168,7 +168,7 @@ You will need:
   - xDAI for gas fees
   - sDAI or xDAI to predict with
 
-Gas on Gnosis is usually cheap, but always keep a little xDAI for it. The **Acquire xDAI** link in the Quick guide opens a swap from ETH to xDAI.
+Gas on Gnosis is usually cheap, but always keep a little xDAI for it. The **Acquire xDAI** link in the **Guides** menu (the book icon in the top bar) opens a swap from ETH to xDAI.
 
 ---
 
@@ -191,7 +191,7 @@ The top bar has four pages:
 - **Quarters**: each quarterly market, its timeline and what counts as default
 - **History**: how each asset's risk moved over time
 
-On the right: a link to the Seer app, the network (Gnosis), your wallet, and buttons for the **Quick guide**, **Email notifications**, **Help** and the light or dark theme. On a phone, these sit in the **Menu**.
+On the right: a link to the Seer app, the network (Gnosis), your wallet, and buttons for the **Guides** menu (this guide, the advanced guide and Acquire xDAI), **Email notifications**, **Help** and the light or dark theme. On a phone, these sit in the **Menu**.
 
 ### The Board
 
