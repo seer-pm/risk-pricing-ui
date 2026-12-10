@@ -625,10 +625,47 @@
   }
 }
 
-/* ---------- History: the Over time / Bars switch and Clear all / Select all ---------- */
+/* ---------- History: the Over time / Bars switch, the scale, Clear all / Select all, the category picks ---------- */
 .rl-hist-view {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+.rl-hist-view .rl-hscale-f {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rl-hist-view .rl-hscale-f[hidden] {
+  display: none;
+}
+.rl-pick-cats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.rl-pick-cats .rp-ctl-k {
+  margin-right: var(--space-1);
+}
+/* The category drawn now reads as chosen: the primary fill */
+.rl-pick-cats .ef-btn[aria-pressed="true"] {
+  background: var(--violet);
+  color: var(--on-violet);
+}
+.rl-pick-cn {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+/* A pick drawn dashed (the seventh on) shows a dashed ring in its colour */
+.rp-pick-b[aria-pressed="true"][data-dash] {
+  box-shadow: none;
+  outline: 2px dashed var(--c);
+  outline-offset: -2px;
 }
 .rl-pick-tools {
   display: inline-flex;
@@ -636,7 +673,7 @@
   align-items: center;
   gap: var(--space-2);
 }
-#rp-hc .if-chart-plot path[stroke] {
+#rp-hc .if-chart-plot path[data-series] {
   transition: opacity var(--dur-fast, 120ms) ease;
 }
 

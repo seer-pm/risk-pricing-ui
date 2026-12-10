@@ -865,15 +865,26 @@ export function mountRiskline(R, env) {
 
   /* ---------- History (/history) ---------- */
   function pageHistory() {
-    var pick = byPd.slice(-5).reverse().map(function (a) { return a.name; }), MAX = 6, view = oneOf(param('fig'), ['time', 'bars'], 'time');
-    var COLS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+    // Riskline: up to 18 lines (main drew all 33): the six chart colours solid, then dashed, then dotted, so every
+    // category fits at once; a log scale by default, as main's chart was, so 0.05% and 15% both read
+    var pick = byPd.slice(-5).reverse().map(function (a) { return a.name; }), MAX = 18, view = oneOf(param('fig'), ['time', 'bars'], 'time'), scale = oneOf(param('scale'), ['log', 'lin'], 'log');
+    var COLS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'], DASHES = ['', '6 4', '1.5 3.5'];
+    function look(name) { var i = pick.indexOf(name); return i < 0 ? null : { colour: COLS[i % COLS.length], dash: DASHES[Math.floor(i / COLS.length)] || '' }; }
+    function catPicks(id) { return byPd.filter(function (a) { return a.category === id; }).reverse().slice(0, MAX).map(function (a) { return a.name; }); }
+    function setParam(k, v, dflt) { try { var p = new URLSearchParams(window.location.search); if (v === dflt) p.delete(k); else p.set(k, v); var q = p.toString(); window.history.replaceState(window.history.state, '', window.location.pathname + (q ? '?' + q : '')); } catch (e) { /* history blocked */ } }
     MAIN.innerHTML = '<header class="rp-qhead"><div><h1 class="rp-h1">How the risk moved</h1><p class="rp-sub">' + (HIST.from ? 'Yearly default risk since ' + esc(day(HIST.from)) + '. ' : '') + 'Compare up to ' + MAX + '.</p></div></header>' +
-      // Riskline: the app's two views of the picks (M8), in the winner's segmented tabs
-      '<div class="rl-hist-view">' + segHTML('rl-hview', 'View', [['time', 'Over time'], ['bars', 'Bars']], view) + '</div>' +
+      // Riskline: the app's two views of the picks (M8), in the winner's segmented tabs, and the over-time scale
+      '<div class="rl-hist-view">' + segHTML('rl-hview', 'View', [['time', 'Over time'], ['bars', 'Bars']], view) +
+      '<div class="rp-ctl-f rl-hscale-f"><span class="rp-ctl-k">Scale</span>' + segHTML('rl-hscale', 'Scale', [['log', 'Log'], ['lin', 'Linear']], scale) + '</div></div>' +
       '<section class="rp-hist" aria-label="History chart"><div class="rp-hist-chart" id="rp-hc"></div><div class="rp-hist-legend" id="rp-hl"></div></section>' +
       '<section class="rp-sec" aria-labelledby="rp-pick-h"><div class="rp-sec-head"><h2 class="if-h2" id="rp-pick-h">Assets</h2><span class="rl-pick-tools"><span class="rp-pick-n" id="rp-pick-n" aria-live="polite"></span>' +
-      // Riskline: the app's Clear all / Select all (M10); the winner draws six lines at most, so Select all takes the six riskiest
+      // Riskline: the app's Clear all / Select all (M10); Select all takes the riskiest MAX (the winner drew six at most)
       '<button type="button" class="ef-btn ef-btn--ghost ef-btn--sm" data-pick="none">Clear all</button><button type="button" class="ef-btn ef-btn--ghost ef-btn--sm" data-pick="all">Select all</button></span></div>' +
+      // Riskline: main's category filter, as bulk picks: one tap draws a whole category, riskiest first
+      '<div class="rl-pick-cats" role="group" aria-label="Pick a whole category"><span class="rp-ctl-k">By category</span>' + CATS.map(function (c) {
+        var n = ASSETS.filter(function (a) { return a.category === c.id; }).length; if (!n) return '';
+        return '<button type="button" class="ef-btn ef-btn--secondary ef-btn--sm" data-pick-cat="' + esc(c.id) + '" aria-pressed="false">' + esc(catLabel(c.id)) + ' <span class="rl-pick-cn">' + n + '</span></button>';
+      }).join('') + '</div>' +
       '<div class="rp-pick">' + ZONES.slice().reverse().map(function (z) {
         var list = byPd.filter(function (a) { return zoneOf(a.pdYearly) === z.id; }).reverse(); if (!list.length) return '';
         return '<div class="rp-pick-row"><span class="rp-pick-z">' + zoneChip(z.id) + '</span><span class="rp-pick-bs">' + list.map(function (a) { return '<button type="button" class="rp-pick-b" data-sym="' + esc(a.name) + '" aria-pressed="false">' + esc(a.name) + '</button>'; }).join('') + '</span></div>';
@@ -884,18 +895,20 @@ export function mountRiskline(R, env) {
     oddsChart($('.rp-odds', MAIN));
     function steps(name) { var pts = stepSeries(name), out = []; pts.forEach(function (p, i) { if (i) out.push([p[0] / 1000, pts[i - 1][1] * 100]); out.push([p[0] / 1000, p[1] * 100]); }); return out; }
     function draw() {
-      $$('.rp-pick-b').forEach(function (b) { var on = pick.indexOf(b.getAttribute('data-sym')) >= 0; b.setAttribute('aria-pressed', String(on)); b.style.setProperty('--c', on ? COLS[pick.indexOf(b.getAttribute('data-sym'))] : ''); });
+      $$('.rp-pick-b').forEach(function (b) { var l = look(b.getAttribute('data-sym')); b.setAttribute('aria-pressed', String(!!l)); b.style.setProperty('--c', l ? l.colour : ''); if (l && l.dash) b.setAttribute('data-dash', ''); else b.removeAttribute('data-dash'); });
+      $$('[data-pick-cat]', MAIN).forEach(function (b) { var want = catPicks(b.getAttribute('data-pick-cat')); b.setAttribute('aria-pressed', String(want.length === pick.length && want.every(function (n) { return pick.indexOf(n) >= 0; }))); });
+      $('.rl-hscale-f').hidden = view === 'bars';
       $('#rp-pick-n').textContent = pick.length + ' of ' + MAX + ' picked';
       $('[data-pick="none"]', MAIN).disabled = !pick.length;
       $('[data-pick="all"]', MAIN).disabled = pick.length >= Math.min(MAX, ASSETS.length);
       if (view === 'bars') {
-        $('#rp-hc').innerHTML = barsHTML(ASSETS.filter(function (a) { return pick.indexOf(a.name) >= 0; }), { empty: 'Pick an asset below to plot it.', colour: function (n) { return COLS[pick.indexOf(n)]; } });
+        $('#rp-hc').innerHTML = barsHTML(ASSETS.filter(function (a) { return pick.indexOf(a.name) >= 0; }), { empty: 'Pick an asset below to plot it.', colour: function (n) { return look(n).colour; } });
         $('#rp-hl').innerHTML = '';
         return;
       }
-      var series = pick.map(function (n, i) { return { label: n, color: COLS[i], points: steps(n) }; });
+      var series = pick.map(function (n) { var l = look(n); return { label: n, color: l.colour, dash: l.dash, points: steps(n) }; });
       if (I.chart && I.chart.price) {
-        owned(function () { I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' }); });
+        owned(function () { I.chart.price($('#rp-hc'), series.map(function (s) { return { name: s.label, colour: s.color, dash: s.dash, points: s.points.map(function (p) { return [new Date(p[0] * 1000).toISOString(), p[1]]; }) }; }), { ranges: ['All'], label: 'Yearly default risk, percent' + (scale === 'log' ? ', log scale' : ''), log: scale === 'log', logFloor: 0.001, readMax: 8 }); });
         // Riskline: the chart's own note speaks of a snapshot; say what is actually missing
         var cn = $('#rp-hc .if-chart-note');
         if (cn) cn.hidden = !series.length; // with no picks, the key line under the chart says what to do
@@ -906,17 +919,22 @@ export function mountRiskline(R, env) {
       if (I.chart && I.chart.price && series.length) { $('#rp-hl').innerHTML = '<p class="rp-hist-open">Open: ' + series.map(function (x) { return '<a href="' + assetHref(x.label) + '">' + esc(x.label) + '</a>'; }).join(' · ') + '</p>'; return; }
       $('#rp-hl').innerHTML = series.length ? series.map(function (s) { var last = s.points[s.points.length - 1]; return '<a href="' + assetHref(s.label) + '" style="--c:' + s.color + '"><i aria-hidden="true"></i>' + esc(s.label) + ' <b>' + esc(fmt.num(last[1], 2) + '%') + '</b></a>'; }).join('') : '<p class="rp-hist-empty">Pick an asset below to draw its line.</p>';
     }
-    owned(function () { U.radios($('.rl-hview'), function (v) { view = v; draw(); try { var p = new URLSearchParams(window.location.search); if (v === 'bars') p.set('fig', 'bars'); else p.delete('fig'); var q = p.toString(); window.history.replaceState(window.history.state, '', window.location.pathname + (q ? '?' + q : '')); } catch (e) { /* history blocked */ } }); });
+    owned(function () {
+      U.radios($('.rl-hview'), function (v) { view = v; draw(); setParam('fig', v, 'time'); });
+      U.radios($('.rl-hscale'), function (v) { scale = v; draw(); setParam('scale', v, 'log'); });
+    });
     $('[data-pick="none"]', MAIN).addEventListener('click', function () { pick = []; draw(); });
+    $$('[data-pick-cat]', MAIN).forEach(function (b) { b.addEventListener('click', function () { pick = catPicks(b.getAttribute('data-pick-cat')); draw(); }); });
     $('[data-pick="all"]', MAIN).addEventListener('click', function () { pick = byPd.slice().reverse().slice(0, MAX).map(function (a) { return a.name; }); draw(); });
     // Riskline: the app's legend highlight (M10): pointing at an asset in the key, the open links or the picks dims the other lines
+    // Riskline: lines are matched by name (data-series), since past six picks colours repeat
     function hl(name) {
-      var col = name && pick.indexOf(name) >= 0 ? COLS[pick.indexOf(name)] : null;
-      $$('#rp-hc .if-chart-plot path[stroke]').forEach(function (p) { p.style.opacity = !col || p.getAttribute('stroke') === col ? '' : '0.15'; });
+      var on = name && pick.indexOf(name) >= 0 ? name : null;
+      $$('#rp-hc .if-chart-plot path[data-series]').forEach(function (p) { p.style.opacity = !on || p.getAttribute('data-series') === on ? '' : '0.15'; });
     }
     function nameAt(t) {
       var e = t && t.closest ? t.closest('.rp-pick-b, #rp-hl a, #rp-hc .if-chart-key li') : null; if (!e) return null;
-      return e.getAttribute('data-sym') || e.textContent.trim();
+      return e.getAttribute('data-sym') || e.getAttribute('data-series') || e.textContent.trim();
     }
     on(MAIN, 'pointerover', function (e) { hl(nameAt(e.target)); });
     on(MAIN, 'pointerout', function (e) { if (!nameAt(e.relatedTarget)) hl(null); });
@@ -926,7 +944,7 @@ export function mountRiskline(R, env) {
       b.addEventListener('click', function () {
         var s = b.getAttribute('data-sym'), at = pick.indexOf(s);
         if (at >= 0) pick.splice(at, 1);
-        else if (pick.length >= MAX) { U.toast('Six at a time. Remove one to add ' + s + '.', { tone: 'info' }); return; }
+        else if (pick.length >= MAX) { U.toast(MAX + ' at a time. Remove one to add ' + s + '.', { tone: 'info' }); return; }
         else pick.push(s);
         draw();
       });
