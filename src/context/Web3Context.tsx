@@ -46,7 +46,7 @@ const config = wagmiAdapter.wagmiConfig as Config;
 let started = false;
 let restored: Promise<void> = Promise.resolve();
 
-/** Settles once the last session has been looked for: the account's status means something from then on */
+/** Settles once the last session has been looked for: "disconnected" means there is none from then on */
 export const sessionRestored = () => restored;
 
 /**

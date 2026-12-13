@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import { useAppKit } from "@reown/appkit/react";
 import { useAccount, useDisconnect, useSwitchChain } from "wagmi";
 
 import { closeSheet, openSheet } from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
-import { sessionRestored } from "@/context/Web3Context";
-
-import { connectAfterLoad } from "@/utils/lateLoad";
+import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import { DEFAULT_CHAIN } from "@/consts";
 
@@ -20,9 +17,6 @@ import {
   ChainDisplay,
   IdenticonOrAvatar,
 } from "./AccountDisplay";
-
-/** A wallet that doesn't answer must not keep the dialog closed */
-const RECONNECT_WAIT_MS = 5_000;
 
 /**
  * The wallet in the winner's top bar: its white pill (.ef-pill-btn.sa-wallet) there, its block secondary
@@ -34,39 +28,17 @@ const WinnerWallet: React.FC<{
   /** The reader pressed Connect before this code had loaded */
   openAtOnce?: boolean;
 }> = ({ variant, openAtOnce }) => {
-  const { isConnected, status, chainId } = useAccount();
-  const { open } = useAppKit();
+  const { isConnected, chainId } = useAccount();
+  const { openConnect, isOpening } = useOpenConnect(closeSheet);
   const { switchChain } = useSwitchChain();
   const { disconnect } = useDisconnect();
   const sheet = useRef<HTMLDivElement>(null);
-  // Pressed before this code was here. The last session may be on its way back, and then there is nothing to
-  // connect: open only once it has not come.
-  const [waiting, setWaiting] = useState(!!openAtOnce);
-  const [restored, setRestored] = useState(false);
-  const [gaveUp, setGaveUp] = useState(false);
+  const answered = useRef(false);
   useEffect(() => {
-    if (!waiting) return;
-    let live = true;
-    sessionRestored().then(
-      () => live && setRestored(true),
-      () => live && setRestored(true),
-    );
-    const id = setTimeout(() => live && setGaveUp(true), RECONNECT_WAIT_MS);
-    return () => {
-      live = false;
-      clearTimeout(id);
-    };
-  }, [waiting]);
-  useEffect(() => {
-    if (!waiting) return;
-    const next = connectAfterLoad({ isConnected, status, restored, gaveUp });
-    if (next === "wait") return;
-    setWaiting(false);
-    if (next === "open") {
-      closeSheet();
-      open({ view: "Connect" });
-    }
-  }, [waiting, restored, gaveUp, isConnected, status, open]);
+    if (!openAtOnce || answered.current) return;
+    answered.current = true;
+    openConnect();
+  }, [openAtOnce, openConnect]);
   const className =
     variant === "pill"
       ? "ef-pill-btn sa-wallet"
@@ -77,14 +49,10 @@ const WinnerWallet: React.FC<{
       <button
         type="button"
         className={className}
-        aria-busy={waiting}
-        onClick={() => {
-          setWaiting(false);
-          closeSheet();
-          open({ view: "Connect" });
-        }}
+        aria-busy={isOpening}
+        onClick={openConnect}
       >
-        {waiting ? "Opening…" : "Connect wallet"}
+        {isOpening ? "Opening…" : "Connect wallet"}
       </button>
     );
 

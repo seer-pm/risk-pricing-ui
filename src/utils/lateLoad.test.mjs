@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { connectAfterLoad, partOr, retryWait } from "./lateLoad.ts";
+import { connectAfterPress, partOr, retryWait } from "./lateLoad.ts";
 
 it("a part that can't be downloaded shows its stand-in instead of throwing", async () => {
   assert.equal(
@@ -23,31 +23,30 @@ it("waits longer after each failed download, up to five minutes", () => {
 });
 
 it("opens the connect window only when no wallet is coming back", () => {
-  const state = {
+  const first = {
+    expected: false,
     isConnected: false,
     status: "disconnected",
     restored: false,
     gaveUp: false,
   };
-  // the code has just loaded: "disconnected" only means nobody has looked yet
-  assert.equal(connectAfterLoad(state), "wait");
+  // a first visit opens at once, whatever is still starting
+  assert.equal(connectAfterPress(first), "open");
+  assert.equal(connectAfterPress({ ...first, status: "connecting" }), "open");
+
+  const back = { ...first, expected: true };
+  // "disconnected" only means that nobody has looked yet
+  assert.equal(connectAfterPress(back), "wait");
   for (const status of ["connecting", "reconnecting"])
     assert.equal(
-      connectAfterLoad({ ...state, restored: true, status }),
+      connectAfterPress({ ...back, restored: true, status }),
       "wait",
     );
-  assert.equal(connectAfterLoad({ ...state, restored: true }), "open");
+  // looked, and it isn't coming: the wallet is locked, or forgot the site
+  assert.equal(connectAfterPress({ ...back, restored: true }), "open");
+  assert.equal(connectAfterPress({ ...back, gaveUp: true }), "open");
   assert.equal(
-    connectAfterLoad({ ...state, status: "connecting", gaveUp: true }),
-    "open",
-  );
-  assert.equal(
-    connectAfterLoad({
-      ...state,
-      isConnected: true,
-      status: "connected",
-      gaveUp: true,
-    }),
+    connectAfterPress({ ...back, isConnected: true, gaveUp: true }),
     "nothing to do",
   );
 });

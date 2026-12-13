@@ -21,23 +21,27 @@ export const retryWait = (failures: number) =>
   Math.min(FIRST_WAIT_MS * 4 ** failures, LONGEST_WAIT_MS);
 
 /**
- * Connect was pressed before the wallet code was here. The last session may still be on its way back, and then
- * there is nothing to connect.
+ * What a press on Connect does. The last session may still be on its way back, and then there is nothing to
+ * connect.
  */
-export const connectAfterLoad = ({
+export const connectAfterPress = ({
+  expected,
   isConnected,
   status,
   restored,
   gaveUp,
 }: {
+  /** The browser remembers a session */
+  expected: boolean;
   isConnected: boolean;
-  /** wagmi's account status */
+  /** wagmi's account status. It starts as "disconnected", before anyone has looked */
   status: string;
-  /** The last session has been looked for, so "disconnected" means there is none */
+  /** The last session has been looked for */
   restored: boolean;
-  /** The wallet didn't answer in time */
+  /** The wallet didn't answer in time, or the reader pressed again */
   gaveUp: boolean;
 }): "open" | "wait" | "nothing to do" => {
   if (isConnected) return "nothing to do";
-  return gaveUp || (restored && status === "disconnected") ? "open" : "wait";
+  const isComing = !restored || status !== "disconnected";
+  return expected && isComing && !gaveUp ? "wait" : "open";
 };

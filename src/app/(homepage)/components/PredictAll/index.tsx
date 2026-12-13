@@ -1,9 +1,9 @@
 import { Button, Card, Tooltip } from "@kleros/ui-components-library";
-import { useAppKit } from "@reown/appkit/react";
 import clsx from "clsx";
 import { useToggle } from "react-use";
 import { useAccount, useSwitchChain } from "wagmi";
 
+import { useOpenConnect } from "@/hooks/useOpenConnect";
 import { usePredictionMarkets } from "@/hooks/usePredictionMarkets";
 
 import EnsureChain from "@/components/EnsureChain";
@@ -36,17 +36,13 @@ const TradeGo: React.FC<{ enabled: boolean; onPredict: () => void }> = ({
   onPredict,
 }) => {
   const { isConnected, chainId } = useAccount();
-  const { open } = useAppKit();
+  const { openConnect, isOpening } = useOpenConnect();
   const { switchChain } = useSwitchChain();
   const cls = "ef-btn ef-btn--primary if-trade-go";
   if (!isConnected)
     return (
-      <button
-        type="button"
-        className={cls}
-        onClick={() => open({ view: "Connect" })}
-      >
-        Connect to predict
+      <button type="button" className={cls} onClick={openConnect}>
+        {isOpening ? "Opening…" : "Connect to predict"}
       </button>
     );
   if (chainId !== DEFAULT_CHAIN.id)
