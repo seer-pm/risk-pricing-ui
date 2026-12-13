@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from "react";
-
 import { WORKER_SRC } from "@/utils/impliedProbsCore";
 
 // The math lives in a React-free module so server code (the public API route)
@@ -9,96 +7,6 @@ export * from "@/utils/impliedProbsCore";
 function makeWorker() {
   const blob = new Blob([WORKER_SRC], { type: "application/javascript" });
   return new Worker(URL.createObjectURL(blob));
-}
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type SolverState =
-  | { status: "idle" }
-  | {
-      status: "running";
-      phase: "adam" | "newton";
-      progress: number;
-      loss: number;
-    }
-  | {
-      status: "done";
-      probs: number[];
-      priceY: number;
-      prices: number[];
-      maxErr: number;
-    }
-  | { status: "error"; message: string };
-
-// ─── React hook ───────────────────────────────────────────────────────────────
-
-export function useImpliedProbsAsync(
-  targetY: number,
-  targetPrices: number[],
-  enabled: boolean,
-  opts?: {
-    adamIters?: number;
-    adamLr?: number;
-    newtonIters?: number;
-    tol?: number;
-  },
-): SolverState {
-  const [state, setState] = useState<SolverState>({ status: "idle" });
-  const workerRef = useRef<Worker | null>(null);
-  const key = `${targetY}|${targetPrices.join(",")}|${JSON.stringify(opts)}`;
-
-  useEffect(() => {
-    if (!enabled) {
-      setState({ status: "idle" });
-      return;
-    }
-    if (workerRef.current) workerRef.current.terminate();
-
-    const worker = makeWorker();
-    workerRef.current = worker;
-    setState({ status: "running", phase: "adam", progress: 0, loss: Infinity });
-
-    worker.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.type === "progress") {
-        setState({
-          status: "running",
-          phase: msg.phase,
-          progress: msg.iter / msg.iters,
-          loss: msg.loss,
-        });
-      } else if (msg.type === "done") {
-        setState({
-          status: "done",
-          probs: msg.probs,
-          priceY: msg.priceY,
-          prices: msg.prices,
-          maxErr: msg.maxErr,
-        });
-        worker.terminate();
-      }
-    };
-    worker.onerror = (e) => {
-      setState({ status: "error", message: e.message });
-      worker.terminate();
-    };
-
-    worker.postMessage({
-      targetY,
-      targetPrices,
-      adamIters: opts?.adamIters ?? 80,
-      adamLr: opts?.adamLr ?? 0.01,
-      newtonIters: opts?.newtonIters ?? 50,
-      tol: opts?.tol ?? 1e-12,
-    });
-
-    return () => {
-      worker.terminate();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled]);
-
-  return state;
 }
 
 // ─── Promise API ──────────────────────────────────────────────────────────────

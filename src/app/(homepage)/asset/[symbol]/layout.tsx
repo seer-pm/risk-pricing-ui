@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/consts/metadata";
 import { assetPictureFile, findRiskAsset } from "@/consts/riskAssets";
 
+// Nothing in this page depends on the visitor: drawn on the first visit to an asset, then kept by the CDN
+export const dynamic = "force-static";
+
 /**
  * The tab title and share preview before the page draws, from the address: "USDF default risk · Riskline by Seer",
  * with the asset's own picture (public/og). The page (riskline.js) sets the title again once the data is in.

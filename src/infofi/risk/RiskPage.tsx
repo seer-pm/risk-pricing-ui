@@ -6,6 +6,9 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
+import BehindTradeNote from "@/components/BehindTradeNote";
+import { useIsBehindTrade } from "@/hooks/useBoardSnapshot";
+import { partOr } from "@/utils/lateLoad";
 import { useDownloadMarketCsv } from "@/hooks/useDownloadMarketCsv";
 
 import { EMAIL_EVENT } from "@/components/layout/Header";
@@ -18,15 +21,28 @@ import {
 
 import { loadWinner } from "../winner";
 
-import { modelSignature, readyToDraw } from "./drawGate";
+import { modelSignature } from "./drawGate";
 import { useRiskModel } from "./model";
 import { ResolvedBanner, RiskSkeleton } from "./parts";
 import { mountRiskline } from "./riskline";
 
 // The trade card brings the whole predict flow (wallet, quotes, swaps): only the asset page needs it
-const AssetTradeCard = dynamic(() => import("./AssetTradeCard"), {
-  ssr: false,
-});
+/** A deploy replaced the file, or the network dropped: the rest of the page stays */
+const TradeCardUnavailable: React.FC<
+  React.ComponentProps<typeof import("./AssetTradeCard").default>
+> = () => (
+  <p className="rl-trade-note" role="status">
+    Couldn’t load this part. Reload the page and try again.
+  </p>
+);
+
+const AssetTradeCard = dynamic(
+  () => partOr(import("./AssetTradeCard"), TradeCardUnavailable),
+  { ssr: false },
+);
+
+// Nothing can be drawn without it: ask as soon as this file runs, not after the first render
+if (typeof window !== "undefined") loadWinner().catch(() => {});
 
 export type RiskPageId = "board" | "asset" | "quarter" | "history";
 
@@ -51,7 +67,8 @@ const readLabel = (iso: string) => {
  * parts that are the app's: the trade card on the asset page, the resolved banner, the email modal and the CSV.
  */
 const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
-  const { model, board, resolution } = useRiskModel();
+  const { model, assets, query, outcomes } = useRiskModel();
+  const behindTrade = useIsBehindTrade();
   const main = useRef<HTMLElement>(null);
   const router = useRouter();
   const search = useSearchParams();
@@ -63,35 +80,25 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   downloadRef.current = download;
 
   const [ready, setReady] = useState(false);
+  const [noScripts, setNoScripts] = useState(false);
   const [tradeHost, setTradeHost] = useState<HTMLElement | null>(null);
   const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     let live = true;
-    loadWinner().then(() => live && setReady(true));
+    loadWinner().then(
+      () => live && setReady(true),
+      () => live && setNoScripts(true),
+    );
     return () => {
       live = false;
     };
   }, []);
 
-  // Draw once every source has settled (Credora, the history and the on-chain resolution read arrive after
-  // the market), then keep that drawing: a refetch must not wipe the page (scroll, focus, an open trade card).
-  // When a refetch brings numbers that differ from the drawing, a "New prices" pill offers the redraw (R4);
-  // the next page draws from the latest model anyway.
-  const solver = board.market.solver;
-  const settledNow = readyToDraw({
-    hasModel: !!model,
-    solver,
-    credoraLoading: board.credora.isLoading,
-    historyLoading: board.history.isLoading,
-    resolutionLoading: resolution.isLoading,
-  });
-  // Once drawn, stay drawn: a source that failed (no data) and is fetched again on window focus reads
-  // "loading" again, which used to put the skeleton back into <main> over the renderers' DOM, wipe the page
-  // and leave React removing nodes that were no longer there
-  const settledOnce = useRef(false);
-  if (settledNow) settledOnce.current = true;
-  const settled = settledOnce.current;
+  // Draw once the data is in, then keep that drawing: a refetch must not wipe the page (scroll, focus, an open
+  // trade card). When a refetch brings numbers that differ from the drawing, a "New prices" pill offers the
+  // redraw (R4); the next page draws from the latest model anyway. A failed refetch keeps the last model.
+  const settled = !!model;
   const latest = useRef(model);
   latest.current = model;
   const [drawKey, setDrawKey] = useState(0);
@@ -163,38 +170,28 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   }, [router]);
 
   const asset = useMemo(
-    () =>
-      board.assets?.find((a) => a.name.toLowerCase() === symbol.toLowerCase()),
-    [board.assets, symbol],
+    () => assets?.find((a) => a.name.toLowerCase() === symbol.toLowerCase()),
+    [assets, symbol],
   );
 
   // No market, or no PDs out of its prices: nothing true to draw
-  const failed = (board.market.isError && !model) || solver === "error";
+  const failed = (query.isError && !model) || (noScripts && !ready);
   return (
     <>
       <main id="main" className="sa-main" ref={main}>
         {failed ? (
           <section className="ef-empty rp-empty">
-            <p className="ef-empty-title">
-              {solver === "error"
-                ? "Couldn’t work out the default risks."
-                : "Couldn’t load market data."}
-            </p>
+            <p className="ef-empty-title">Couldn’t load market data.</p>
             <p>
-              {solver === "error"
-                ? "The market’s prices loaded, but solving them for default risk failed."
-                : "The market feed is unreachable right now."}{" "}
-              Your predictions are saved in this browser and nothing has been
-              lost.
+              The market feed is unreachable right now. Your predictions are
+              saved in this browser and nothing has been lost.
             </p>
             <p className="rp-empty-go">
               <button
                 type="button"
                 className="ef-btn ef-btn--secondary"
                 onClick={() =>
-                  solver === "error"
-                    ? window.location.reload()
-                    : board.market.refetch()
+                  noScripts ? window.location.reload() : query.refetch()
                 }
               >
                 Try again
@@ -205,7 +202,8 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
           <RiskSkeleton page={page} />
         ) : null}
       </main>
-      {fresh ? (
+      <BehindTradeNote />
+      {fresh && !behindTrade ? (
         <div className="rl-fresh" role="status">
           <span>New numbers are in.</span>
           <button
@@ -223,10 +221,7 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
       {heroSlot ? createPortal(<ResolvedBanner />, heroSlot) : null}
       {tradeHost && asset
         ? createPortal(
-            <AssetTradeCard
-              outcome={asset.outcome}
-              outcomes={board.market.data?.outcomes}
-            />,
+            <AssetTradeCard outcome={asset.outcome} outcomes={outcomes} />,
             tradeHost,
           )
         : null}

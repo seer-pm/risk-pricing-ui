@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 
 import { TextField } from "@kleros/ui-components-library";
-import { useAppKit } from "@reown/appkit/react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { useSignIn } from "@/hooks/subscription/useSignIn";
@@ -11,6 +10,7 @@ import {
   SubscriptionStatus,
   useSubscriptionStatus,
 } from "@/hooks/subscription/useSubscriptionStatus";
+import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import { KitButton, KitDialog } from "@/components/KitDialog";
 
@@ -30,7 +30,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
   const signIn = useSignIn();
   const { subscribe, unsubscribe, resendVerification } = useSubscribe();
   const queryClient = useQueryClient();
-  const { open: openWallet } = useAppKit();
+  const { openConnect } = useOpenConnect();
 
   // null = untouched, so the saved email stays prefilled even if it
   // loads after the modal opened
@@ -134,9 +134,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
             <p className="text-klerosUIComponentsSecondaryText text-sm">
               Connect your wallet to subscribe to email notifications.
             </p>
-            <KitButton onClick={() => openWallet({ view: "Connect" })}>
-              Connect wallet
-            </KitButton>
+            <KitButton onClick={openConnect}>Connect wallet</KitButton>
           </div>
         );
       case SubscriptionStatus.NOT_SIGNED_IN:

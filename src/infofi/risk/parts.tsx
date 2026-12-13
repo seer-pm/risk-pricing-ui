@@ -5,8 +5,9 @@ import { useEffect, useId, useState } from "react";
 import { EfIcon } from "@seer-pm/ui-kit";
 import Link from "next/link";
 
-import { useRawMarketData } from "@/hooks/useMarketData";
-import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
+import { useBoardSnapshot } from "@/hooks/useBoardSnapshot";
+
+import { payoutShares } from "@/utils/payoutShares";
 
 import { formatPd } from "@/utils";
 
@@ -34,11 +35,14 @@ const countdown = (ms: number) => {
 };
 
 /**
- * The time now, read again on mount (the server's clock drew the first paint) and then every minute until
- * `until` (the app's live Countdown)
+ * The time now, read again on mount and then every minute until `until` (the app's live Countdown). The first
+ * paint is the page file's, drawn when the site was built, and hydration leaves its text as it is: `live` turns
+ * true on mount, and as a `key` on what shows the time it makes React draw that again.
  */
 const useMinuteClock = (until: number) => {
   const [now, setNow] = useState(() => Date.now());
+  const [live, setLive] = useState(false);
+  useEffect(() => setLive(true), []);
   useEffect(() => {
     let id: ReturnType<typeof setInterval> | undefined;
     const tick = () => {
@@ -50,7 +54,7 @@ const useMinuteClock = (until: number) => {
     if (Date.now() < until) id = setInterval(tick, 60_000);
     return () => clearInterval(id);
   }, [until]);
-  return now;
+  return { now, key: live ? "live" : "built" };
 };
 
 /**
@@ -67,19 +71,19 @@ export const QuarterLine: React.FC = () => {
   const month = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
   const hhmm = end.toISOString().slice(11, 16);
   const day = `${end.getUTCDate()} ${month[end.getUTCMonth()]}, ${hhmm} UTC`;
-  const now = useMinuteClock(endMs);
+  const { now, key } = useMinuteClock(endMs);
   const ended = endMs <= now;
   return (
     <nav className="rl-qline" aria-label="Quarter">
       <Link href={`/quarters?q=${q}`} className="rl-qline-cur">
         <i
+          key={`dot-${key}`}
           aria-hidden="true"
           data-ended={String(ended)}
           suppressHydrationWarning
         />
         {quarterLabel(q)} market
-        {/* The server's minute and the browser's can differ; the clock reads again on mount */}
-        <span suppressHydrationWarning>
+        <span key={key} suppressHydrationWarning>
           {ended
             ? `trading ended ${day}`
             : `trading ends ${day} · ${countdown(endMs - now)} left`}
@@ -235,11 +239,14 @@ export const RiskSkeleton: React.FC<{ page: SkeletonPage }> = ({ page }) => (
 
 /** Once the market resolves: what each winning outcome paid (the app's ResolvedBanner, in winner parts). */
 export const ResolvedBanner: React.FC = () => {
-  const { data } = useRawMarketData();
-  const { isResolved, payoutFractions } = useRiskMarketResolution();
-  if (!isResolved || !payoutFractions) return null;
-  const winners = (data?.marketData?.outcomes ?? [])
-    .map((name, i) => ({ name, share: payoutFractions[i] ?? 0 }))
+  const { data } = useBoardSnapshot();
+  const shares = payoutShares(
+    data?.market.payoutNumerators,
+    data?.winningOutcomes,
+  );
+  if (!data?.winningOutcomes?.some(Boolean) || !shares) return null;
+  const winners = data.market.outcomes
+    .map((name, i) => ({ name, share: shares[i] ?? 0 }))
     .filter((o) => o.share > 0);
   if (!winners.length) return null;
   return (

@@ -12,10 +12,13 @@ import {
   TradeWalletProvider,
   useTradeWallet,
 } from "@/context/TradeWalletContext";
+import Web3Context, { startWallet } from "@/context/Web3Context";
 import { useHasPredictions } from "@/hooks/useHasPredictions";
 import type { RiskPricingOutcome } from "@/hooks/useMarketData";
 
 import { RISK_PRICING_MARKET_ID } from "@/consts/markets";
+
+startWallet();
 
 const seerOutcomeUrl = (index: number) =>
   `https://app.seer.pm/markets/100/${RISK_PRICING_MARKET_ID}?outcome=${index}`;
@@ -81,9 +84,11 @@ const AssetTradeCard: React.FC<{
         </span>
       </span>
     </div>
-    <TradeWalletProvider>
-      <Body outcome={outcome} outcomes={outcomes} />
-    </TradeWalletProvider>
+    <Web3Context>
+      <TradeWalletProvider>
+        <Body outcome={outcome} outcomes={outcomes} />
+      </TradeWalletProvider>
+    </Web3Context>
     {/* Always shown, as on Predict: every trade card carries a visible Seer link */}
     <p className="rl-card-links">
       <a

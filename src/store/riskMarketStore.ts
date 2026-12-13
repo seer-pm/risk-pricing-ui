@@ -27,8 +27,24 @@ export type Draft =
   | { kind: "noToAll"; values: Predictions }
   | null;
 
+/**
+ * The market's number each estimate was set against. The page can bring newer numbers afterwards, and "2%, above
+ * the market" can quietly become "2%, below it": utils/tradeDirection compares the two before a trade.
+ */
+const setAgainst = (state: Store, predictions: Predictions): Predictions => ({
+  ...state.predictedFrom,
+  ...Object.fromEntries(
+    state.outcomes
+      .filter(({ outcomeId }) => outcomeId in predictions)
+      .map(({ outcomeId, probability }) => [outcomeId, probability]),
+  ),
+});
+
 type Store = {
   riskPredictions: Predictions;
+  predictedFrom: Predictions;
+  /** After a trade, or once the reader has been shown the new numbers: only the page counts from here */
+  forgetPredictedFrom: () => void;
   setRiskPredictions: (predictions: Predictions) => void;
   removePrediction: (key: string) => void;
   resetRiskPredictions: () => void;
@@ -48,9 +64,12 @@ type Store = {
 
 export const useRiskPredictionStore = create<Store>((set) => ({
   riskPredictions: {},
+  predictedFrom: {},
+  forgetPredictedFrom: () => set(() => ({ predictedFrom: {} })),
 
   setRiskPredictions: (predictions) =>
     set((state) => ({
+      predictedFrom: setAgainst(state, predictions),
       riskPredictions: {
         ...state.riskPredictions,
         ...predictions,
@@ -70,6 +89,7 @@ export const useRiskPredictionStore = create<Store>((set) => ({
   resetRiskPredictions: () =>
     set(() => ({
       riskPredictions: {},
+      predictedFrom: {},
       draft: null,
     })),
 
@@ -79,6 +99,7 @@ export const useRiskPredictionStore = create<Store>((set) => ({
 
   commitDraft: (predictions) =>
     set((state) => ({
+      predictedFrom: setAgainst(state, predictions),
       riskPredictions: {
         ...state.riskPredictions,
         ...predictions,

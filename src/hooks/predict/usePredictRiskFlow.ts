@@ -11,7 +11,7 @@ import { useDepositToTradeExecutor } from "@/hooks/tradeWallet/useDepositToTrade
 import { fetchTokenBalance } from "@/hooks/useTokenBalance";
 import { fetchTokensBalances } from "@/hooks/useTokenBalances";
 
-import { formatValue, isUndefined } from "@/utils";
+import { formatPd, formatValue, isUndefined } from "@/utils";
 import { formatError } from "@/utils/formatError";
 import {
   GetQuotesResult,
@@ -25,15 +25,14 @@ import {
   processRiskMarket,
   RiskPool,
 } from "@/utils/processRiskMarket";
+import { riskTargets } from "@/utils/riskTargets";
+import { turnedMessage } from "@/utils/tradeDirection";
 
 import { collateral } from "@/consts";
 
 import { useTradeExecutorPredictRiskOutcomes } from "../tradeWallet/useTradeExecutorPredictRiskOutcomes";
-import {
-  computePrices,
-  solveProbsAsync,
-  yearlyToQuarterly,
-} from "../useImpliedProbs";
+import { markTraded, showLiveNumbers } from "../useBoardSnapshot";
+import { solveProbsAsync } from "../useImpliedProbs";
 
 import { usePredictState } from "./usePredictState";
 
@@ -62,9 +61,8 @@ interface UsePredictAllFlowArgs {
   onDone: () => void; // called after success + reset
 }
 
-// How close the solver has to get to the live pool prices before its result is
-// trusted as the market baseline. Matches the solver's own acceptance bar.
-const MARKET_SOLVE_TOL = 1e-8;
+/** The live pools disagree with the page about which way a trade goes */
+class MarketMovedError extends Error {}
 
 const skippedNote = ({ symbol, reason }: SkippedLeg) => {
   switch (reason) {
@@ -109,6 +107,10 @@ export function usePredictRiskFlow({
   const resetTimerRef = useRef<ReturnType<typeof setTimeout>>();
 
   const predictions = useRiskPredictionStore((state) => state.riskPredictions);
+  const predictedFrom = useRiskPredictionStore((state) => state.predictedFrom);
+  const forgetPredictedFrom = useRiskPredictionStore(
+    (state) => state.forgetPredictedFrom,
+  );
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
   const createTradeExecutor = useCreateTradeExecutor();
   const depositToTradeExecutor = useDepositToTradeExecutor(() => {});
@@ -163,66 +165,32 @@ export function usePredictRiskFlow({
     );
 
   /**
-   * Target price per traded outcome, measured against the pools as they are
-   * right now rather than against the page's market estimate, which is as old
-   * as the last page load.
-   *
-   * predictions/outcome.probability are yearly PD; the pools trade on
-   * quarterly-implied prices, so convert before pricing the trade.
-   *
-   * Solve over the assets only. "No To All" is a survival probability, not a
-   * PD, so it is never fed to computePrices as another asset; its model price
-   * is priceY.
-   *
-   * An asset the user has not moved is priced from the live pool, so it only
-   * trades by the amount the coupling between outcomes implies.
-   *
-   * "No To All" is traded relative to its own pool. The market does not have
-   * to be internally consistent - the asset pools can imply one survival
-   * probability while the "No To All" pool trades at another - and aiming at
-   * the model's priceY outright spent the user's collateral closing that gap:
-   * it bought "No To All" on every submission, including ones where the user
-   * had dragged it down. Scaling the pool price by how far the user moved the
-   * implied survival keeps the direction they asked for, and leaves the pool
-   * alone when they changed nothing.
+   * Target price per traded outcome, from the live pools (utils/riskTargets).
+   * Throws MarketMovedError when a trade would go the other way than the page
+   * said, after putting the live numbers on the page: the next press is then
+   * measured against what the user can see.
    */
   const buildTargets = async (pools: RiskPool[]) => {
-    const assets = tradedOutcomes.slice(0, -1);
-    const assetPrices = pools.slice(0, -1).map((pool) => pool.currentPrice);
-    const noToAllPrice = pools[pools.length - 1].currentPrice;
-
-    // fall back to the page's estimate if the live solve does not converge
-    let marketProbs = assets.map((asset) =>
-      yearlyToQuarterly(asset.probability ?? 0),
+    const result = await riskTargets({
+      assets: tradedOutcomes.slice(0, -1),
+      noToAllName: tradedOutcomes[tradedOutcomes.length - 1].outcome,
+      pools: pools.map(({ currentPrice, poolInfo }) => ({
+        price: currentPrice,
+        // the subgraph reports the fee in hundredths of a bip
+        fee: poolInfo.fee / 1e6,
+      })),
+      predictions,
+      predictedFrom,
+      solve: solveProbsAsync,
+    });
+    if (result.kind === "targets") return result;
+    showLiveNumbers(queryClient, result.live);
+    forgetPredictedFrom();
+    throw new MarketMovedError(
+      turnedMessage(result.turned, (probability) =>
+        formatPd(probability * 100),
+      ),
     );
-    try {
-      const solved = await solveProbsAsync(noToAllPrice, assetPrices);
-      if (solved.maxErr < MARKET_SOLVE_TOL) marketProbs = solved.probs;
-    } catch {
-      // keep the fallback
-    }
-
-    const isMoved = assets.map(
-      (asset) =>
-        predictions[asset.outcomeId] !== undefined &&
-        predictions[asset.outcomeId] !== asset.probability,
-    );
-    const userProbs = assets.map((asset, index) =>
-      isMoved[index]
-        ? yearlyToQuarterly(predictions[asset.outcomeId])
-        : marketProbs[index],
-    );
-
-    const market = computePrices(marketProbs);
-    const user = computePrices(userProbs);
-    const noToAllTarget =
-      market.priceY > 0
-        ? noToAllPrice * (user.priceY / market.priceY)
-        : user.priceY;
-
-    // index 0..n-1 = assets, index n = "No To All", lining up with
-    // tradedOutcomes
-    return { targets: [...user.prices, noToAllTarget], isMoved };
   };
 
   const finish = () => {
@@ -274,7 +242,7 @@ export function usePredictRiskFlow({
       // for nothing.
       setFlag("chunkProgressMessage", "Checking market data...");
       setFlag("isProcessingMarkets", true);
-      await loadPools();
+      await buildTargets(await loadPools());
       setFlag("isProcessingMarkets", false);
       setFlag("chunkProgressMessage", undefined);
 
@@ -462,12 +430,19 @@ export function usePredictRiskFlow({
         quoteResult,
         tradeExecutor: tradeWallet,
         seerCreditsSwapQuote: sDaiToWXDaiData?.quote,
-        onProgress: (current, total) =>
+        onProgress: (current, total) => {
+          // the ones before it are final, even if this one is turned down
+          if (current > 1) markTraded();
           setFlag(
             "chunkProgressMessage",
             `Confirm transaction ${current} of ${total} in your wallet...`,
-          ),
+          );
+        },
       });
+      // Every number on the page is from before this trade until a newer board
+      // arrives: the page says so and keeps asking
+      markTraded();
+      forgetPredictedFrom();
       setFlag("chunkProgressMessage", undefined);
       setFlag("isPredictionSuccessful", true);
 
@@ -487,6 +462,12 @@ export function usePredictRiskFlow({
         setFlag("error", "");
       }
 
+      if (e instanceof MarketMovedError) {
+        // stays until the user acts: it says which estimates to look at again
+        reset();
+        setFlag("error", e.message);
+        return;
+      }
       // reset state later if user doesn't act
       resetTimerRef.current = setTimeout(() => reset(), 10000);
     } finally {

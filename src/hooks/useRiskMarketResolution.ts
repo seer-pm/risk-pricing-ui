@@ -1,8 +1,10 @@
 "use client";
 import { useMemo } from "react";
 
+import { payoutShares } from "@/utils/payoutShares";
+
 import { useGetWinningOutcomes } from "./useGetWinningOutcomes";
-import { useRawMarketData } from "./useMarketData";
+import { useMarketData } from "./useMarketData";
 
 /**
  * Resolution state of the 1-level multicategorical risk pricing market.
@@ -11,9 +13,12 @@ import { useRawMarketData } from "./useMarketData";
  * authoritative resolved gate, and the payout numerators reported by the
  * Seer API to compute each outcome's share of the collateral
  * (payoutFractions[i] = numerator_i / denominator).
+ *
+ * For what a wallet holds and redeems: it reads the chain itself and needs the
+ * wallet code. The read-only pages take the same answer from /api/board.
  */
 export const useRiskMarketResolution = () => {
-  const { data, isLoading: isLoadingMarket } = useRawMarketData();
+  const { data, isLoading: isLoadingMarket } = useMarketData();
   const marketData = data?.marketData;
 
   const { data: winningOutcomes, isLoading: isLoadingWinningOutcomes } =
@@ -24,23 +29,10 @@ export const useRiskMarketResolution = () => {
     [winningOutcomes],
   );
 
-  const payoutFractions = useMemo(() => {
-    const numerators = marketData?.payoutNumerators;
-    if (numerators && numerators.length > 0) {
-      const denominator = numerators.reduce((acc, n) => acc + n, 0n);
-      if (denominator > 0n)
-        return numerators.map((n) => Number(n) / Number(denominator));
-    }
-    // fallback if the API has not reported payouts yet: split equally
-    // between the on-chain winning outcomes
-    if (winningOutcomes && isResolved) {
-      const winnersCount = winningOutcomes.filter(Boolean).length;
-      return winningOutcomes.map((isWinning) =>
-        isWinning ? 1 / winnersCount : 0,
-      );
-    }
-    return undefined;
-  }, [marketData?.payoutNumerators, winningOutcomes, isResolved]);
+  const payoutFractions = useMemo(
+    () => payoutShares(marketData?.payoutNumerators, winningOutcomes),
+    [marketData?.payoutNumerators, winningOutcomes],
+  );
 
   return {
     isResolved,

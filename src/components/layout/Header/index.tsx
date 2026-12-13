@@ -3,15 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 
 import { EfIcon, SeerMark, useTheme } from "@seer-pm/ui-kit";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToggle } from "react-use";
 
-import { closeSheet, openSheet } from "@/infofi/winner";
+import {
+  closeSheet,
+  COULD_NOT_OPEN,
+  openSheet,
+  sayProblem,
+} from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
-import WinnerWallet from "@/components/ConnectWallet/WinnerWallet";
-import EmailUpdatesModal from "@/components/EmailUpdates/EmailUpdatesModal";
+import WalletSlot from "@/components/ConnectWallet/WalletSlot";
+
+import { partOr } from "@/utils/lateLoad";
 
 import { isNavActive, NAV_ITEMS } from "../seerApps";
 
@@ -19,6 +26,26 @@ import { GUIDE_ITEMS } from "./Menu/Guides";
 import { HELP_ITEMS, isExternal } from "./Menu/Help";
 
 import HelpMenu from "./HelpMenu";
+
+/** A deploy replaced the file, or the network dropped: say so instead of taking the whole page down */
+const EmailUnavailable: React.FC<
+  React.ComponentProps<
+    typeof import("@/components/EmailUpdates/EmailIsland").default
+  >
+> = ({ toggleIsOpen }) => {
+  useEffect(() => {
+    sayProblem(COULD_NOT_OPEN);
+    toggleIsOpen();
+  }, [toggleIsOpen]);
+  return null;
+};
+
+// The wallet code stays out of the header, which every page loads
+const EmailIsland = dynamic(
+  () =>
+    partOr(import("@/components/EmailUpdates/EmailIsland"), EmailUnavailable),
+  { ssr: false },
+);
 
 /** Dispatched on window to open the email notifications modal */
 export const EMAIL_EVENT = "riskline:email";
@@ -138,7 +165,7 @@ const Header: React.FC = () => {
             >
               Gnosis
             </span>
-            <WinnerWallet variant="pill" />
+            <WalletSlot variant="pill" />
             <HelpMenu onEmail={() => toggleEmail(true)} />
             <ThemeButton />
             <button
@@ -175,7 +202,7 @@ const Header: React.FC = () => {
             </li>
           ))}
         </ul>
-        <WinnerWallet variant="menu" />
+        <WalletSlot variant="menu" />
         {/* Riskline: the app's own controls, in the sheet's list style, after the winner's wallet */}
         {/* Riskline: the top bar's Help menu, as rows in the sheet's list style, after the winner's wallet */}
         <p className="sa-menu-label">Help</p>
@@ -226,7 +253,7 @@ const Header: React.FC = () => {
 
       {/* mount only while open so the verification polling stops on close */}
       {isEmailOpen ? (
-        <EmailUpdatesModal isOpen={isEmailOpen} toggleIsOpen={toggleEmail} />
+        <EmailIsland isOpen={isEmailOpen} toggleIsOpen={toggleEmail} />
       ) : null}
     </>
   );

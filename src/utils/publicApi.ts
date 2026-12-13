@@ -8,6 +8,18 @@ export const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
+/**
+ * Shared caching for an answer that is the same for everyone. Netlify's CDN serves it for `fresh` seconds, then
+ * for `stale` more while one request fetches the next one in the background: nothing is ever older than the
+ * sum. Browsers always ask the CDN. For good answers only: an error must be sent with NO_STORE.
+ */
+export const cdnCache = (fresh: number, stale: number) => ({
+  "Cache-Control": "public, max-age=0, must-revalidate",
+  "Netlify-CDN-Cache-Control": `public, durable, s-maxage=${fresh}, stale-while-revalidate=${stale}`,
+});
+
+export const NO_STORE = { "Cache-Control": "no-store" };
+
 export const corsPreflight = () =>
   new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 
@@ -41,7 +53,7 @@ export async function servePublicMarketData<T>(
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Upstream request failed" },
-      { status: 502, headers: CORS_HEADERS },
+      { status: 502, headers: { ...CORS_HEADERS, ...NO_STORE } },
     );
   }
 }

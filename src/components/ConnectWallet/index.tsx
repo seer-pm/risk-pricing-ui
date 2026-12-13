@@ -2,8 +2,10 @@
 import React, { useCallback } from "react";
 
 import { Button } from "@kleros/ui-components-library";
-import { useAppKit, useAppKitState } from "@reown/appkit/react";
+import { useAppKitState } from "@reown/appkit/react";
 import { useAccount, useSwitchChain } from "wagmi";
+
+import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import { cn } from "@/utils";
 
@@ -42,7 +44,7 @@ const ConnectButton: React.FC<{ text?: string; className?: string }> = ({
   text,
   className,
 }) => {
-  const { open } = useAppKit();
+  const { openConnect } = useOpenConnect();
   const { open: isOpen } = useAppKitState();
   return (
     <Button
@@ -50,7 +52,7 @@ const ConnectButton: React.FC<{ text?: string; className?: string }> = ({
       isDisabled={isOpen}
       small
       text={text ?? "Connect"}
-      onPress={async () => open({ view: "Connect" })}
+      onPress={openConnect}
     />
   );
 };

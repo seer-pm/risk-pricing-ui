@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
-import { useAppKit } from "@reown/appkit/react";
 import { useAccount, useDisconnect, useSwitchChain } from "wagmi";
 
 import { closeSheet, openSheet } from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
+
+import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import { DEFAULT_CHAIN } from "@/consts";
 
@@ -22,12 +23,22 @@ import {
  * button in the menu sheet. Same three states as ConnectWallet: connect, switch to Gnosis, the account.
  * The account opens a winner sheet with the address, the chain and Disconnect.
  */
-const WinnerWallet: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
+const WinnerWallet: React.FC<{
+  variant: "pill" | "menu";
+  /** The reader pressed Connect before this code had loaded */
+  openAtOnce?: boolean;
+}> = ({ variant, openAtOnce }) => {
   const { isConnected, chainId } = useAccount();
-  const { open } = useAppKit();
+  const { openConnect, isOpening } = useOpenConnect(closeSheet);
   const { switchChain } = useSwitchChain();
   const { disconnect } = useDisconnect();
   const sheet = useRef<HTMLDivElement>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!openAtOnce || answered.current) return;
+    answered.current = true;
+    openConnect();
+  }, [openAtOnce, openConnect]);
   const className =
     variant === "pill"
       ? "ef-pill-btn sa-wallet"
@@ -38,12 +49,10 @@ const WinnerWallet: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
       <button
         type="button"
         className={className}
-        onClick={() => {
-          closeSheet();
-          open({ view: "Connect" });
-        }}
+        aria-busy={isOpening}
+        onClick={openConnect}
       >
-        Connect wallet
+        {isOpening ? "Opening…" : "Connect wallet"}
       </button>
     );
 

@@ -2,30 +2,26 @@
 
 import { useMemo } from "react";
 
-import { useQuery } from "@tanstack/react-query";
-
 import {
   type AssetCategoryId,
   getAssetCategory,
-  sortOutcomesByCategory,
 } from "@/app/(homepage)/components/RiskPricing/constants";
 
 import {
   yearlySurvivalToQuarterly,
   yearlyToQuarterly,
 } from "@/utils/impliedProbsCore";
-import type { RiskPricingHistory } from "@/utils/riskPricingSnapshot";
 
 import { RiskAssetData } from "@/consts/markets";
 
-import { useCredoraAssets } from "./useCredoraAssets";
-import { RiskPricingOutcome, useMarketData } from "./useMarketData";
+import { RiskPricingOutcome } from "@/types/board";
+
+import { useBoardSnapshot } from "./useBoardSnapshot";
 
 /*
   Read-only view models for the InfoFi board, asset, quarter and history pages.
-  Nothing here prices or trades: it joins what the app already loads (market
-  PDs from useMarketData, Credora ratings from /api/credora) with the public
-  history endpoint the app already serves (/api/v1/risk-pricing/history).
+  Nothing here prices or trades: it joins the parts of one /api/board answer
+  (market PDs, Credora ratings and the price history).
 */
 
 export type ZoneId = "low" | "moderate" | "high" | "critical";
@@ -96,37 +92,23 @@ export interface BoardAsset {
 
 export const assetHref = (name: string) => `/asset/${encodeURIComponent(name)}`;
 
-export const useRiskHistory = () =>
-  useQuery<RiskPricingHistory>({
-    queryKey: ["riskPricingHistory"],
-    staleTime: 5 * 60 * 1000,
-    // One retry, not three: a failing source would hold the risk pages' skeleton for ~7 s (R4)
-    retry: 1,
-    queryFn: async () => {
-      const res = await fetch("/api/v1/risk-pricing/history");
-      if (!res.ok) throw new Error(`History request failed (${res.status})`);
-      return res.json();
-    },
-  });
-
 export const useBoardData = () => {
-  const market = useMarketData();
-  const credora = useCredoraAssets();
-  const history = useRiskHistory();
+  const query = useBoardSnapshot();
+  const { data: board } = query;
 
-  const outcomes = market.data?.outcomes;
+  const outcomes = board?.outcomes;
 
   const assets = useMemo((): BoardAsset[] | undefined => {
     if (!outcomes || outcomes.length < 3) return undefined;
     // The tail is [...assets, "No To All", "Invalid"], as everywhere else.
     const assetOutcomes = outcomes.slice(0, -2);
     const byIndex = new Map(
-      (history.data?.assets ?? []).map((a) => [a.index, a]),
+      (board?.history?.assets ?? []).map((a) => [a.index, a]),
     );
     const rows = assetOutcomes.map((outcome) => {
       const pd = outcome.probability * 100;
       const category = getAssetCategory(outcome.outcome);
-      const credoraData = credora.data?.[outcome.outcome.toLowerCase()];
+      const credoraData = board?.credora?.[outcome.outcome.toLowerCase()];
       const series = byIndex.get(outcome.outcomeIndex);
       const first = series?.pdYearly.find((v) => Number.isFinite(v));
       const pdAtOpen = first !== undefined ? first * 100 : undefined;
@@ -152,7 +134,7 @@ export const useBoardData = () => {
         row.riskRank = i + 1;
       });
     return rows;
-  }, [outcomes, credora.data, history.data]);
+  }, [outcomes, board?.credora, board?.history]);
 
   const noToAllOutcome = outcomes?.at(-2);
   const noToAll = noToAllOutcome
@@ -164,21 +146,5 @@ export const useBoardData = () => {
       }
     : undefined;
 
-  /** Category-grouped, as the prediction list and the charts order them. */
-  const sortedOutcomes = useMemo(
-    () =>
-      outcomes
-        ? sortOutcomesByCategory(outcomes, ({ outcome }) => outcome)
-        : undefined,
-    [outcomes],
-  );
-
-  return {
-    market,
-    credora,
-    history,
-    assets,
-    noToAll,
-    sortedOutcomes,
-  };
+  return { query, board, assets, noToAll };
 };

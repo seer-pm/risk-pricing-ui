@@ -1,5 +1,14 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## How a page loads
+
+- The pages are static files on the CDN. Nothing in `src/app/layout.tsx` may read the request (cookies, headers), or every visit renders on the server again.
+- Every number on them comes from one call, `/api/board`: the server reads the market, solves the default risks and adds the Credora ratings, the history and the resolution. The CDN keeps a good answer for 1 minute, and for 14 more while it fetches the next one. Errors are never kept. `netlify/functions/keep-board-fresh.mts` asks for it every 10 minutes on the published site.
+- Seer's price feed answers with its stored copy, which can be older than the request, so the server also reads each pool's price now (`livePrices.ts`). With both, a price is never more than 15 minutes old. If the pools can't be read, the feed's copy is used, that answer is kept for 30 seconds only, and its prices can be older.
+- After a reader's own trade, the page says that its numbers are from before it, and keeps asking until they are newer (`boardFreshness.ts`).
+- The wallet code (wagmi, AppKit) is most of the script. It loads after the board, or at once for a reader whose wallet is about to come back. Anything that uses a wagmi hook goes inside a `Web3Context`, loaded with `import()` (see `WalletSlot.tsx`). Predict is the one page that loads it directly.
+- A trade is sized from the live pools when the button is pressed, but readers choose their estimates against the numbers on the page. So before any money moves, `tradeDirection.ts` compares the two, and stops the trade if it would go the other way than the page said. The live numbers are then put on the page.
+
 ## Getting Started
 
 First, run the development server:
@@ -28,26 +37,26 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 {
   "marketId": "0x…",
   "chainId": 100,
-  "collateral": "0x…",        // sDAI
-  "updatedAt": 1787264050,    // unix seconds of the latest pool data used
+  "collateral": "0x…", // sDAI
+  "updatedAt": 1787264050, // unix seconds of the latest pool data used
   "assets": [
     {
       "index": 0,
       "name": "weETH",
       "symbol": "WEETHPD",
       "outcomeToken": "0x…",
-      "price": 0.00021,       // outcome token price in collateral
-      "pdQuarterly": 0.0002,  // implied probability of default, quarterly
-      "pdYearly": 0.0009      // same, annualised: 1 - (1 - pdQuarterly)^4
-    }
+      "price": 0.00021, // outcome token price in collateral
+      "pdQuarterly": 0.0002, // implied probability of default, quarterly
+      "pdYearly": 0.0009, // same, annualised: 1 - (1 - pdQuarterly)^4
+    },
   ],
   "noToAll": {
     "index": 33,
     "outcomeToken": "0x…",
     "price": 0.74,
-    "probability": 0.465      // yearly chance that no listed asset defaults
+    "probability": 0.465, // yearly chance that no listed asset defaults
   },
-  "solverMaxErr": 2.4e-17     // residual of the price → probability solve
+  "solverMaxErr": 2.4e-17, // residual of the price → probability solve
 }
 ```
 
@@ -61,8 +70,14 @@ A quarter can have more than one market, so every endpoint takes an optional `?m
 {
   "chainId": 100,
   "markets": [
-    { "id": "0x…", "quarter": "2026-Q3", "startTime": 1771871400, "endTime": 1790812799, "current": true }
-  ]
+    {
+      "id": "0x…",
+      "quarter": "2026-Q3",
+      "startTime": 1771871400,
+      "endTime": 1790812799,
+      "current": true,
+    },
+  ],
 }
 ```
 

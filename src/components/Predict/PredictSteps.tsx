@@ -149,7 +149,15 @@ const PredictSteps: React.FC<IPredictSteps> = ({
       steps.push({
         title: "Prediction failed!",
         subtitle: (
-          <span className="break-words whitespace-pre-wrap">{error}</span>
+          // Below the fold, with "Predict" ready again: bring it into view, above the sticky buttons (scroll-mb)
+          <span
+            key={error}
+            ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+            role="alert"
+            className="scroll-mb-36 break-words whitespace-pre-wrap"
+          >
+            {error}
+          </span>
         ) as unknown as string,
         variant: "#ca2314",
         party: "",

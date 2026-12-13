@@ -1,7 +1,8 @@
 import { ThemeScript } from "@seer-pm/ui-kit";
-import { headers } from "next/headers";
 
-import Web3Context from "@/context/Web3Context";
+import QueryProvider from "@/context/QueryProvider";
+
+import { SAVED_WALLET_SCRIPT } from "@/utils/savedWallet";
 
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
@@ -27,6 +28,8 @@ const THEME_CARRY_OVER =
   glow, <body class="sa-body"> clears the fixed top bar. Each page renders its own <main id="main" class="sa-main">,
   because the board's ticker sits between the bar and main, as in the winner's markup.
   The theme is the winner's: html[data-theme], stored under "seer-theme", the OS one until the reader picks.
+  Nothing here may read the request (cookies, headers): that makes every page render on the server for every
+  visit, and the CDN can then keep none of them.
   Fonts: Host Grotesk and Geist Mono, self-hosted under the family names the winner's tokens ask for (fonts.css).
 */
 export default function RootLayout({
@@ -34,21 +37,27 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookies = headers().get("cookie");
-
   return (
     <html lang="en" data-product="risk" suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-title" content="Riskline" />
         <script dangerouslySetInnerHTML={{ __html: THEME_CARRY_OVER }} />
         <ThemeScript defaultTheme="system" />
+        <script dangerouslySetInnerHTML={{ __html: SAVED_WALLET_SCRIPT }} />
+        {/* useBoardSnapshot fetches this same address: the data travels while the scripts still load */}
+        <link
+          rel="preload"
+          href="/api/board"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
       </head>
       <body className="sa-body">
-        <Web3Context {...{ cookies }}>
+        <QueryProvider>
           <Header />
           {children}
           <Footer />
-        </Web3Context>
+        </QueryProvider>
       </body>
     </html>
   );

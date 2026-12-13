@@ -57,7 +57,7 @@ const HelpMenu: React.FC<{ onEmail: () => void }> = ({ onEmail }) => {
       // ui.js wires an element once and returns nothing the second time (React's dev double effect)
       control.current =
         U.dropdown(trigger.current, menu.current) ?? control.current;
-    });
+    }, console.error);
     return () => {
       live = false;
     };

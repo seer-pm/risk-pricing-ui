@@ -9,30 +9,28 @@ import {
 } from "@/types/market-types";
 
 import {
-  isTwoStringsEqual,
-  sqrtPriceX96ToPrice,
-} from "@/hooks/liquidity/utils";
-
-import {
   getRiskPricingMarket,
   RISK_PRICING_MARKET_ID,
   RiskPricingMarketInfo,
 } from "@/consts/markets";
 
+import { cached, type CacheEntry } from "./cached";
 import {
   computePrices,
   quarterlyToYearly,
   solveProbsBatchSync,
   solveProbsSync,
 } from "./impliedProbsCore";
+import { assertWholeFeed, withLivePrices } from "./livePrices";
 import {
   buildGrid,
   buildPriceMatrix,
   GRID_STEP_SECONDS,
+  poolHourDataToPrice,
 } from "./riskChartData";
 import { GetTokenResult, getTokensInfo } from "./tokensInfo";
 
-const SEER_FUNCTIONS = "https://app.seer.pm/.netlify/functions";
+export const SEER_FUNCTIONS = "https://app.seer.pm/.netlify/functions";
 
 export interface RiskPricingSnapshot {
   marketId: Address;
@@ -87,7 +85,7 @@ export interface RiskPricingHistory {
 
 // Token symbols never change, so read them on-chain once per server instance.
 const tokensCache = new Map<string, GetTokenResult[]>();
-async function getAssetTokens(addresses: Address[]) {
+export async function getAssetTokens(addresses: Address[]) {
   const key = addresses.join(",");
   const hit = tokensCache.get(key);
   if (hit) return hit;
@@ -95,6 +93,7 @@ async function getAssetTokens(addresses: Address[]) {
     chain: gnosis,
     transport: http(
       process.env.NEXT_PUBLIC_GNOSIS_RPC || "https://rpc.gnosis.gateway.fm",
+      { timeout: 4_000, retryCount: 1 },
     ),
   });
   try {
@@ -113,30 +112,40 @@ const asJson = async (res: Response, label: string) => {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-type CacheEntry<T> = { at: number; ttl: number; value: Promise<T> };
+export type MarketInputs = Awaited<ReturnType<typeof fetchMarketInputs>>;
 
 /**
- * Per-key promise cache. A failed build is dropped so the next request
- * retries; a `ttl` of Infinity keeps the value for the server's lifetime.
+ * Each pool's price now, from the same index the trades are priced from. Null if it can't be read: the feed's
+ * own copy then stands.
  */
-function cached<T>(
-  cache: Map<string, CacheEntry<T>>,
-  key: string,
-  ttl: number,
-  build: () => Promise<T>,
-): Promise<T> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
-  const entry = { at: Date.now(), ttl, value: build() };
-  cache.set(key, entry);
-  entry.value.catch(() => {
-    if (cache.get(key) === entry) cache.delete(key);
-  });
-  return entry.value;
-}
+const readLivePools = async (chartData: PoolHourData[][]) => {
+  const ids = chartData.flatMap((s) => s.at(-1)?.pool.id.toLowerCase() ?? []);
+  try {
+    const url = process.env.NEXT_PUBLIC_ALGEBRA_SUBGRAPH;
+    if (!url) throw new Error("No subgraph address");
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query:
+          "query ($ids: [ID!]) { pools(first: 1000, where: { id_in: $ids }) { id sqrtPrice } }",
+        variables: { ids },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    const { data } = await asJson(res, "Pools");
+    const pools = data.pools as { id: string; sqrtPrice: string }[];
+    if (pools.length !== ids.length) throw new Error("Pools missing");
+    return new Map(pools.map((p) => [p.id.toLowerCase(), p.sqrtPrice]));
+  } catch (e) {
+    console.error("live pools failed", e instanceof Error ? e.name : "");
+    return null;
+  }
+};
 
-async function fetchMarketInputs(marketId: Address) {
-  const [rawMarket, chartData] = await Promise.all([
+export async function fetchMarketInputs(marketId: Address) {
+  const [rawMarket, feed] = await Promise.all([
     fetch(`${SEER_FUNCTIONS}/get-market`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -149,12 +158,17 @@ async function fetchMarketInputs(marketId: Address) {
     ).then((res) => asJson(res, "Market chart") as Promise<PoolHourData[][]>),
   ]);
   const market = deserializeMarket(rawMarket);
+  assertWholeFeed(feed, market.wrappedTokens.length);
+  const live = await readLivePools(feed);
+  const chartData = live
+    ? withLivePrices(feed, live, Math.floor(Date.now() / 1000))
+    : feed;
   // Outcomes are [...assets, "No To All", "Invalid"].
   const assetCount = market.wrappedTokens.length - 2;
-  return { market, chartData, assetCount };
+  return { rawMarket, market, chartData, livePrices: !!live, assetCount };
 }
 
-const assetLabel = (
+export const assetLabel = (
   market: Market,
   tokens: GetTokenResult[] | undefined,
   index: number,
@@ -182,29 +196,30 @@ export function getRiskPricingSnapshot(
   );
 }
 
-async function buildSnapshot(marketId: Address): Promise<RiskPricingSnapshot> {
-  const { market, chartData, assetCount } = await fetchMarketInputs(marketId);
-
-  const prices = chartData.map((outcomeChartData, index) => {
-    const latest = outcomeChartData.at(-1);
-    if (!latest) return 0;
-    const [price0, price1] = sqrtPriceX96ToPrice(
-      BigInt(latest.sqrtPrice),
-      undefined,
-      true,
-    );
-    return isTwoStringsEqual(market.wrappedTokens[index], latest.pool.token0.id)
-      ? Number(price0)
-      : Number(price1);
+/** Latest price of every outcome, and the yearly PDs they imply */
+export function solveLatest({ market, chartData, assetCount }: MarketInputs) {
+  const prices = chartData.map((series, index) => {
+    const latest = series.at(-1);
+    return latest
+      ? poolHourDataToPrice(latest, market.wrappedTokens[index])
+      : 0;
   });
+  const solved = solveProbsSync(prices.slice(0, assetCount));
+  const yearlyProbs = solved.probs.map(quarterlyToYearly);
+  // "No To All" from the yearly PDs rather than from its own pool, so the numbers agree with each other
+  const { priceY: yearlySurvival } = computePrices(yearlyProbs);
+  return { prices, solved, yearlyProbs, yearlySurvival };
+}
+
+async function buildSnapshot(marketId: Address): Promise<RiskPricingSnapshot> {
+  const inputs = await fetchMarketInputs(marketId);
+  const { market, chartData, assetCount } = inputs;
+  const { prices, solved, yearlyProbs, yearlySurvival } = solveLatest(inputs);
+
   const updatedAt = chartData.reduce<number | null>((max, series) => {
     const t = series.at(-1)?.periodStartUnix;
     return t !== undefined && (max === null || t > max) ? t : max;
   }, null);
-
-  const solved = solveProbsSync(prices.slice(0, assetCount));
-  const yearlyProbs = solved.probs.map(quarterlyToYearly);
-  const { priceY: yearlySurvival } = computePrices(yearlyProbs);
 
   const tokens = await getAssetTokens(
     market.wrappedTokens.slice(0, assetCount),
@@ -256,12 +271,12 @@ export function getRiskPricingHistory(
 // the payload (assets x grid points x 2 series) manageable.
 const round = (x: number) => Number(x.toPrecision(6));
 
-async function buildHistory(
+/** Every asset's PD on the 4h grid, up to now or to the market's close */
+export function solveHistory(
   info: RiskPricingMarketInfo,
-): Promise<RiskPricingHistory> {
-  const { market, chartData, assetCount } = await fetchMarketInputs(info.id);
+  { market, chartData, assetCount }: MarketInputs,
+) {
   const assetTokens = market.wrappedTokens.slice(0, assetCount);
-
   const grid = buildGrid(
     info.startTime,
     Math.min(Math.floor(Date.now() / 1000), info.endTime),
@@ -275,6 +290,23 @@ async function buildHistory(
     ? solveProbsBatchSync(matrix)
     : { probs: [], maxErrs: [] };
   const yearly = solved.probs.map((row) => row.map(quarterlyToYearly));
+  return {
+    times,
+    solved,
+    pdYearly: (index: number) => yearly.map((row) => round(row[index])),
+    noToAll: yearly.map((row) =>
+      round(row.reduce((acc, p) => acc * (1 - p), 1)),
+    ),
+  };
+}
+
+async function buildHistory(
+  info: RiskPricingMarketInfo,
+): Promise<RiskPricingHistory> {
+  const inputs = await fetchMarketInputs(info.id);
+  const { market, assetCount } = inputs;
+  const assetTokens = market.wrappedTokens.slice(0, assetCount);
+  const { times, solved, pdYearly, noToAll } = solveHistory(info, inputs);
 
   const tokens = await getAssetTokens(assetTokens);
 
@@ -291,14 +323,12 @@ async function buildHistory(
       ...assetLabel(market, tokens, index),
       outcomeToken,
       pdQuarterly: solved.probs.map((row) => round(row[index])),
-      pdYearly: yearly.map((row) => round(row[index])),
+      pdYearly: pdYearly(index),
     })),
     noToAll: {
       index: assetCount,
       outcomeToken: market.wrappedTokens[assetCount],
-      probability: yearly.map((row) =>
-        round(row.reduce((acc, p) => acc * (1 - p), 1)),
-      ),
+      probability: noToAll,
     },
     solverMaxErr: solved.maxErrs.reduce((max, e) => Math.max(max, e), 0),
   };
