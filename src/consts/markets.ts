@@ -79,6 +79,7 @@ export const marketMetadata = {
 
 // v2 market: 33 assets + "No To All" + "Invalid result" (35 outcomes).
 // Replaces the 24-asset 0x7d386b7c41b8dab6179fc79cf7986a795305b815.
+// A new market also needs its asset names in riskAssets.ts (share previews).
 export const RISK_PRICING_MARKET_ID =
   "0xc84786B06390F11dED0DD362E27Fc881B540e6F2";
 
