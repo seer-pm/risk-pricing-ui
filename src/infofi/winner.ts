@@ -28,15 +28,7 @@ let loading: Promise<SeerUI> | undefined;
 export const loadWinner = () => {
   if (typeof window === "undefined")
     return Promise.reject(new Error("browser only"));
-  loading ??= (async () => {
-    // @ts-expect-error a classic script: it sets a window global and exports nothing
-    await import("./vendor/ui.js");
-    // @ts-expect-error a classic script: it sets a window global and exports nothing
-    await import("./vendor/infofi-chart.js");
-    // @ts-expect-error a classic script: it sets a window global and exports nothing
-    await import("./vendor/chartkit.js");
-    return window.SeerUI!;
-  })();
+  loading ??= import("./winnerScripts").then(() => window.SeerUI!);
   return loading;
 };
 

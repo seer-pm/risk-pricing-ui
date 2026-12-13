@@ -28,6 +28,9 @@ const AssetTradeCard = dynamic(() => import("./AssetTradeCard"), {
   ssr: false,
 });
 
+// Nothing can be drawn without it: ask as soon as this file runs, not after the first render
+if (typeof window !== "undefined") void loadWinner();
+
 export type RiskPageId = "board" | "asset" | "quarter" | "history";
 
 const LINKS = {
