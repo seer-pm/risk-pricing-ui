@@ -10,6 +10,10 @@ if (!reownProjectId) {
 
 export const networks = [gnosis, mainnet];
 
+/** The cookies as the last visit left them. Creating the adapter writes an empty session over wagmi's. */
+export const savedCookies =
+  typeof document === "undefined" ? "" : document.cookie;
+
 export const wagmiAdapter = new WagmiAdapter({
   storage: createStorage({
     storage: cookieStorage,

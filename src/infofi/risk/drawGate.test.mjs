@@ -2,31 +2,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
-import { modelSignature, readyToDraw } from "./drawGate.ts";
+import { modelSignature } from "./drawGate.ts";
 import { mountRiskline } from "./riskline.js";
-
-const settled = {
-  hasModel: true,
-  solver: "done",
-  credoraLoading: false,
-  historyLoading: false,
-  resolutionLoading: false,
-};
-
-describe("readyToDraw", () => {
-  it("draws once every source has settled", () => {
-    assert.equal(readyToDraw(settled), true);
-  });
-  it("waits for the on-chain resolution read (R1)", () => {
-    assert.equal(readyToDraw({ ...settled, resolutionLoading: true }), false);
-  });
-  it("waits for the model, the solver, Credora and the history", () => {
-    assert.equal(readyToDraw({ ...settled, hasModel: false }), false);
-    assert.equal(readyToDraw({ ...settled, solver: "pending" }), false);
-    assert.equal(readyToDraw({ ...settled, credoraLoading: true }), false);
-    assert.equal(readyToDraw({ ...settled, historyLoading: true }), false);
-  });
-});
 
 /* Just enough of the browser and of ui.js (window.SeerUI) for riskline.js to draw a page into a string */
 const fakeBrowser = () => {

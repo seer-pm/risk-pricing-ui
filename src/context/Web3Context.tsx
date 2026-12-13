@@ -1,14 +1,14 @@
 "use client";
 
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useLayoutEffect } from "react";
 
 import { gnosis } from "@reown/appkit/networks";
 import { createAppKit } from "@reown/appkit/react";
 import { configureRpcProviders } from "@swapr/sdk";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cookieToInitialState, WagmiProvider, type Config } from "wagmi";
+import { hydrate } from "@wagmi/core";
+import { cookieToInitialState, WagmiContext, type Config } from "wagmi";
 
-import { wagmiAdapter } from "@/wagmiConfig";
+import { savedCookies, wagmiAdapter } from "@/wagmiConfig";
 
 import { reownProjectId, GNOSIS_RPC } from "@/consts";
 import {
@@ -16,7 +16,6 @@ import {
   metadata as websiteMetadata,
   websiteUrl,
 } from "@/consts/metadata";
-const queryClient = new QueryClient();
 
 if (!reownProjectId) {
   throw new Error("Project ID is not defined");
@@ -46,24 +45,38 @@ createAppKit({
   },
 });
 
-interface IWeb3Context {
-  children: ReactNode;
-  cookies: string | null;
-}
+const config = wagmiAdapter.wagmiConfig as Config;
 
-const Web3Context: React.FC<IWeb3Context> = ({ children, cookies }) => {
-  const initialState = cookieToInitialState(
-    wagmiAdapter.wagmiConfig as Config,
-    cookies,
-  );
+let started = false;
 
+/**
+ * Brings the last session back, once per page load: the state in wagmi's cookie first, so a connected reader
+ * sees their account at once, then the real reconnect. This is what WagmiProvider does on mount; it would do
+ * it again for every part below, and each time drop the live connection for the saved copy.
+ *
+ * Files that only ever load in the browser call it as they load. Waiting for the provider's effect would paint
+ * "Connect wallet" for a moment first: wagmi's hooks listen to the store only after the first paint.
+ */
+export const startWallet = () => {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  const { onMount } = hydrate(config, {
+    initialState: cookieToInitialState(config, savedCookies),
+    reconnectOnMount: true,
+  });
+  void onMount();
+};
+
+/**
+ * Wallet access for the parts of a page that need it: the header's wallet button, the trade card, Predict and
+ * the email dialog. Each wraps itself in one, and they share the one wagmi config. It must stay out of the
+ * layout and of anything the read-only pages import directly: it brings most of the app's script with it.
+ */
+const Web3Context: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // For Predict, which is also drawn on the server: its first render must not know the account yet
+  useLayoutEffect(startWallet, []);
   return (
-    <WagmiProvider
-      config={wagmiAdapter.wagmiConfig as Config}
-      {...{ initialState }}
-    >
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </WagmiProvider>
+    <WagmiContext.Provider value={config}>{children}</WagmiContext.Provider>
   );
 };
 

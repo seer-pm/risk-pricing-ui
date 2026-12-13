@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { Address, formatUnits } from "viem";
 
 import { useRedeemRiskToTradeExecutor } from "@/hooks/tradeWallet/useRedeemRiskToTradeExecutor";
-import { useRawMarketData } from "@/hooks/useMarketData";
+import { useMarketData } from "@/hooks/useMarketData";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
@@ -22,7 +22,7 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
   isOpen,
   toggleIsOpen,
 }) => {
-  const { data } = useRawMarketData();
+  const { data } = useMarketData();
   const wrappedTokens = data?.marketData?.wrappedTokens;
 
   const {

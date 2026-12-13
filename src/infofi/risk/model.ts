@@ -5,9 +5,6 @@ import { useMemo } from "react";
 import { ASSET_CATEGORIES } from "@/app/(homepage)/components/RiskPricing/constants";
 
 import { useBoardData } from "@/hooks/useBoardData";
-import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
-
-import type { RiskPricingHistory } from "@/utils/riskPricingSnapshot";
 
 import {
   endTime,
@@ -18,8 +15,8 @@ import { previousMarketOf } from "@/consts/replacedMarkets";
 
 /*
   The live data in the shape the winner's renderers read (SEER_DATA.risk in the entry): fractions, not percent,
-  ISO times. Every number comes from what the app already loads: market PDs (useMarketData), Credora
-  (/api/credora), the price history (/api/v1/risk-pricing/history) and the market itself (get-market).
+  ISO times. Every number comes from one /api/board answer: the market PDs, Credora, the price history and
+  the market itself.
 */
 
 export const RISK_ZONES = [
@@ -72,56 +69,34 @@ const nextQuarter = (q: string) => {
   return `${y}-Q${n}`;
 };
 
-/**
- * The history API is a 4-hour grid over the whole quarter. The winner's charts draw one point per price
- * change, so keep the first point, every point where any price moved, and the last (the quarter close).
- */
-const changePoints = (h: RiskPricingHistory) => {
-  const n = h.times.length;
-  const series = [h.noToAll.probability, ...h.assets.map((a) => a.pdYearly)];
-  const keep: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (i === 0 || i === n - 1) {
-      keep.push(i);
-      continue;
-    }
-    if (series.some((s) => finite(s[i]) && s[i] !== s[i - 1])) keep.push(i);
-  }
-  return keep;
-};
-
 export type RiskModel = ReturnType<typeof buildModel>;
 
-const buildModel = (
-  board: ReturnType<typeof useBoardData>,
-  resolution: ReturnType<typeof useRiskMarketResolution>,
-) => {
-  const { assets, noToAll, history, market, credora } = board;
-  if (!assets || !noToAll) return undefined;
+const buildModel = ({
+  board,
+  assets,
+  noToAll,
+}: ReturnType<typeof useBoardData>) => {
+  if (!board || !assets || !noToAll) return undefined;
   const info = getRiskPricingMarket()!;
   const quarter = info.quarter;
   const QL = quarterLabel(quarter);
-  const raw = market.data?.marketData as unknown as
-    | Record<string, unknown>
-    | undefined;
+  const raw = board.market as unknown as Record<string, unknown>;
 
-  const h = history.data;
-  const keep = h ? changePoints(h) : [];
-  let carry = h?.noToAll.probability.find(finite) ?? noToAll.pd / 100;
+  const h = board.history;
+  let carry = h?.noToAll.find(finite) ?? noToAll.pd / 100;
   const hist = h
     ? {
         from: iso(h.times[0]),
         to: iso(h.times[h.times.length - 1]),
-        times: keep.map((i) => iso(h.times[i])),
-        noToAllYearly: keep.map((i) => {
-          const v = h.noToAll.probability[i];
+        times: h.times.map(iso),
+        noToAllYearly: h.noToAll.map((v) => {
           if (finite(v)) carry = v;
           return carry;
         }),
         pdYearlyByAsset: Object.fromEntries(
           h.assets.map((a) => [
             a.name,
-            keep.map((i) => (finite(a.pdYearly[i]) ? a.pdYearly[i] : null)),
+            a.pdYearly.map((v) => (finite(v) ? v : null)),
           ]),
         ),
       }
@@ -136,16 +111,16 @@ const buildModel = (
   const lastTrade =
     hist.times.length > 2 ? hist.times[hist.times.length - 2] : hist.from;
 
-  const createdAt = finite(raw?.blockTimestamp)
-    ? iso(raw!.blockTimestamp as number)
+  const createdAt = finite(raw.blockTimestamp)
+    ? iso(raw.blockTimestamp as number)
     : hist.from;
   // Seer reports an unanswered question with a placeholder finalizeTs far in the future (33260976000, year 3024)
   const ANSWER_PLACEHOLDER_AFTER = Date.UTC(2100, 0, 1) / 1000;
   const finalizeTs =
-    finite(raw?.finalizeTs) &&
-    (raw!.finalizeTs as number) > 0 &&
-    (raw!.finalizeTs as number) < ANSWER_PLACEHOLDER_AFTER
-      ? (raw!.finalizeTs as number)
+    finite(raw.finalizeTs) &&
+    (raw.finalizeTs as number) > 0 &&
+    (raw.finalizeTs as number) < ANSWER_PLACEHOLDER_AFTER
+      ? (raw.finalizeTs as number)
       : 0;
   const now = Date.now();
   const tradingEnds = iso(endTime);
@@ -194,14 +169,11 @@ const buildModel = (
     meta: {
       zones: RISK_ZONES,
       categories: ASSET_CATEGORIES.map(({ id, label }) => ({ id, label })),
-      pricesAsOf: lastTrade ?? new Date(market.dataUpdatedAt).toISOString(),
-      credoraFetchedAt:
-        credora.dataUpdatedAt && credora.data
-          ? new Date(credora.dataUpdatedAt).toISOString()
-          : undefined,
-      readAt: new Date(market.dataUpdatedAt || now).toISOString(),
-      credoraFailed: !credora.data && credora.isError,
-      historyFailed: !h && history.isError,
+      pricesAsOf: lastTrade ?? board.readAt,
+      credoraFetchedAt: board.credora ? board.readAt : undefined,
+      readAt: board.readAt,
+      credoraFailed: !board.credora,
+      historyFailed: !h,
     },
     market: {
       id: RISK_PRICING_MARKET_ID,
@@ -212,13 +184,11 @@ const buildModel = (
       // The quarter page's "Replaced an earlier N-asset ... market" line (design item 12)
       previousMarket: previousMarketOf(RISK_PRICING_MARKET_ID),
       uiQuestion: `What is the yearly Probability of Default (PD) for the following DeFi assets during ${QL}?`,
-      activity: raw
-        ? {
-            liquidityUSD: raw.liquidityUSD as number | undefined,
-            volumeUSD: raw.volumeUSD as number | undefined,
-            openInterestUSD: raw.openInterestUSD as number | undefined,
-          }
-        : undefined,
+      activity: {
+        liquidityUSD: raw.liquidityUSD as number | undefined,
+        volumeUSD: raw.volumeUSD as number | undefined,
+        openInterestUSD: raw.openInterestUSD as number | undefined,
+      },
     },
     period: {
       quarter,
@@ -228,7 +198,7 @@ const buildModel = (
       tradingEnds,
       ended: now > endTime * 1000,
       answeredAt: finalizeTs > 0 ? iso(finalizeTs) : undefined,
-      resolved: resolution.isResolved,
+      resolved: !!board.winningOutcomes?.some(Boolean),
       nextQuarter: {
         quarter: nextQuarter(quarter),
         label: quarterLabel(nextQuarter(quarter) ?? ""),
@@ -239,23 +209,15 @@ const buildModel = (
   };
 };
 
-/** The live risk data in the winner's shape, or undefined while the market loads. */
+/** The live risk data in the winner's shape, or undefined while it loads. */
 export const useRiskModel = () => {
-  const board = useBoardData();
-  const resolution = useRiskMarketResolution();
-  const { assets, noToAll, history, market, credora } = board;
+  const data = useBoardData();
+  const { board, assets, noToAll, query } = data;
   const model = useMemo(
-    () => buildModel(board, resolution),
-    // board is a fresh object each render; its parts are stable
+    () => buildModel(data),
+    // data is a fresh object each render; its parts are stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      assets,
-      noToAll?.pd,
-      history.data,
-      market.data?.marketData,
-      credora.data,
-      resolution.isResolved,
-    ],
+    [board, assets, noToAll?.pd],
   );
-  return { model, board, resolution };
+  return { model, assets, query, outcomes: board?.outcomes };
 };

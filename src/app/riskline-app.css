@@ -10,6 +10,14 @@
   font-size: var(--fs-xs);
   white-space: nowrap;
 }
+/* The wallet button before the wallet code has loaded (WalletSlot). <html data-wallet>: this browser has a
+   session to bring back, so "Connect wallet" must not flash before the address */
+html[data-wallet] .rl-wallet-slot {
+  color: transparent;
+}
+html[data-wallet] .rl-wallet-back {
+  color: var(--text);
+}
 .rl-account {
   display: inline-flex;
   align-items: center;

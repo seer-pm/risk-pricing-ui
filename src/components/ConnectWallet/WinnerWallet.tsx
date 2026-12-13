@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { useAppKit } from "@reown/appkit/react";
 import { useAccount, useDisconnect, useSwitchChain } from "wagmi";
@@ -22,12 +22,23 @@ import {
  * button in the menu sheet. Same three states as ConnectWallet: connect, switch to Gnosis, the account.
  * The account opens a winner sheet with the address, the chain and Disconnect.
  */
-const WinnerWallet: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
+const WinnerWallet: React.FC<{
+  variant: "pill" | "menu";
+  /** The reader pressed Connect before this code had loaded */
+  openAtOnce?: boolean;
+}> = ({ variant, openAtOnce }) => {
   const { isConnected, chainId } = useAccount();
   const { open } = useAppKit();
   const { switchChain } = useSwitchChain();
   const { disconnect } = useDisconnect();
   const sheet = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!openAtOnce || opened.current) return;
+    opened.current = true;
+    closeSheet();
+    open({ view: "Connect" });
+  }, [openAtOnce, open]);
   const className =
     variant === "pill"
       ? "ef-pill-btn sa-wallet"

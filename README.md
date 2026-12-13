@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## How a page loads
+
+- The pages are static files on the CDN. Nothing in `src/app/layout.tsx` may read the request (cookies, headers), or every visit renders on the server again.
+- Every number on them comes from one call, `/api/board`: the server reads the market, solves the default risks and adds the Credora ratings, the history and the resolution. The CDN keeps a good answer for 1 minute, and for 14 more while it fetches the next one, so a price is never more than 15 minutes old. Errors are never kept. `netlify/functions/keep-board-fresh.mts` asks for it every 10 minutes on the published site.
+- The wallet code (wagmi, AppKit) is most of the script. It loads after the board, or at once for a reader whose wallet is about to come back. Anything that uses a wagmi hook goes inside a `Web3Context`, loaded with `import()` (see `WalletSlot.tsx`). Predict is the one page that loads it directly.
+- A prediction's trades are priced from the live pools when the button is pressed, never from `/api/board`.
+
 ## Getting Started
 
 First, run the development server:

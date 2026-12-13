@@ -2,10 +2,7 @@ import { Address } from "viem";
 
 import { PoolHourData } from "@/types/market-types";
 
-import {
-  isTwoStringsEqual,
-  sqrtPriceX96ToPrice,
-} from "@/hooks/liquidity/utils";
+import { poolPrices } from "./poolPrice";
 
 export const GRID_STEP_SECONDS = 60 * 60 * 4;
 
@@ -40,23 +37,18 @@ export const buildGrid = (
 /**
  * Outcome token price from a pool snapshot.
  *
- * Mirrors useMarketData.ts exactly (sqrtPrice -> sqrtPriceX96ToPrice, then pick
- * the side matching the outcome token). The chart's last point has to equal the
- * bar chart's value, so both must derive price the same way - notably NOT via
- * the token0Price/token1Price fields.
+ * The latest prices (riskPricingSnapshot solveLatest) use it too: the chart's
+ * last point has to equal the board's value, so both must derive price the same
+ * way - notably NOT via the token0Price/token1Price fields.
  */
 export const poolHourDataToPrice = (
   dataPoint: PoolHourData,
   outcomeId: Address,
 ): number => {
-  const [price0, price1] = sqrtPriceX96ToPrice(
-    BigInt(dataPoint.sqrtPrice),
-    undefined,
-    true,
-  );
-  return isTwoStringsEqual(outcomeId, dataPoint.pool.token0.id)
-    ? Number(price0)
-    : Number(price1);
+  const [price0, price1] = poolPrices(BigInt(dataPoint.sqrtPrice));
+  return outcomeId.toLowerCase() === dataPoint.pool.token0.id.toLowerCase()
+    ? price0
+    : price1;
 };
 
 /**
@@ -126,7 +118,7 @@ export const buildPriceMatrix = (
   if (!matrix.length) return empty;
 
   // Anchor the final row to each pool's latest snapshot, the same expression
-  // useMarketData uses for the bars. Without this, "the chart ends where the
+  // solveLatest uses for the board. Without this, "the chart ends where the
   // bars are" would be incidental - and would silently drift whenever the
   // subgraph returns a bucket past `to`, or once endTime < now.
   const latest = sorted.map((points, index) =>
