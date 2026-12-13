@@ -11,6 +11,7 @@ import {
 import { WinnerIcon } from "@/infofi/WinnerIcon";
 import { useRiskPredictionStore } from "@/store/riskMarketStore";
 
+import BehindTradeNote from "@/components/BehindTradeNote";
 import { TradeWalletProvider } from "@/context/TradeWalletContext";
 import Web3Context from "@/context/Web3Context";
 import { useHasPredictions } from "@/hooks/useHasPredictions";
@@ -66,6 +67,7 @@ export default function Predict() {
         </div>
       </header>
 
+      <BehindTradeNote />
       <Web3Context>
         <TradeWalletProvider>
           <div className="rl-pred">

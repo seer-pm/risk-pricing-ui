@@ -8,10 +8,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToggle } from "react-use";
 
-import { closeSheet, openSheet } from "@/infofi/winner";
+import {
+  closeSheet,
+  COULD_NOT_OPEN,
+  openSheet,
+  sayProblem,
+} from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
 import WalletSlot from "@/components/ConnectWallet/WalletSlot";
+
+import { partOr } from "@/utils/lateLoad";
 
 import { isNavActive, NAV_ITEMS } from "../seerApps";
 
@@ -20,9 +27,23 @@ import { HELP_ITEMS, isExternal } from "./Menu/Help";
 
 import HelpMenu from "./HelpMenu";
 
+/** A deploy replaced the file, or the network dropped: say so instead of taking the whole page down */
+const EmailUnavailable: React.FC<
+  React.ComponentProps<
+    typeof import("@/components/EmailUpdates/EmailIsland").default
+  >
+> = ({ toggleIsOpen }) => {
+  useEffect(() => {
+    sayProblem(COULD_NOT_OPEN);
+    toggleIsOpen();
+  }, [toggleIsOpen]);
+  return null;
+};
+
 // The wallet code stays out of the header, which every page loads
 const EmailIsland = dynamic(
-  () => import("@/components/EmailUpdates/EmailIsland"),
+  () =>
+    partOr(import("@/components/EmailUpdates/EmailIsland"), EmailUnavailable),
   { ssr: false },
 );
 

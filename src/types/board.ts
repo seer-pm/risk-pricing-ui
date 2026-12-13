@@ -30,6 +30,8 @@ export interface BoardHistory {
 export interface BoardSnapshot {
   /** When the server read the prices, ISO: what the page prints as "Read ..." */
   readAt: string;
+  /** False when the pools couldn't be read: the prices are then the feed's copy, older than readAt */
+  livePrices: boolean;
   market: SerializedMarket;
   outcomes: RiskPricingOutcome[];
   history: BoardHistory | null;

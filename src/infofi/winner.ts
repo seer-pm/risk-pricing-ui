@@ -28,14 +28,35 @@ let loading: Promise<SeerUI> | undefined;
 export const loadWinner = () => {
   if (typeof window === "undefined")
     return Promise.reject(new Error("browser only"));
-  loading ??= import("./winnerScripts").then(() => window.SeerUI!);
+  loading ??= import("./winnerScripts").then(
+    () => window.SeerUI!,
+    (e) => {
+      // the next caller tries again
+      loading = undefined;
+      throw e;
+    },
+  );
   return loading;
+};
+
+export const COULD_NOT_OPEN =
+  "Couldn’t open this. Reload the page and try again.";
+
+/** Says it at the bottom of the page. Never throws: it is how other failures are reported. */
+export const sayProblem = (message: string) => {
+  loadWinner().then(
+    (U) => U.toast(message, { tone: "neg" }),
+    () => console.error(message),
+  );
 };
 
 /** Opens a winner sheet (.ef-sheet) the way its own pages do: scrim, focus trap, Escape, slide. */
 export const openSheet = (el: Element | null) => {
   if (!el) return;
-  loadWinner().then((U) => U.sheet.open(el));
+  loadWinner().then(
+    (U) => U.sheet.open(el),
+    () => console.error(COULD_NOT_OPEN),
+  );
 };
 
 export const closeSheet = () => {

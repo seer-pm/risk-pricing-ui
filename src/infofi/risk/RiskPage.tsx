@@ -6,6 +6,9 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
+import BehindTradeNote from "@/components/BehindTradeNote";
+import { useIsBehindTrade } from "@/hooks/useBoardSnapshot";
+import { partOr } from "@/utils/lateLoad";
 import { useDownloadMarketCsv } from "@/hooks/useDownloadMarketCsv";
 
 import { EMAIL_EVENT } from "@/components/layout/Header";
@@ -24,12 +27,22 @@ import { ResolvedBanner, RiskSkeleton } from "./parts";
 import { mountRiskline } from "./riskline";
 
 // The trade card brings the whole predict flow (wallet, quotes, swaps): only the asset page needs it
-const AssetTradeCard = dynamic(() => import("./AssetTradeCard"), {
-  ssr: false,
-});
+/** A deploy replaced the file, or the network dropped: the rest of the page stays */
+const TradeCardUnavailable: React.FC<
+  React.ComponentProps<typeof import("./AssetTradeCard").default>
+> = () => (
+  <p className="rl-trade-note" role="status">
+    Couldn’t load this part. Reload the page and try again.
+  </p>
+);
+
+const AssetTradeCard = dynamic(
+  () => partOr(import("./AssetTradeCard"), TradeCardUnavailable),
+  { ssr: false },
+);
 
 // Nothing can be drawn without it: ask as soon as this file runs, not after the first render
-if (typeof window !== "undefined") void loadWinner();
+if (typeof window !== "undefined") loadWinner().catch(() => {});
 
 export type RiskPageId = "board" | "asset" | "quarter" | "history";
 
@@ -55,6 +68,7 @@ const readLabel = (iso: string) => {
  */
 const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   const { model, assets, query, outcomes } = useRiskModel();
+  const behindTrade = useIsBehindTrade();
   const main = useRef<HTMLElement>(null);
   const router = useRouter();
   const search = useSearchParams();
@@ -66,12 +80,16 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   downloadRef.current = download;
 
   const [ready, setReady] = useState(false);
+  const [noScripts, setNoScripts] = useState(false);
   const [tradeHost, setTradeHost] = useState<HTMLElement | null>(null);
   const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     let live = true;
-    loadWinner().then(() => live && setReady(true));
+    loadWinner().then(
+      () => live && setReady(true),
+      () => live && setNoScripts(true),
+    );
     return () => {
       live = false;
     };
@@ -157,7 +175,7 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   );
 
   // No market, or no PDs out of its prices: nothing true to draw
-  const failed = query.isError && !model;
+  const failed = (query.isError && !model) || (noScripts && !ready);
   return (
     <>
       <main id="main" className="sa-main" ref={main}>
@@ -172,7 +190,9 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
               <button
                 type="button"
                 className="ef-btn ef-btn--secondary"
-                onClick={() => query.refetch()}
+                onClick={() =>
+                  noScripts ? window.location.reload() : query.refetch()
+                }
               >
                 Try again
               </button>
@@ -182,7 +202,8 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
           <RiskSkeleton page={page} />
         ) : null}
       </main>
-      {fresh ? (
+      <BehindTradeNote />
+      {fresh && !behindTrade ? (
         <div className="rl-fresh" role="status">
           <span>New numbers are in.</span>
           <button

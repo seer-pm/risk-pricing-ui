@@ -14,12 +14,14 @@ import {
   RiskPricingMarketInfo,
 } from "@/consts/markets";
 
+import { cached, type CacheEntry } from "./cached";
 import {
   computePrices,
   quarterlyToYearly,
   solveProbsBatchSync,
   solveProbsSync,
 } from "./impliedProbsCore";
+import { assertWholeFeed, withLivePrices } from "./livePrices";
 import {
   buildGrid,
   buildPriceMatrix,
@@ -110,32 +112,40 @@ const asJson = async (res: Response, label: string) => {
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-type CacheEntry<T> = { at: number; ttl: number; value: Promise<T> };
-
-/**
- * Per-key promise cache. A failed build is dropped so the next request
- * retries; a `ttl` of Infinity keeps the value for the server's lifetime.
- */
-function cached<T>(
-  cache: Map<string, CacheEntry<T>>,
-  key: string,
-  ttl: number,
-  build: () => Promise<T>,
-): Promise<T> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
-  const entry = { at: Date.now(), ttl, value: build() };
-  cache.set(key, entry);
-  entry.value.catch(() => {
-    if (cache.get(key) === entry) cache.delete(key);
-  });
-  return entry.value;
-}
-
 export type MarketInputs = Awaited<ReturnType<typeof fetchMarketInputs>>;
 
+/**
+ * Each pool's price now, from the same index the trades are priced from. Null if it can't be read: the feed's
+ * own copy then stands.
+ */
+const readLivePools = async (chartData: PoolHourData[][]) => {
+  const ids = chartData.flatMap((s) => s.at(-1)?.pool.id.toLowerCase() ?? []);
+  try {
+    const url = process.env.NEXT_PUBLIC_ALGEBRA_SUBGRAPH;
+    if (!url) throw new Error("No subgraph address");
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query:
+          "query ($ids: [ID!]) { pools(first: 1000, where: { id_in: $ids }) { id sqrtPrice } }",
+        variables: { ids },
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    const { data } = await asJson(res, "Pools");
+    const pools = data.pools as { id: string; sqrtPrice: string }[];
+    if (pools.length !== ids.length) throw new Error("Pools missing");
+    return new Map(pools.map((p) => [p.id.toLowerCase(), p.sqrtPrice]));
+  } catch (e) {
+    console.error("live pools failed", e instanceof Error ? e.name : "");
+    return null;
+  }
+};
+
 export async function fetchMarketInputs(marketId: Address) {
-  const [rawMarket, chartData] = await Promise.all([
+  const [rawMarket, feed] = await Promise.all([
     fetch(`${SEER_FUNCTIONS}/get-market`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -148,9 +158,14 @@ export async function fetchMarketInputs(marketId: Address) {
     ).then((res) => asJson(res, "Market chart") as Promise<PoolHourData[][]>),
   ]);
   const market = deserializeMarket(rawMarket);
+  assertWholeFeed(feed, market.wrappedTokens.length);
+  const live = await readLivePools(feed);
+  const chartData = live
+    ? withLivePrices(feed, live, Math.floor(Date.now() / 1000))
+    : feed;
   // Outcomes are [...assets, "No To All", "Invalid"].
   const assetCount = market.wrappedTokens.length - 2;
-  return { rawMarket, market, chartData, assetCount };
+  return { rawMarket, market, chartData, livePrices: !!live, assetCount };
 }
 
 export const assetLabel = (

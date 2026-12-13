@@ -271,6 +271,12 @@ html[data-wallet] .rl-wallet-back {
   white-space: nowrap;
   transform: translateX(-50%);
 }
+.rl-fresh.is-note {
+  width: max-content;
+  padding: var(--space-2) var(--space-4);
+  white-space: normal;
+  border-radius: var(--radius-lg);
+}
 
 /* ---------- Asset page: the winner's trade card (.if-trade) holding the app's estimate and Predict ---------- */
 .rl-trade .rl-trade-est {

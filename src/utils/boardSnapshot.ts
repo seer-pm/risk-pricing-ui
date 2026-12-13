@@ -86,6 +86,7 @@ export async function getBoardSnapshot(): Promise<BoardSnapshot> {
     .map((name) => name.toLowerCase());
   return {
     readAt,
+    livePrices: inputs.livePrices,
     market: rawMarket,
     outcomes: market.wrappedTokens.map((outcomeId, index) => ({
       outcomeId,
@@ -108,4 +109,4 @@ export async function getBoardSnapshot(): Promise<BoardSnapshot> {
 
 /** Every part was read: only then is the answer worth keeping for minutes */
 export const isComplete = (b: BoardSnapshot) =>
-  !!b.history && !!b.credora && !!b.winningOutcomes;
+  b.livePrices && !!b.history && !!b.credora && !!b.winningOutcomes;

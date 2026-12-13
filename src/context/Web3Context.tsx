@@ -48,6 +48,10 @@ createAppKit({
 const config = wagmiAdapter.wagmiConfig as Config;
 
 let started = false;
+let restored: Promise<void> = Promise.resolve();
+
+/** Settles once the last session has been looked for: the account's status means something from then on */
+export const sessionRestored = () => restored;
 
 /**
  * Brings the last session back, once per page load: the state in wagmi's cookie first, so a connected reader
@@ -64,7 +68,7 @@ export const startWallet = () => {
     initialState: cookieToInitialState(config, savedCookies),
     reconnectOnMount: true,
   });
-  void onMount();
+  restored = onMount();
 };
 
 /**

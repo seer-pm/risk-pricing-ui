@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { COULD_NOT_OPEN, sayProblem } from "@/infofi/winner";
 
 import { useBoardSnapshot } from "@/hooks/useBoardSnapshot";
 
+import { retryWait } from "@/utils/lateLoad";
 import { hasSavedSession, savedAddress } from "@/utils/savedWallet";
 
 type Island = typeof import("./WalletIsland").default;
 
 /** After the page has its data, so the wallet code never competes with it */
-const IDLE_AFTER_MS = 1_500;
-
-const whenIdle = (fn: () => void) => {
+const whenIdle = (fn: () => void, failures: number) => {
   const start = () =>
     window.requestIdleCallback
       ? window.requestIdleCallback(fn, { timeout: 5_000 })
       : fn();
-  const id = setTimeout(start, IDLE_AFTER_MS);
+  const id = setTimeout(start, retryWait(failures));
   return () => clearTimeout(id);
 };
 
@@ -30,6 +31,9 @@ const WalletSlot: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
   const [Loaded, setLoaded] = useState<{ Island: Island }>();
   const [wanted, setWanted] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const [failures, setFailures] = useState(0);
+  const pressedRef = useRef(false);
+  pressedRef.current = pressed;
   const [address, setAddress] = useState<string>();
   const { isPending } = useBoardSnapshot();
 
@@ -39,8 +43,11 @@ const WalletSlot: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
   }, []);
 
   useEffect(
-    () => (isPending || wanted ? undefined : whenIdle(() => setWanted(true))),
-    [isPending, wanted],
+    () =>
+      isPending || wanted
+        ? undefined
+        : whenIdle(() => setWanted(true), failures),
+    [isPending, wanted, failures],
   );
 
   useEffect(() => {
@@ -48,9 +55,11 @@ const WalletSlot: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
     let live = true;
     import("./WalletIsland").then(
       (m) => live && setLoaded({ Island: m.default }),
-      // Offline, or a deploy replaced the file: the next press tries again
+      // Offline, or a deploy replaced the file
       () => {
         if (!live) return;
+        if (pressedRef.current) sayProblem(COULD_NOT_OPEN);
+        setFailures((n) => n + 1);
         setWanted(false);
         setPressed(false);
       },
@@ -76,7 +85,7 @@ const WalletSlot: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
       onFocus={load}
       onClick={() => {
         load();
-        if (!address) setPressed(true);
+        setPressed(true);
       }}
     >
       {address ? (
