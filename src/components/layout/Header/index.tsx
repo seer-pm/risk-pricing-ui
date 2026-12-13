@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { EfIcon, useTheme } from "@seer-pm/ui-kit";
+import { EfIcon, SeerMark, useTheme } from "@seer-pm/ui-kit";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,7 +11,6 @@ import { useToggle } from "react-use";
 import { closeSheet, openSheet } from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
-import { SeerMark } from "@/components/brand";
 import WalletSlot from "@/components/ConnectWallet/WalletSlot";
 
 import { isNavActive, NAV_ITEMS } from "../seerApps";
@@ -41,6 +40,11 @@ const MENU_APPS = [
     note: "Open calls",
   },
   { name: "Riskline", href: "/", note: "Default risk", current: true },
+  {
+    name: "Foresight",
+    href: "https://foresight.kleros.io",
+    note: "Judgement at scale",
+  },
 ];
 
 /** The theme button, as ui.js draws it: the icon of the theme it switches to. */

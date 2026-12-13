@@ -7,13 +7,25 @@ import { notFound } from "next/navigation";
 import advanced from "@/content/guides/advanced.md";
 import beginner from "@/content/guides/beginner.md";
 
+import { pageMetadata } from "@/consts/metadata";
+
 /*
   The user guides, written in Markdown in src/content/guides and drawn here in the winner's prose style.
   To change a guide, edit its .md file; screenshots live in public/guide/.
 */
 const GUIDES = {
-  beginner: { title: "Beginner guide", source: beginner },
-  advanced: { title: "Under the hood", source: advanced },
+  beginner: {
+    title: "Beginner guide",
+    description:
+      "How to read Riskline's default risks and make your first prediction, step by step.",
+    source: beginner,
+  },
+  advanced: {
+    title: "Under the hood",
+    description:
+      "How Riskline turns one market's prices into a default risk for each DeFi asset.",
+    source: advanced,
+  },
 } as const;
 
 type Slug = keyof typeof GUIDES;
@@ -28,7 +40,13 @@ export const generateMetadata = ({
   params: { slug: string };
 }): Metadata => {
   const guide = GUIDES[params.slug as Slug];
-  return guide ? { title: guide.title } : {};
+  return guide
+    ? pageMetadata({
+        title: guide.title,
+        description: guide.description,
+        path: `/guide/${params.slug}`,
+      })
+    : {};
 };
 
 const slugify = (text: string) =>
