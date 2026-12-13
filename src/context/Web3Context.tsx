@@ -10,6 +10,8 @@ import { cookieToInitialState, WagmiProvider, type Config } from "wagmi";
 
 import { wagmiAdapter } from "@/wagmiConfig";
 
+import { forgetOtherNetwork } from "@/utils/savedNetwork";
+
 import { reownProjectId, GNOSIS_RPC } from "@/consts";
 import {
   siteName,
@@ -30,7 +32,9 @@ const metadata = {
   icons: [`${websiteUrl}/favicon-96x96.png`],
 };
 
-createAppKit({
+const appKitOptions: Parameters<typeof createAppKit>[0] & {
+  isNewChainsStale: boolean;
+} = {
   adapters: [wagmiAdapter],
   projectId: reownProjectId,
   networks: [gnosis],
@@ -40,7 +44,16 @@ createAppKit({
   features: {
     analytics: false,
   },
-});
+  // wagmi also lists Ethereum, to look up ENS names, but a phone is asked for Gnosis only. Reown takes that gap
+  // for a network the session misses, and ended every QR-code session on the next page load. Now only a session
+  // that was not on Gnosis ends there, so its owner can connect another wallet.
+  isNewChainsStale: forgetOtherNetwork(
+    `eip155:${gnosis.id}`,
+    () => window.localStorage,
+  ),
+};
+
+createAppKit(appKitOptions);
 
 interface IWeb3Context {
   children: ReactNode;
