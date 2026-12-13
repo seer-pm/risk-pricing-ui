@@ -4,10 +4,6 @@ import { cookieStorage, createStorage, fallback, http } from "wagmi";
 
 import { GNOSIS_RPC, reownProjectId } from "@/consts";
 
-if (!reownProjectId) {
-  throw new Error("Project ID is not defined");
-}
-
 export const networks = [gnosis, mainnet];
 
 export const wagmiAdapter = new WagmiAdapter({

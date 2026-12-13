@@ -18,10 +18,6 @@ import {
 } from "@/consts/metadata";
 const queryClient = new QueryClient();
 
-if (!reownProjectId) {
-  throw new Error("Project ID is not defined");
-}
-
 configureRpcProviders({
   [gnosis.id]: GNOSIS_RPC,
 });
