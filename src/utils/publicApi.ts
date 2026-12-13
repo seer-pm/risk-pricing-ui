@@ -33,6 +33,9 @@ export async function servePublicMarketData<T>(
       headers: {
         ...CORS_HEADERS,
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=60",
+        // The CDN leaves the query out of its key unless told: without this, any ?market= got the copy stored
+        // for another one, so the 404 above was never reached
+        "Netlify-Vary": "query=market",
       },
     });
   } catch (e) {
