@@ -27,6 +27,7 @@ import {
 } from "@/utils/processRiskMarket";
 import { riskTargets } from "@/utils/riskTargets";
 import { turnedMessage } from "@/utils/tradeDirection";
+import { withDeposit } from "@/utils/tradeStops";
 
 import { collateral } from "@/consts";
 
@@ -105,6 +106,8 @@ export function usePredictRiskFlow({
   const isSubmittingRef = useRef(false);
   // the delayed clean-up after a failure must not fire into a later attempt
   const resetTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  // what the attempt under way has already done on chain, for the message if it stops
+  const attemptRef = useRef({ deposited: false, traded: false });
 
   const predictions = useRiskPredictionStore((state) => state.riskPredictions);
   const predictedFrom = useRiskPredictionStore((state) => state.predictedFrom);
@@ -123,7 +126,7 @@ export function usePredictRiskFlow({
       tradeExecutorPredictAll.error;
 
     if (err) {
-      setFlag("error", formatError(err));
+      setFlag("error", withDeposit(formatError(err), attemptRef.current));
       createTradeExecutor.reset();
       depositToTradeExecutor.reset();
       tradeExecutorPredictAll.reset();
@@ -234,6 +237,7 @@ export function usePredictRiskFlow({
     setFlag("tradeNotes", undefined);
     setFlag("isSending", true);
     isSubmittingRef.current = true;
+    attemptRef.current = { deposited: false, traded: false };
 
     try {
       // Read the pools before anything goes on chain. If the market data is
@@ -285,6 +289,7 @@ export function usePredictRiskFlow({
           isXDai: false,
         });
 
+        attemptRef.current.deposited = true;
         setFlag("isAddingSeerCredits", false);
         setFlag("isSeerCreditsAdded", true);
       }
@@ -300,6 +305,7 @@ export function usePredictRiskFlow({
           isXDai,
         });
 
+        attemptRef.current.deposited = true;
         setFlag("isAddingCollateral", false);
         setFlag("isCollateralAdded", true);
       }
@@ -432,7 +438,10 @@ export function usePredictRiskFlow({
         seerCreditsSwapQuote: sDaiToWXDaiData?.quote,
         onProgress: (current, total) => {
           // the ones before it are final, even if this one is turned down
-          if (current > 1) markTraded();
+          if (current > 1) {
+            attemptRef.current.traded = true;
+            markTraded();
+          }
           setFlag(
             "chunkProgressMessage",
             `Confirm transaction ${current} of ${total} in your wallet...`,
@@ -456,16 +465,16 @@ export function usePredictRiskFlow({
     } catch (e) {
       setFlag("isProcessingMarkets", false);
       setFlag("chunkProgressMessage", undefined);
-      if (e instanceof Error) {
-        setFlag("error", formatError(e));
-      } else {
-        setFlag("error", "");
-      }
+      const message = withDeposit(
+        e instanceof Error ? formatError(e) : "",
+        attemptRef.current,
+      );
+      setFlag("error", message);
 
       if (e instanceof MarketMovedError) {
         // stays until the user acts: it says which estimates to look at again
         reset();
-        setFlag("error", e.message);
+        setFlag("error", message);
         return;
       }
       // reset state later if user doesn't act

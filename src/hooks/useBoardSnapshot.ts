@@ -7,7 +7,12 @@ import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useRiskPredictionStore } from "@/store/riskMarketStore";
 import type { BoardSnapshot } from "@/types/board";
 
-import { askAgainIn, isBehindTrade, newerOf } from "@/utils/boardFreshness";
+import {
+  askAgainIn,
+  isBehindTrade,
+  newerOf,
+  refreshLimit,
+} from "@/utils/boardFreshness";
 
 /** The layout preloads it with this exact address, so the answer is on its way before the scripts are */
 export const BOARD_URL = "/api/board";
@@ -58,7 +63,9 @@ export const useBoardSnapshot = () => {
     queryKey: QUERY_KEY,
     staleTime: MINUTE,
     queryFn: async ({ client, queryKey }) => {
-      const res = await fetch(BOARD_URL);
+      const res = await fetch(BOARD_URL, {
+        signal: refreshLimit(!!client.getQueryData(queryKey)),
+      });
       if (!res.ok) throw new Error(`Board request failed (${res.status})`);
       const date = Date.parse(res.headers.get("date") ?? "");
       if (date) clockOffset = date - Date.now();

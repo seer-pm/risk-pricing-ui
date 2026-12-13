@@ -1,0 +1,39 @@
+// node --test (yarn test). What a prediction says when it stops.
+import assert from "node:assert/strict";
+import { it } from "node:test";
+
+import { poolUnreadable, pricesOutOfLine, withDeposit } from "./tradeStops.ts";
+
+it("says where the deposit is, only when there was one", () => {
+  const none = { deposited: false, traded: false };
+  assert.equal(withDeposit("Stopped.", none), "Stopped.");
+  assert.equal(withDeposit(undefined, none), undefined);
+  const deposit = { deposited: true, traded: false };
+  assert.equal(
+    withDeposit("Stopped.", deposit),
+    "Stopped.\nYour deposit is in your Trade Wallet. Predict again to use it, or withdraw it.",
+  );
+  assert.match(withDeposit(undefined, deposit), /^Your deposit is in/);
+});
+
+it("doesn't promise the whole deposit after a trade that went through in part", () => {
+  assert.match(
+    withDeposit("Stopped.", { deposited: true, traded: true }),
+    /What is left of your deposit/,
+  );
+});
+
+it("asks for a wait when a price can't be read", () => {
+  assert.match(poolUnreadable("USDC"), /USDC.*wait 10 seconds and try again/);
+});
+
+it("names the asset only when one price explains it", () => {
+  const rest = [
+    { name: "USDC", price: 0.1 },
+    { name: "rETH", price: 0.07 },
+  ];
+  const out = pricesOutOfLine([...rest, { name: "avETH", price: 0.9 }]);
+  assert.match(out, /^The price of avETH is out of line/);
+  assert.match(out, /paused until it is corrected/);
+  assert.match(pricesOutOfLine(rest), /^An asset's price is out of line/);
+});

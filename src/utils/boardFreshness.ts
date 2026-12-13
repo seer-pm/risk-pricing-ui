@@ -42,6 +42,14 @@ export const askAgainIn = (
     : false;
 };
 
+/**
+ * How long a request for newer numbers may take. The next one waits for it, so one that is never answered would
+ * stop the asking. The first read has no limit: until it arrives there is nothing to show.
+ */
+export const refreshLimit = (hasNumbers: boolean, ms = 10 * SECOND) =>
+  // browsers from before 2022 don't have it, and go without
+  hasNumbers && "timeout" in AbortSignal ? AbortSignal.timeout(ms) : undefined;
+
 /** Two CDN servers can hold copies of different ages: the page never goes back to the older one */
 export const newerOf = <T extends Read>(next: T, shown: T | undefined): T =>
   shown && Date.parse(next.readAt) < Date.parse(shown.readAt) ? shown : next;

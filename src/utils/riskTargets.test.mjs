@@ -244,6 +244,21 @@ it("refuses to price a trade from the page when the pools make no sense", async 
     );
 });
 
+it("says trading is paused, not to try again, when one price is out of line", async () => {
+  const pools = poolsAt(BOARD);
+  pools[USDC] = { ...pools[USDC], price: 0.95 };
+  const solved = await solve(
+    0,
+    pools.slice(0, -1).map((p) => p.price),
+  );
+  assert.ok(!(solved.maxErr < 1e-8), "the real solver refuses these prices");
+  await assert.rejects(trade({ set: { rETH: 0.02 }, pools }), (e) => {
+    assert.match(e.message, /The price of USDC is out of line/);
+    assert.doesNotMatch(e.message, /try again/);
+    return true;
+  });
+});
+
 it("says what changed", () => {
   const t = { name: "USDC", page: 0.0004, live: 0.03, prediction: 0.02 };
   const text = turnedMessage(

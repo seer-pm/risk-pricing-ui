@@ -1,8 +1,14 @@
 // node --test (yarn test). How long the page keeps asking for newer numbers.
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { describe, it } from "node:test";
 
-import { askAgainIn, isBehindTrade, newerOf } from "./boardFreshness.ts";
+import {
+  askAgainIn,
+  isBehindTrade,
+  newerOf,
+  refreshLimit,
+} from "./boardFreshness.ts";
 
 const T0 = Date.parse("2026-12-13T08:00:00Z");
 const at = (seconds, livePrices = true) => ({
@@ -47,3 +53,23 @@ it("never goes back to an older copy", () => {
   assert.deepEqual(newerOf(at(60), at(0)), at(60));
   assert.deepEqual(newerOf(at(0), undefined), at(0));
 });
+
+it(
+  "gives up on a request for newer numbers that is never answered, but not on the first read",
+  { timeout: 5000 },
+  async () => {
+    assert.equal(refreshLimit(false), undefined);
+    const server = createServer(() => {}).listen(0);
+    await new Promise((done) => server.once("listening", done));
+    const started = Date.now();
+    await assert.rejects(
+      fetch(`http://localhost:${server.address().port}`, {
+        signal: refreshLimit(true, 200),
+      }),
+      { name: "TimeoutError" },
+    );
+    assert.ok(Date.now() - started < 3000);
+    server.closeAllConnections();
+    server.close();
+  },
+);
