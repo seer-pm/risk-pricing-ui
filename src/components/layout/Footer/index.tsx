@@ -7,7 +7,7 @@ import { useMarketData } from "@/hooks/useMarketData";
 /**
  * Kleros built and secures Riskline (it started as kleros/futarchy-ui), so its attribution stays: the
  * old footer's "Secured by Kleros" and its X and GitHub links. As in Deep's footer, they are the note's
- * second line, under the data-source line; the kit's design credit follows as usual.
+ * second line, under the data-source line.
  */
 const KLEROS_LINKS = [
   { label: "X", href: "https://x.com/kleros_io" },
