@@ -9,7 +9,13 @@ import { sDAIAbi } from "@/abi/sDAI";
 import { sDAIAdapterAbi } from "@/abi/sDAIAdapter";
 import { wrappedXDAIAbi } from "@/abi/wrappedXDAI";
 
-export const reownProjectId = process.env.NEXT_PUBLIC_REOWN_PROJECTID;
+/**
+ * The Reown (WalletConnect) project behind the Connect dialog, shared with Deep. Its allowed sites are
+ * *.seer.pm and *.netlify.app; Riskline's old project allowed none, so the dialog showed "Invalid App
+ * Configuration". Not a secret: it ships in the browser code. Written here and not read from the environment,
+ * because Netlify's settings still hold the old project.
+ */
+export const reownProjectId = "dbd73564d393353e4ee73b085c73b59d";
 
 export const GNOSIS_RPC = process.env.NEXT_PUBLIC_GNOSIS_RPC;
 
