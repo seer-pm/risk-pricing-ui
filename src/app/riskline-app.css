@@ -181,6 +181,8 @@ html[data-wallet] .rl-wallet-back {
 /* Long dialogs (Predict) keep their buttons in view while the body scrolls */
 .rl-dialog-foot.is-sticky {
   position: sticky;
+  /* over the amount slider, which would show through the note and the buttons */
+  z-index: 2;
   bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
   margin-bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom));
   padding: var(--space-3) 0 calc(var(--space-4) + env(safe-area-inset-bottom));
