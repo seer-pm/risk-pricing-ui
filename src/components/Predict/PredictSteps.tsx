@@ -188,7 +188,8 @@ const PredictSteps: React.FC<IPredictSteps> = ({
       <CustomTimeline
         items={items}
         className={clsx(
-          "[&_li>div:nth-child(1)]:min-h-14",
+          // shrink-0: a long message must not squeeze the step's icon
+          "[&_li>div:nth-child(1)]:min-h-14 [&_li>div:nth-child(1)]:shrink-0",
           "[&_li>div:nth-child(2)]:ml-2 [&_li>div:nth-child(2)]:pt-0.5",
           "[&_li>div:nth-child(1)>div]:border-l-klerosUIComponentsPrimaryBlue [&_li>div:nth-child(1)>div]:my-2",
         )}
