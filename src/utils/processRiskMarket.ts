@@ -12,6 +12,8 @@ import { ProcessedMarket } from "@/hooks/useProcessMarkets";
 
 import { DECIMALS } from "@/consts";
 
+import { poolUnreadable } from "./tradeStops";
+
 export interface RiskPool {
   poolInfo: PoolInfo;
   ticks: { tickIdx: string; liquidityNet: string }[];
@@ -43,9 +45,7 @@ export const fetchRiskPool = async ({
   const ticksData = await getPoolAndTicksData(token0, token1);
   const entry = Object.values(ticksData)[0];
   if (!entry) {
-    throw new Error(
-      `Could not load pool data for ${symbol ?? outcome}. The market data service may be unavailable - nothing was traded, please try again later.`,
-    );
+    throw new Error(poolUnreadable(symbol ?? outcome));
   }
   const { ticks, poolInfo } = entry;
 

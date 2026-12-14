@@ -9,6 +9,7 @@ import {
   yearlyToQuarterly,
 } from "./impliedProbsCore.ts";
 import { judgeEstimate, noToAllTurned, type Turned } from "./tradeDirection.ts";
+import { pricesOutOfLine } from "./tradeStops.ts";
 
 /** Solver results further than this from the pool prices are not trusted. Matches the solver's own bar. */
 const MARKET_SOLVE_TOL = 1e-8;
@@ -78,7 +79,16 @@ export const riskTargets = async ({
   ).catch(() => undefined);
   // Without the live market there is nothing to measure the estimates from: the page's numbers can be minutes
   // old, and trading the other assets back to them would undo whatever moved the market since
-  if (!solved || !(solved.maxErr < MARKET_SOLVE_TOL))
+  if (solved && !(solved.maxErr < MARKET_SOLVE_TOL))
+    throw new Error(
+      pricesOutOfLine(
+        assets.map(({ outcome }, i) => ({
+          name: outcome,
+          price: pools[i].price,
+        })),
+      ),
+    );
+  if (!solved)
     throw new Error(
       "Could not work out the market's current risks from its prices. Nothing was traded, please try again.",
     );

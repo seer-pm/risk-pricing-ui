@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { connectAfterPress, partOr, retryWait } from "./lateLoad.ts";
+import {
+  connectAfterPress,
+  partOr,
+  reconnectWait,
+  retryWait,
+} from "./lateLoad.ts";
 
 it("a part that can't be downloaded shows its stand-in instead of throwing", async () => {
   assert.equal(
@@ -23,18 +28,12 @@ it("waits longer after each failed download, up to five minutes", () => {
 });
 
 it("opens the connect window only when no wallet is coming back", () => {
-  const first = {
-    expected: false,
+  const back = {
     isConnected: false,
     status: "disconnected",
     restored: false,
     gaveUp: false,
   };
-  // a first visit opens at once, whatever is still starting
-  assert.equal(connectAfterPress(first), "open");
-  assert.equal(connectAfterPress({ ...first, status: "connecting" }), "open");
-
-  const back = { ...first, expected: true };
   // "disconnected" only means that nobody has looked yet
   assert.equal(connectAfterPress(back), "wait");
   for (const status of ["connecting", "reconnecting"])
@@ -49,4 +48,9 @@ it("opens the connect window only when no wallet is coming back", () => {
     connectAfterPress({ ...back, isConnected: true, gaveUp: true }),
     "nothing to do",
   );
+});
+
+it("keeps a first-time reader waiting no longer than a second", () => {
+  assert.equal(reconnectWait(false), 1_000);
+  assert.equal(reconnectWait(true), 8_000);
 });

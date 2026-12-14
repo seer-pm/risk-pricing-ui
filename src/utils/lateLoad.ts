@@ -21,18 +21,22 @@ export const retryWait = (failures: number) =>
   Math.min(FIRST_WAIT_MS * 4 ** failures, LONGEST_WAIT_MS);
 
 /**
+ * How long a press on Connect waits for a wallet that may come back by itself. Long if the browser remembers a
+ * session. Short if not: a wallet that still allows the site can come back then too, but most readers have none.
+ */
+export const reconnectWait = (remembersSession: boolean) =>
+  remembersSession ? 8_000 : 1_000;
+
+/**
  * What a press on Connect does. The last session may still be on its way back, and then there is nothing to
  * connect.
  */
 export const connectAfterPress = ({
-  expected,
   isConnected,
   status,
   restored,
   gaveUp,
 }: {
-  /** The browser remembers a session */
-  expected: boolean;
   isConnected: boolean;
   /** wagmi's account status. It starts as "disconnected", before anyone has looked */
   status: string;
@@ -43,5 +47,5 @@ export const connectAfterPress = ({
 }): "open" | "wait" | "nothing to do" => {
   if (isConnected) return "nothing to do";
   const isComing = !restored || status !== "disconnected";
-  return expected && isComing && !gaveUp ? "wait" : "open";
+  return isComing && !gaveUp ? "wait" : "open";
 };
