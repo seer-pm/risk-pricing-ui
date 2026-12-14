@@ -26,6 +26,17 @@ html[data-wallet] .rl-wallet-back {
 .rl-account > div {
   flex: none;
 }
+@media (max-width: 767px) {
+  /* The winner hides the wallet pill on phones, where the menu sheet has it; .rl-account brought it back once
+     connected, and it pushed the menu button off the screen */
+  .sa-wallet.rl-account {
+    display: none;
+  }
+  /* The kit's own phone columns, which a later rule in its infofi.css overrides: four don't fit below 370px */
+  .if-foot .if-foot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 1023px) {
   .rl-extra {
     display: none;
