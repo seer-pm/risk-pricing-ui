@@ -11,6 +11,8 @@ import { sDAIAdapterAbi } from "@/abi/sDAIAdapter";
 import { DEFAULT_CHAIN } from "@/consts";
 
 interface DepositProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   token: Address;
   amount: bigint;
@@ -18,6 +20,7 @@ interface DepositProps {
 }
 
 async function depositToTradeExecutor({
+  account,
   tradeExecutor,
   token,
   amount,
@@ -25,6 +28,7 @@ async function depositToTradeExecutor({
 }: DepositProps) {
   const writePromise = isXDai
     ? writeContract(config, {
+        account,
         address: sDaiAdapterAddress,
         abi: sDAIAdapterAbi,
         functionName: "depositXDAI",
@@ -33,6 +37,7 @@ async function depositToTradeExecutor({
         value: amount,
       })
     : writeContract(config, {
+        account,
         address: token,
         abi: erc20Abi,
         functionName: "transfer",

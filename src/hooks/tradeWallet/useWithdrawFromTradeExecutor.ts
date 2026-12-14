@@ -43,6 +43,7 @@ async function withdrawFromTradeExecutor({
         };
       });
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: isXDai ? "batchValueExecute" : "batchExecute",

@@ -16,6 +16,8 @@ import { IMarket } from "@/consts/markets";
 import { getSplitFromTradeExecutorCalls } from "./useTradeExecutorSplit";
 
 interface PredictProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   // notice: amount here is not the actual balance of the trade wallet,
   // instead the amount of underlying tokens the wallet will have, in case of a split from collateral
@@ -57,7 +59,7 @@ const getApproveCalls = async ({
   amount,
   market,
   getQuotesResult,
-}: Omit<PredictProps, "tradeExecutor">) => {
+}: Omit<PredictProps, "tradeExecutor" | "account">) => {
   const { quotes, mergeAmount } = getQuotesResult;
   const { sellQuotes, buyQuotes } = quotes;
 
@@ -237,6 +239,7 @@ async function getTradeExecutorCalls({
 }
 
 async function predictFromTradeExecutor({
+  account,
   tradeExecutor,
   amount,
   market,
@@ -244,6 +247,7 @@ async function predictFromTradeExecutor({
   mintAmount,
 }: PredictProps) {
   const calls = await getTradeExecutorCalls({
+    account,
     tradeExecutor,
     amount,
     market,
@@ -252,6 +256,7 @@ async function predictFromTradeExecutor({
   });
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

@@ -15,7 +15,7 @@ import { useOpenConnect } from "@/hooks/useOpenConnect";
 import GnosisAction from "@/components/GnosisAction";
 import { KitButton, KitDialog } from "@/components/KitDialog";
 
-import { NotOnGnosisError } from "@/utils/onGnosis";
+import { WalletStopError } from "@/utils/walletGuard";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
@@ -156,7 +156,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
                 Sign in
               </KitButton>
             </GnosisAction>
-            {signIn.isError && !(signIn.error instanceof NotOnGnosisError) ? (
+            {signIn.isError && !(signIn.error instanceof WalletStopError) ? (
               <p className="text-klerosUIComponentsError text-sm">
                 Sign-in failed. Please try again.
               </p>

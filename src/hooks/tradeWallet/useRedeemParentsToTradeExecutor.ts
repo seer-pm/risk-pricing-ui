@@ -12,6 +12,8 @@ import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { parentMarket } from "@/consts/markets";
 
 interface RedeemProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   tokens: Address[];
   amounts: bigint[];
@@ -19,6 +21,7 @@ interface RedeemProps {
 }
 
 async function redeemParentsToTradeExecutor({
+  account,
   tradeExecutor,
   tokens,
   amounts,
@@ -45,6 +48,7 @@ async function redeemParentsToTradeExecutor({
   const calls = [redeemCall, ...approveCalls];
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

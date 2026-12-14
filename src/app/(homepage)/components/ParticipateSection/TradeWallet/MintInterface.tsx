@@ -43,14 +43,22 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
     toggleIsOpen();
   });
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    tradeExecutorSplit.isPending ||
+    isBalanceLoading ||
+    balanceData?.value === 0n;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBlocked) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const mintAmount = data["amount"];
 
-    if (!account) return;
-
     tradeExecutorSplit.mutate({
+      account,
       amount: parseUnits(mintAmount as string, collateral.decimals),
       tradeExecutor,
     });
@@ -113,11 +121,7 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
           >
             <KitButton
               type="submit"
-              disabled={
-                tradeExecutorSplit.isPending ||
-                isBalanceLoading ||
-                balanceData?.value === 0n
-              }
+              disabled={isBlocked}
               loading={tradeExecutorSplit.isPending}
             >
               Mint

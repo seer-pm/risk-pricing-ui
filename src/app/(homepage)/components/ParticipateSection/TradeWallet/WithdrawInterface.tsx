@@ -51,9 +51,19 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
     toggleIsOpen();
   });
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    withdrawFromTradeExecutor.isPending ||
+    (selectedToken === TokenType.xDAI ? !balanceXDai : !balanceData) ||
+    balance === 0n ||
+    // the input already says "Not enough balance", but the button still sent a transaction that could only revert
+    (amount ?? 0n) > balance;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!account || !amount) return;
+    if (isBlocked || !amount) return;
 
     withdrawFromTradeExecutor.mutate({
       account,
@@ -90,16 +100,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
           >
             <KitButton
               type="submit"
-              disabled={
-                withdrawFromTradeExecutor.isPending ||
-                (selectedToken === TokenType.xDAI
-                  ? !balanceXDai
-                  : !balanceData) ||
-                balance === 0n ||
-                // the input already says "Not enough balance", but the button
-                // still sent a transaction that could only revert
-                (amount ?? 0n) > balance
-              }
+              disabled={isBlocked}
               loading={withdrawFromTradeExecutor.isPending}
             >
               Withdraw

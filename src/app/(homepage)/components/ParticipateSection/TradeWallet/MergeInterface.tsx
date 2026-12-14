@@ -56,14 +56,22 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
     toggleIsOpen();
   });
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    tradeExecutorMerge.isPending ||
+    isBalanceLoading ||
+    minMarketBalance === 0n;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBlocked) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const mergeAmount = data["amount"];
 
-    if (!account) return;
-
     tradeExecutorMerge.mutate({
+      account,
       amount: parseUnits(mergeAmount as string, collateral.decimals),
       tradeExecutor,
       outcomeIds: outcomes.map((outcome) => outcome.outcomeId),
@@ -127,11 +135,7 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
           >
             <KitButton
               type="submit"
-              disabled={
-                tradeExecutorMerge.isPending ||
-                isBalanceLoading ||
-                minMarketBalance === 0n
-              }
+              disabled={isBlocked}
               loading={tradeExecutorMerge.isPending}
             >
               Merge

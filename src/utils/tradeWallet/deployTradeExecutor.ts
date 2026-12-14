@@ -108,6 +108,7 @@ async function checkAndDeployWithFactory({
 
   const result = await waitForTransaction(() =>
     writeContract(config, {
+      account: ownerAddress,
       address: factoryAddress,
       abi: CreateCallAbi,
       functionName: "performCreate2",

@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "wagmi";
 
-import { NotOnGnosisError, switchToGnosis } from "@/utils/onGnosis";
+import { useOpenConnect } from "@/hooks/useOpenConnect";
+
+import { switchToGnosis } from "@/utils/onGnosis";
+import { DISCONNECTED, nextStep, WalletStopError } from "@/utils/walletGuard";
 
 import { DEFAULT_CHAIN } from "@/consts";
 
@@ -49,34 +52,48 @@ export const NetworkNote: React.FC<{ children: React.ReactNode }> = ({
 
 /**
  * Around the button that has the wallet sign or send something. On another network it is "Switch to Gnosis"
- * first, with the reason above it, and the button itself again after the switch.
+ * first, with the reason above it, and the button itself again after the switch. If the wallet drops out while
+ * the dialog is open, it is "Connect wallet".
  */
 const GnosisAction: React.FC<{
   /** What was sent is under way: its own button shows that */
   busy?: boolean;
-  /** Of the last try: shown if the network stopped it */
+  /** Of the last try: shown if the wallet's network or account stopped it */
   error?: Error | null;
   children: React.ReactNode;
 }> = ({ busy, error, children }) => {
+  const { isConnected } = useAccount();
   const { isElsewhere, network, problem, askToSwitch, label } =
     useOtherNetwork();
+  const { openConnect, isOpening } = useOpenConnect();
   const stopped =
-    error instanceof NotOnGnosisError && !busy ? error.message : undefined;
-  if (isElsewhere && !busy)
+    error instanceof WalletStopError && !busy ? error.message : undefined;
+  const step = nextStep({ busy, isConnected, isElsewhere });
+  if (step === "go")
     return (
       <>
-        <NetworkNote>
-          {problem ??
-            stopped ??
-            `Your wallet is on ${network}. This needs Gnosis.`}
-        </NetworkNote>
-        <KitButton onClick={askToSwitch}>{label}</KitButton>
+        {stopped ? <NetworkNote>{stopped}</NetworkNote> : null}
+        {children}
       </>
     );
   return (
     <>
-      {stopped ? <NetworkNote>{stopped}</NetworkNote> : null}
-      {children}
+      <NetworkNote>
+        {step === "connect"
+          ? DISCONNECTED
+          : (problem ??
+            stopped ??
+            `Your wallet is on ${network}. This needs Gnosis.`)}
+      </NetworkNote>
+      {/* Holds the form: without a submit button of its own, Enter in the amount would send past this one */}
+      <button type="submit" disabled hidden />
+      {step === "connect" ? (
+        <KitButton onClick={openConnect}>
+          {isOpening ? "Opening…" : "Connect wallet"}
+        </KitButton>
+      ) : (
+        <KitButton onClick={askToSwitch}>{label}</KitButton>
+      )}
     </>
   );
 };

@@ -12,12 +12,15 @@ import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { RISK_PRICING_MARKET_ID } from "@/consts/markets";
 
 interface MergeProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   amount: bigint;
   outcomeIds: Address[];
 }
 
 async function mergeFromTradeExecutor({
+  account,
   tradeExecutor,
   amount,
   outcomeIds,
@@ -43,6 +46,7 @@ async function mergeFromTradeExecutor({
   console.log({ calls });
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

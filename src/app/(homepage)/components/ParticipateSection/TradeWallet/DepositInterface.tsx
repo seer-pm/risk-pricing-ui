@@ -48,11 +48,19 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
     refetchXDai();
   });
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    depositToTradeExecutor.isPending ||
+    isBalanceLoading;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isUndefined(amount)) return;
+    if (isBlocked || isUndefined(amount)) return;
 
     depositToTradeExecutor.mutate({
+      account,
       token: collateral.address,
       amount,
       tradeExecutor,
@@ -88,7 +96,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
           >
             <KitButton
               type="submit"
-              disabled={depositToTradeExecutor.isPending || isBalanceLoading}
+              disabled={isBlocked}
               loading={depositToTradeExecutor.isPending}
             >
               Deposit

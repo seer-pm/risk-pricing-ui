@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 
 import { Address, formatUnits } from "viem";
+import { useAccount } from "wagmi";
 
 import { useRedeemRiskToTradeExecutor } from "@/hooks/tradeWallet/useRedeemRiskToTradeExecutor";
 import { useMarketData } from "@/hooks/useMarketData";
@@ -23,6 +24,7 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
   isOpen,
   toggleIsOpen,
 }) => {
+  const { address: account } = useAccount();
   const { data } = useMarketData();
   const wrappedTokens = data?.marketData?.wrappedTokens;
 
@@ -82,9 +84,10 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
   });
 
   const handleRedeem = () => {
-    if (isUndefined(positionsToRedeem)) return;
+    if (!account || isUndefined(positionsToRedeem)) return;
 
     redeemRiskFromTradeExecutor.mutate({
+      account,
       tradeExecutor,
       tokens: positionsToRedeem.map(({ token }) => token),
       outcomeIndexes: positionsToRedeem.map(({ index }) => BigInt(index)),

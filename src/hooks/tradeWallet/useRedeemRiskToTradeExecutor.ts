@@ -12,6 +12,8 @@ import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { RISK_PRICING_MARKET_ID } from "@/consts/markets";
 
 interface RedeemProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   // wrapped outcome tokens of the risk pricing market
   tokens: Address[];
@@ -20,6 +22,7 @@ interface RedeemProps {
 }
 
 async function redeemRiskToTradeExecutor({
+  account,
   tradeExecutor,
   tokens,
   amounts,
@@ -53,6 +56,7 @@ async function redeemRiskToTradeExecutor({
   const calls = [...approveCalls, redeemCall];
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

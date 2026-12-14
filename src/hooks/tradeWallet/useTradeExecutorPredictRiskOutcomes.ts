@@ -1,6 +1,6 @@
 import { SwaprV3Trade } from "@swapr/sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getAccount, getPublicClient } from "@wagmi/core";
+import { getPublicClient } from "@wagmi/core";
 import { type BytesLike } from "ethers";
 import { Address, encodeFunctionData, erc20Abi, parseUnits } from "viem";
 
@@ -23,7 +23,9 @@ import { estimateGasWithBuffer } from "@/utils/gasLimit";
 import { GetQuotesResult } from "@/utils/getQuotes";
 import { writeContract } from "@/utils/onGnosis";
 import { getMinimumAmountOut } from "@/utils/swapr";
+import { restIsWith } from "@/utils/tradeStops";
 import { waitForTransaction } from "@/utils/waitForTransaction";
+import { AccountChangedError } from "@/utils/walletGuard";
 
 import { collateral, DECIMALS, DEFAULT_CHAIN } from "@/consts";
 import { RISK_PRICING_MARKET_ID } from "@/consts/markets";
@@ -33,6 +35,8 @@ import { RiskPricingOutcome } from "../useMarketData";
 import { mergeFromRouter } from "./useTradeExecutorPredict";
 
 interface PredictProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   quoteResult: GetQuotesResult;
   seerCreditsSwapQuote?: SwaprV3Trade;
@@ -269,7 +273,11 @@ export const chunkSteps = (steps: Step[]): Call[][] => {
   return chunks;
 };
 
-async function executeCalls(tradeExecutor: Address, calls: Call[]) {
+async function executeCalls(
+  account: Address,
+  tradeExecutor: Address,
+  calls: Call[],
+) {
   const valueCalls = calls.map((call) => ({
     ...call,
     value: call?.value ?? 0n,
@@ -277,19 +285,18 @@ async function executeCalls(tradeExecutor: Address, calls: Call[]) {
 
   // try to add a capped buffer, otherwise let wallet estimate the gas
   const publicClient = getPublicClient(config, { chainId: DEFAULT_CHAIN.id });
-  const account = getAccount(config);
-  const gas =
-    publicClient && account?.address
-      ? await estimateGasWithBuffer(publicClient, {
-          address: tradeExecutor,
-          abi: TradeExecutorAbi,
-          functionName: "batchValueExecute",
-          args: [valueCalls],
-          account: account.address,
-        })
-      : undefined;
+  const gas = publicClient
+    ? await estimateGasWithBuffer(publicClient, {
+        address: tradeExecutor,
+        abi: TradeExecutorAbi,
+        functionName: "batchValueExecute",
+        args: [valueCalls],
+        account,
+      })
+    : undefined;
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchValueExecute",
@@ -307,6 +314,7 @@ async function executeCalls(tradeExecutor: Address, calls: Call[]) {
 }
 
 async function predictRiskOutcomesFromTradeExecutor({
+  account,
   tradeExecutor,
   quoteResult,
   seerCreditsSwapQuote,
@@ -314,6 +322,7 @@ async function predictRiskOutcomesFromTradeExecutor({
   onProgress,
 }: PredictProps & { outcomes: RiskPricingOutcome[] }) {
   const steps = await getTradeExecutorSteps({
+    account,
     tradeExecutor,
     quoteResult,
     seerCreditsSwapQuote,
@@ -325,14 +334,14 @@ async function predictRiskOutcomesFromTradeExecutor({
   for (let i = 0; i < chunks.length; i++) {
     if (chunks.length > 1) onProgress?.(i + 1, chunks.length);
     try {
-      result = await executeCalls(tradeExecutor, chunks[i]);
+      result = await executeCalls(account, tradeExecutor, chunks[i]);
     } catch (e) {
       // the earlier transactions are final, so say where things stand rather
       // than leaving the user to guess from a bare revert reason
       if (i === 0) throw e;
       const reason = e instanceof Error ? formatError(e) : undefined;
       throw new Error(
-        `${reason ?? "Transaction failed."}\n${i} of ${chunks.length} transactions went through and the rest were not sent. Nothing is lost: the tokens and sDAI are in your Trade Wallet, and you can predict again to finish.`,
+        `${reason ?? "Transaction failed."}\n${i} of ${chunks.length} transactions went through and the rest were not sent. ${e instanceof AccountChangedError ? restIsWith(e.owner) : "Nothing is lost: the tokens and sDAI are in your Trade Wallet, and you can predict again to finish."}`,
       );
     }
   }

@@ -37,7 +37,10 @@ export const useSignIn = () => {
         // signature is valid only for 10 mins
         expirationTime: new Date(Date.now() + 10 * 60 * 1000),
       });
-      const signature = await signMessage(config, { message });
+      const signature = await signMessage(config, {
+        account: address,
+        message,
+      });
 
       const response = await fetch("/api/seer/sign-in", {
         method: "POST",

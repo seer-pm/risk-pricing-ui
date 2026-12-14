@@ -14,16 +14,19 @@
     "no-restricted-imports": [
       "error",
       {
-        "paths": [
+        "patterns": [
           {
-            "name": "@wagmi/core",
-            "importNames": [
-              "writeContract",
-              "sendTransaction",
-              "signMessage",
-              "signTypedData"
+            "group": [
+              "wagmi",
+              "wagmi/**",
+              "@wagmi/core",
+              "@wagmi/core/**",
+              "viem",
+              "viem/**",
+              "**/generated"
             ],
-            "message": "Send and sign through @/utils/onGnosis: it checks the wallet's network first."
+            "importNamePattern": "^(use)?([wW]rite|[sS]end|[sS]ign|[dD]eploy)([A-Z]|$)|([wW]allet|[cC]onnector)Client$|^walletActions$",
+            "message": "Send and sign through @/utils/onGnosis: it checks the wallet's network and account first."
           }
         ]
       }
