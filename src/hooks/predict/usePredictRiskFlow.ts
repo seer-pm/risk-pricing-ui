@@ -471,8 +471,8 @@ export function usePredictRiskFlow({
       );
       setFlag("error", message);
 
-      if (e instanceof MarketMovedError) {
-        // stays until the user acts: it says which estimates to look at again
+      if (e instanceof MarketMovedError || attemptRef.current.deposited) {
+        // stays until the user acts: it says which estimates to look at again, or where their money is
         reset();
         setFlag("error", message);
         return;
