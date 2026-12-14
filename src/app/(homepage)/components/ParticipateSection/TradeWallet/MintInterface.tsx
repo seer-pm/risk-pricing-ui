@@ -8,6 +8,7 @@ import { useAccount } from "wagmi";
 import { useTradeExecutorRiskMarketSplit } from "@/hooks/tradeWallet/useTradeExecutorRiskMarketSplit";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
 
@@ -106,17 +107,22 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={
-              tradeExecutorSplit.isPending ||
-              isBalanceLoading ||
-              balanceData?.value === 0n
-            }
-            loading={tradeExecutorSplit.isPending}
+          <GnosisAction
+            busy={tradeExecutorSplit.isPending}
+            error={tradeExecutorSplit.error}
           >
-            Mint
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={
+                tradeExecutorSplit.isPending ||
+                isBalanceLoading ||
+                balanceData?.value === 0n
+              }
+              loading={tradeExecutorSplit.isPending}
+            >
+              Mint
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

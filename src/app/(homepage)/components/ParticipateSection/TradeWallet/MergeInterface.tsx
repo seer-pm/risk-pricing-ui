@@ -10,6 +10,7 @@ import { useRiskPredictionStore } from "@/store/riskMarketStore";
 import { useTradeExecutorRiskMarketMerge } from "@/hooks/tradeWallet/useTradeExecutorRiskMarketMerge";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
 
@@ -120,17 +121,22 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={
-              tradeExecutorMerge.isPending ||
-              isBalanceLoading ||
-              minMarketBalance === 0n
-            }
-            loading={tradeExecutorMerge.isPending}
+          <GnosisAction
+            busy={tradeExecutorMerge.isPending}
+            error={tradeExecutorMerge.error}
           >
-            Merge
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={
+                tradeExecutorMerge.isPending ||
+                isBalanceLoading ||
+                minMarketBalance === 0n
+              }
+              loading={tradeExecutorMerge.isPending}
+            >
+              Merge
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

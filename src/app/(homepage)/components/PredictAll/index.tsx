@@ -1,16 +1,15 @@
 import { Button, Card, Tooltip } from "@kleros/ui-components-library";
 import clsx from "clsx";
 import { useToggle } from "react-use";
-import { useAccount, useSwitchChain } from "wagmi";
+import { useAccount } from "wagmi";
 
 import { useOpenConnect } from "@/hooks/useOpenConnect";
 import { usePredictionMarkets } from "@/hooks/usePredictionMarkets";
 
 import EnsureChain from "@/components/EnsureChain";
+import { NetworkNote, useOtherNetwork } from "@/components/GnosisAction";
 
 import CheckOutline from "@/assets/svg/check-outline-button.svg";
-
-import { DEFAULT_CHAIN } from "@/consts";
 
 import { PredictAllPopup } from "./PredictAllPopup";
 
@@ -35,9 +34,10 @@ const TradeGo: React.FC<{ enabled: boolean; onPredict: () => void }> = ({
   enabled,
   onPredict,
 }) => {
-  const { isConnected, chainId } = useAccount();
+  const { isConnected } = useAccount();
   const { openConnect, isOpening } = useOpenConnect();
-  const { switchChain } = useSwitchChain();
+  const { isElsewhere, network, problem, askToSwitch, label } =
+    useOtherNetwork();
   const cls = "ef-btn ef-btn--primary if-trade-go";
   if (!isConnected)
     return (
@@ -45,15 +45,17 @@ const TradeGo: React.FC<{ enabled: boolean; onPredict: () => void }> = ({
         {isOpening ? "Opening…" : "Connect to predict"}
       </button>
     );
-  if (chainId !== DEFAULT_CHAIN.id)
+  // Only once there is something to send: until then the card reads the same on every network
+  if (isElsewhere && enabled)
     return (
-      <button
-        type="button"
-        className={cls}
-        onClick={() => switchChain?.({ chainId: DEFAULT_CHAIN.id })}
-      >
-        Switch to {DEFAULT_CHAIN.name}
-      </button>
+      <>
+        <NetworkNote>
+          {problem ?? `Your wallet is on ${network}. Predicting needs Gnosis.`}
+        </NetworkNote>
+        <button type="button" className={cls} onClick={askToSwitch}>
+          {label}
+        </button>
+      </>
     );
   return (
     <button

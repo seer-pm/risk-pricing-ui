@@ -11,6 +11,23 @@
     "src/infofi/vendor/**"
   ],
   "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@wagmi/core",
+            "importNames": [
+              "writeContract",
+              "sendTransaction",
+              "signMessage",
+              "signTypedData"
+            ],
+            "message": "Send and sign through @/utils/onGnosis: it checks the wallet's network first."
+          }
+        ]
+      }
+    ],
     "max-len": [
       "warn",
       {
@@ -78,5 +95,11 @@
         }
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/utils/onGnosis.ts"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }

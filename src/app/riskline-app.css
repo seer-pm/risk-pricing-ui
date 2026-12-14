@@ -100,6 +100,36 @@ html[data-wallet] .rl-wallet-back {
 .rl-account-body .ef-btn {
   margin-top: var(--space-2);
 }
+.rl-account-body .ef-btn + .ef-btn {
+  margin-top: 0;
+}
+/* A wallet on another network: a dot in the wallet button, and a line above what needs Gnosis */
+.rl-net-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.rl-net-note {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: start;
+  text-wrap: pretty;
+}
+/* Beside the dialog's buttons from 768px, above them on phones, where they are stacked from the bottom up */
+.rl-dialog-foot > .rl-net-note {
+  flex: 1;
+  order: -1;
+  align-self: center;
+}
+@media (max-width: 767px) {
+  .rl-dialog-foot > .rl-net-note {
+    flex: none;
+    order: 1;
+    align-self: stretch;
+  }
+}
 
 /* ---------- Board / quarter: the payout banner once the market resolves ---------- */
 /* Its slot is always drawn; until React fills it, it takes no space (no gap in the hero's grid) */

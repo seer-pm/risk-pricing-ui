@@ -7,6 +7,7 @@ import { useMarketData } from "@/hooks/useMarketData";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
 import { isUndefined } from "@/utils";
@@ -108,17 +109,22 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
     >
       <p>{statusMessage}</p>
       <DialogActions>
-        <KitButton
-          disabled={
-            redeemRiskFromTradeExecutor.isPending ||
-            isCheckingStatus ||
-            !isRedeemable
-          }
-          loading={redeemRiskFromTradeExecutor.isPending}
-          onClick={handleRedeem}
+        <GnosisAction
+          busy={redeemRiskFromTradeExecutor.isPending}
+          error={redeemRiskFromTradeExecutor.error}
         >
-          Redeem
-        </KitButton>
+          <KitButton
+            disabled={
+              redeemRiskFromTradeExecutor.isPending ||
+              isCheckingStatus ||
+              !isRedeemable
+            }
+            loading={redeemRiskFromTradeExecutor.isPending}
+            onClick={handleRedeem}
+          >
+            Redeem
+          </KitButton>
+        </GnosisAction>
       </DialogActions>
     </KitDialog>
   );

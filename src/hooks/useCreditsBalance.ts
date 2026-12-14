@@ -8,6 +8,8 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 
 import { isUndefined } from "@/utils";
 
+import { DEFAULT_CHAIN } from "@/consts";
+
 interface UseCreditsBalanceResult {
   eoaCredits: bigint;
   walletCredits: bigint;
@@ -40,6 +42,7 @@ export function useCreditsBalance({
   const totalCredits = eoaCredits + walletCredits;
 
   const { data: eoaCreditsEquivalentXDAI } = useReadSDaiPreviewRedeem({
+    chainId: DEFAULT_CHAIN.id,
     args: [eoaCredits],
     query: {
       enabled: !isUndefined(eoaCreditsData) && eoaCredits > 0 && isXDai,
@@ -47,6 +50,7 @@ export function useCreditsBalance({
     },
   });
   const { data: walletCreditsEquivalentXDAI } = useReadSDaiPreviewRedeem({
+    chainId: DEFAULT_CHAIN.id,
     args: [walletCredits],
     query: {
       enabled: !isUndefined(walletCreditsData) && walletCredits > 0 && isXDai,

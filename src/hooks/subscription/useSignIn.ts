@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { signMessage } from "@wagmi/core";
 import { Address } from "viem";
 import { createSiweMessage, generateSiweNonce } from "viem/siwe";
 import { useAccount } from "wagmi";
 
 import { useSeerAuthStore } from "@/store/seerAuthStore";
 import { config } from "@/wagmiConfig";
+
+import { signMessage } from "@/utils/onGnosis";
 
 import { DEFAULT_CHAIN } from "@/consts";
 

@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from "react";
 
-import { useAccount, useDisconnect, useSwitchChain } from "wagmi";
+import { useAccount, useDisconnect } from "wagmi";
 
 import { closeSheet, openSheet } from "@/infofi/winner";
 import WinnerSheet from "@/infofi/WinnerSheet";
 
 import { useOpenConnect } from "@/hooks/useOpenConnect";
 
-import { DEFAULT_CHAIN } from "@/consts";
+import { NetworkNote, useOtherNetwork } from "@/components/GnosisAction";
 
 import { CopiableAddressDisplay } from "./AccountDetails";
 import {
@@ -20,17 +20,19 @@ import {
 
 /**
  * The wallet in the winner's top bar: its white pill (.ef-pill-btn.sa-wallet) there, its block secondary
- * button in the menu sheet. Same three states as ConnectWallet: connect, switch to Gnosis, the account.
- * The account opens a winner sheet with the address, the chain and Disconnect.
+ * button in the menu sheet: connect, or the account. The account opens a winner sheet with the address, the
+ * chain and Disconnect. A wallet on another network reads everything like any other: it gets a small mark here,
+ * and the switch in the sheet.
  */
 const WinnerWallet: React.FC<{
   variant: "pill" | "menu";
   /** The reader pressed Connect before this code had loaded */
   openAtOnce?: boolean;
 }> = ({ variant, openAtOnce }) => {
-  const { isConnected, chainId } = useAccount();
+  const { isConnected } = useAccount();
   const { openConnect, isOpening } = useOpenConnect(closeSheet);
-  const { switchChain } = useSwitchChain();
+  const { isElsewhere, network, problem, askToSwitch, label } =
+    useOtherNetwork();
   const { disconnect } = useDisconnect();
   const sheet = useRef<HTMLDivElement>(null);
   const answered = useRef(false);
@@ -56,24 +58,18 @@ const WinnerWallet: React.FC<{
       </button>
     );
 
-  if (chainId !== DEFAULT_CHAIN.id)
-    return (
-      <button
-        type="button"
-        className={className}
-        onClick={() => switchChain?.({ chainId: DEFAULT_CHAIN.id })}
-      >
-        Switch to {DEFAULT_CHAIN.name}
-      </button>
-    );
-
   return (
     <>
       <button
         type="button"
         className={`${className} rl-account`}
         aria-haspopup="dialog"
-        aria-label="Account details"
+        aria-label={
+          isElsewhere
+            ? `Account details, wallet on ${network}`
+            : "Account details"
+        }
+        title={isElsewhere ? `Your wallet is on ${network}` : undefined}
         onClick={() => {
           closeSheet();
           // the menu sheet is closing; let it go before the account opens
@@ -85,6 +81,9 @@ const WinnerWallet: React.FC<{
       >
         <IdenticonOrAvatar size={20} />
         <AddressOrName />
+        {isElsewhere ? (
+          <span className="rl-net-dot" aria-hidden="true" />
+        ) : null}
       </button>
       <WinnerSheet
         ref={sheet}
@@ -96,6 +95,21 @@ const WinnerWallet: React.FC<{
           <IdenticonOrAvatar size={56} />
           <CopiableAddressDisplay />
           <ChainDisplay />
+          {isElsewhere ? (
+            <>
+              <NetworkNote>
+                {problem ??
+                  "You can read everything from here. Predicting and your Trade Wallet need Gnosis."}
+              </NetworkNote>
+              <button
+                type="button"
+                className="ef-btn ef-btn--primary ef-btn--block"
+                onClick={askToSwitch}
+              >
+                {label}
+              </button>
+            </>
+          ) : null}
           <button
             type="button"
             className="ef-btn ef-btn--secondary ef-btn--block"

@@ -5,6 +5,8 @@ import { useAccount, useDisconnect } from "wagmi";
 
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
+import { DEFAULT_CHAIN } from "@/consts";
+
 import {
   AddressOrName,
   ChainDisplay,
@@ -38,9 +40,9 @@ const AccountDetails: React.FC<IAccountDetails> = ({
 };
 
 export const CopiableAddressDisplay: React.FC = () => {
-  const { address, chain } = useAccount();
+  const { address } = useAccount();
 
-  const explorerUrl = `${chain?.blockExplorers?.default.url}/address/${address}`;
+  const explorerUrl = `${DEFAULT_CHAIN.blockExplorers.default.url}/address/${address}`;
   return (
     <Copiable copiableContent={address ?? ""} tooltipProps={{ small: true }}>
       <Link href={explorerUrl} target="_blank" rel="noopener noreferrer">

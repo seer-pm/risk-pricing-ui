@@ -1,6 +1,6 @@
 import { SwaprV3Trade } from "@swapr/sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getAccount, getPublicClient, writeContract } from "@wagmi/core";
+import { getAccount, getPublicClient } from "@wagmi/core";
 import { type BytesLike } from "ethers";
 import { Address, encodeFunctionData, erc20Abi, parseUnits } from "viem";
 
@@ -19,6 +19,7 @@ import { config } from "@/wagmiConfig";
 import { isUndefined } from "@/utils";
 import { estimateGasWithBuffer } from "@/utils/gasLimit";
 import { GetQuotesResult } from "@/utils/getQuotes";
+import { writeContract } from "@/utils/onGnosis";
 import { getMinimumAmountOut } from "@/utils/swapr";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 

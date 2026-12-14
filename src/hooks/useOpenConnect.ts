@@ -12,22 +12,18 @@ import { sessionRestored } from "@/context/Web3Context";
 import { connectAfterPress, reconnectWait } from "@/utils/lateLoad";
 import { hasSavedSession } from "@/utils/savedWallet";
 
-import { DEFAULT_CHAIN } from "@/consts";
-
 let stopWatching: (() => void) | undefined;
 
 /**
  * A wallet can also come back by itself after the dialog has opened: it has nothing left to ask then. Not part of
- * the hook, because some Connect buttons go away as soon as a wallet is connected. On another network the dialog
- * stays, as Reown uses it to ask for the switch.
+ * the hook, because some Connect buttons go away as soon as a wallet is connected.
  */
 const closeOnceConnected = (close: () => unknown) => {
   stopWatching?.();
   const check = () => {
-    const { isConnected, chainId } = getAccount(config);
-    if (!isConnected) return;
+    if (!getAccount(config).isConnected) return;
     stopWatching?.();
-    if (chainId === DEFAULT_CHAIN.id) close();
+    close();
   };
   stopWatching = watchAccount(config, { onChange: check });
   check();

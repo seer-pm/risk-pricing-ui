@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, erc20Abi } from "viem";
 
 import { sDaiAdapterAddress } from "@/generated";
 import { config } from "@/wagmiConfig";
 
+import { writeContract } from "@/utils/onGnosis";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 
 import { sDAIAdapterAbi } from "@/abi/sDAIAdapter";

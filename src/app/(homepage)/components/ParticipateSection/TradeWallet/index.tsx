@@ -16,7 +16,7 @@ import WalletIcon from "@/assets/svg/wallet.svg";
 
 import { formatValue, shortenAddress } from "@/utils";
 
-import { collateral } from "@/consts";
+import { collateral, DEFAULT_CHAIN } from "@/consts";
 
 import { DepositInterface } from "./DepositInterface";
 import MergeInterface from "./MergeInterface";
@@ -34,14 +34,12 @@ export const TradeWallet = () => {
   const [isMergeOpen, toggleIsMergeOpen] = useToggle(false);
 
   const { tradeExecutor, isLoadingTradeWallet } = useTradeWallet();
-  const { address: account, chain } = useAccount();
+  const { address: account } = useAccount();
 
   const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
-
-  const blockExplorerUrl = chain?.blockExplorers?.default?.url;
 
   const { isResolved } = useRiskMarketResolution();
 
@@ -73,7 +71,7 @@ export const TradeWallet = () => {
                 </div>
 
                 <Link
-                  href={`${blockExplorerUrl}/address/${tradeExecutor}`}
+                  href={`${DEFAULT_CHAIN.blockExplorers.default.url}/address/${tradeExecutor}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={clsx(

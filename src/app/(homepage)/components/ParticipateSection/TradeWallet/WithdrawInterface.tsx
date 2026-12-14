@@ -8,8 +8,10 @@ import { useWithdrawFromTradeExecutor } from "@/hooks/tradeWallet/useWithdrawFro
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
 import AmountInput from "@/components/AmountInput";
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
+import { DEFAULT_CHAIN } from "@/consts";
 import { Tokens, TokenType } from "@/consts/tokens";
 
 interface WithdrawInterfaceProps {
@@ -33,6 +35,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
     token: Tokens[selectedToken].address,
   });
   const { data: balanceXDai } = useBalance({
+    chainId: DEFAULT_CHAIN.id,
     address: tradeExecutor,
   });
 
@@ -81,22 +84,27 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={
-              withdrawFromTradeExecutor.isPending ||
-              (selectedToken === TokenType.xDAI
-                ? !balanceXDai
-                : !balanceData) ||
-              balance === 0n ||
-              // the input already says "Not enough balance", but the button
-              // still sent a transaction that could only revert
-              (amount ?? 0n) > balance
-            }
-            loading={withdrawFromTradeExecutor.isPending}
+          <GnosisAction
+            busy={withdrawFromTradeExecutor.isPending}
+            error={withdrawFromTradeExecutor.error}
           >
-            Withdraw
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={
+                withdrawFromTradeExecutor.isPending ||
+                (selectedToken === TokenType.xDAI
+                  ? !balanceXDai
+                  : !balanceData) ||
+                balance === 0n ||
+                // the input already says "Not enough balance", but the button
+                // still sent a transaction that could only revert
+                (amount ?? 0n) > balance
+              }
+              loading={withdrawFromTradeExecutor.isPending}
+            >
+              Withdraw
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

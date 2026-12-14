@@ -8,11 +8,12 @@ import { useDepositToTradeExecutor } from "@/hooks/tradeWallet/useDepositToTrade
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
 import AmountInput from "@/components/AmountInput";
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
 import { isUndefined } from "@/utils";
 
-import { collateral } from "@/consts";
+import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { TokenType } from "@/consts/tokens";
 
 interface DepositInterfaceProps {
@@ -37,6 +38,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
       token: collateral.address,
     });
   const { data: balanceXDai, refetch: refetchXDai } = useBalance({
+    chainId: DEFAULT_CHAIN.id,
     address: account,
   });
 
@@ -80,13 +82,18 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={depositToTradeExecutor.isPending || isBalanceLoading}
-            loading={depositToTradeExecutor.isPending}
+          <GnosisAction
+            busy={depositToTradeExecutor.isPending}
+            error={depositToTradeExecutor.error}
           >
-            Deposit
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={depositToTradeExecutor.isPending || isBalanceLoading}
+              loading={depositToTradeExecutor.isPending}
+            >
+              Deposit
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

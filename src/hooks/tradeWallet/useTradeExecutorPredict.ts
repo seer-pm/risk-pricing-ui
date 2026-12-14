@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData, erc20Abi, parseUnits } from "viem";
 
 import { TradeExecutorAbi } from "@/contracts/abis/TradeExecutorAbi";
@@ -8,6 +7,7 @@ import { config } from "@/wagmiConfig";
 
 import { isUndefined } from "@/utils";
 import { GetQuotesResult } from "@/utils/getQuotes";
+import { writeContract } from "@/utils/onGnosis";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 
 import { collateral, DECIMALS, DEFAULT_CHAIN } from "@/consts";

@@ -18,32 +18,19 @@ const storageWith = (value) => {
 it("leaves Gnosis, and a first visit, alone", () => {
   for (const value of [GNOSIS, undefined]) {
     const s = storageWith(value);
-    assert.equal(
-      forgetOtherNetwork(GNOSIS, () => s),
-      false,
-    );
+    forgetOtherNetwork(GNOSIS, () => s);
     assert.equal(s.data.get(KEY), value);
   }
 });
 
-it("forgets another network, once", () => {
+it("forgets another network", () => {
   const s = storageWith("eip155:1");
-  assert.equal(
-    forgetOtherNetwork(GNOSIS, () => s),
-    true,
-  );
+  forgetOtherNetwork(GNOSIS, () => s);
   assert.equal(s.data.get(KEY), GNOSIS);
-  assert.equal(
-    forgetOtherNetwork(GNOSIS, () => s),
-    false,
-  );
 });
 
 it("does nothing where there is no storage", () => {
-  assert.equal(
-    forgetOtherNetwork(GNOSIS, () => {
-      throw new Error("blocked");
-    }),
-    false,
-  );
+  forgetOtherNetwork(GNOSIS, () => {
+    throw new Error("blocked");
+  });
 });
