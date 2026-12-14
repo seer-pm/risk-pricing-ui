@@ -17,18 +17,19 @@ export const pricesOutOfLine = (assets: { name: string; price: number }[]) => {
   return `${who} is out of line with the rest of the market. Trading is paused until it is corrected. Nothing was traded.`;
 };
 
-/** The money that a stopped attempt had already moved is easy to think lost */
+/**
+ * The money that a stopped attempt had already moved is easy to think lost. Once part of it has traded, the message
+ * itself says what went through and where the rest is.
+ */
 export const withDeposit = (
   message: string | undefined,
   attempt: { deposited: boolean; traded: boolean },
 ) =>
-  !attempt.deposited
+  !attempt.deposited || attempt.traded
     ? message
     : [
         message,
-        attempt.traded
-          ? "What is left of your deposit is in your Trade Wallet. Predict again to use it, or withdraw it."
-          : "Your deposit is in your Trade Wallet. Predict again to use it, or withdraw it.",
+        "Your deposit is in your Trade Wallet. Predict again to use it, or withdraw it.",
       ]
         .filter(Boolean)
         .join("\n");

@@ -16,10 +16,10 @@ it("says where the deposit is, only when there was one", () => {
   assert.match(withDeposit(undefined, deposit), /^Your deposit is in/);
 });
 
-it("doesn't promise the whole deposit after a trade that went through in part", () => {
-  assert.match(
-    withDeposit("Stopped.", { deposited: true, traded: true }),
-    /What is left of your deposit/,
+it("adds nothing once part has traded: that message already says where the money is", () => {
+  assert.equal(
+    withDeposit("1 of 2 went through.", { deposited: true, traded: true }),
+    "1 of 2 went through.",
   );
 });
 
