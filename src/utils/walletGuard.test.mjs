@@ -192,6 +192,10 @@ it("asks a dropped-out wallet to connect, and leaves a busy button alone", () =>
 
 it("Enter in a dialog's amount can't send what its button refuses", () => {
   const dir = "app/(homepage)/components/ParticipateSection/TradeWallet/";
+  const amountInput = readFileSync(
+    new URL("components/AmountInput.tsx", src),
+    "utf8",
+  );
   for (const name of ["Deposit", "Withdraw", "Mint", "Merge"]) {
     const text = readFileSync(
       new URL(`${dir}${name}Interface.tsx`, src),
@@ -201,6 +205,16 @@ it("Enter in a dialog's amount can't send what its button refuses", () => {
     assert.match(
       text,
       /onSubmit = \([^)]*\) => \{\s+e\.preventDefault\(\);\s+if \(isBlocked\b/,
+      name,
+    );
+    // the same check for what is shown, the button and Enter, on the amount itself and not on its text: the
+    // field writes 1000 as "1,000" after a few seconds
+    assert.match(text, /isBlocked =[^;]*check\.isBlocked/, name);
+    assert.match(text, /checkAmount\(\{\s+amount,/, name);
+    assert.doesNotMatch(text, /FormData/, name);
+    assert.match(
+      text + (text.includes("<AmountInput") ? amountInput : ""),
+      /onBeforeInputCapture=\{refuseMinus\}/,
       name,
     );
   }

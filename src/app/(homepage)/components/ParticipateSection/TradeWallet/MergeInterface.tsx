@@ -1,4 +1,4 @@
-import React, { FormEvent, useMemo, useState } from "react";
+import React, { FormEvent, useState } from "react";
 
 import { BigNumberField, Form } from "@kleros/ui-components-library";
 import clsx from "clsx";
@@ -15,8 +15,9 @@ import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
 
 import { formatValue, isUndefined } from "@/utils";
+import { checkAmount, completeSets, refuseMinus } from "@/utils/amountCheck";
 
-import { collateral, DECIMALS } from "@/consts";
+import { DECIMALS } from "@/consts";
 
 interface MergeInterfaceProps {
   isOpen: boolean;
@@ -29,27 +30,22 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
   isOpen,
   toggleIsOpen,
 }) => {
-  const [amount, setAmount] = useState<string>();
+  const [amount, setAmount] = useState<bigint>();
 
   const { address: account } = useAccount();
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
-  const { data: outcomeBalances, isLoading: isBalanceLoading } =
-    useTokensBalances(
-      tradeExecutor,
-      outcomes.map(({ outcomeId }) => outcomeId),
-    );
+  const { data: balances, isError } = useTokensBalances(
+    tradeExecutor,
+    outcomes.map(({ outcomeId }) => outcomeId),
+  );
 
-  const minMarketBalance = useMemo<bigint>(() => {
-    if (!isUndefined(outcomeBalances)) {
-      if (outcomeBalances.some((result) => typeof result !== "bigint"))
-        return 0n;
-      const minResult = outcomeBalances.reduce((acc, curr) =>
-        curr! < acc! ? curr : acc,
-      );
-      return minResult as bigint;
-    }
-    return 0n;
-  }, [outcomeBalances]);
+  const sets = completeSets(balances, outcomes.length);
+  const check = checkAmount({
+    amount,
+    balance: sets,
+    // a read that failed comes back as an empty list
+    unreadable: isError || (!!balances && isUndefined(sets)),
+  });
 
   const tradeExecutorMerge = useTradeExecutorRiskMarketMerge(() => {
     setAmount(undefined);
@@ -61,27 +57,23 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
     !account ||
     !tradeExecutor ||
     tradeExecutorMerge.isPending ||
-    isBalanceLoading ||
-    minMarketBalance === 0n;
+    check.isBlocked ||
+    sets === 0n;
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isBlocked) return;
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    const mergeAmount = data["amount"];
+    if (isBlocked || !amount) return;
 
     tradeExecutorMerge.mutate({
       account,
-      amount: parseUnits(mergeAmount as string, collateral.decimals),
+      amount,
       tradeExecutor,
       outcomeIds: outcomes.map((outcome) => outcome.outcomeId),
     });
   };
 
   const handleMaxClick = () => {
-    if (minMarketBalance) {
-      setAmount(formatUnits(minMarketBalance, DECIMALS));
-    }
+    if (!isUndefined(check.spendable)) setAmount(check.spendable);
   };
 
   return (
@@ -93,26 +85,25 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
       dismissible={!tradeExecutorMerge.isPending}
     >
       <Form className="flex flex-col items-center gap-4" onSubmit={onSubmit}>
-        <div className="relative w-full">
+        <div className="relative w-full" onBeforeInputCapture={refuseMinus}>
           <BigNumberField
             isRequired
             className="w-full"
             name="amount"
-            value={amount}
+            value={
+              isUndefined(amount) ? undefined : formatUnits(amount, DECIMALS)
+            }
+            onChange={(value) =>
+              setAmount(parseUnits(value.toString(), DECIMALS))
+            }
             minValue={"0"}
             defaultValue={"0"}
-            showFieldError
-            validate={(curr) => {
-              if (!curr) return null;
-              return parseUnits(curr.toString() ?? "0", 18) >
-                (minMarketBalance ?? 0n)
-                ? "Not enough balance"
-                : undefined;
-            }}
+            variant={check.problem ? "error" : undefined}
             message={
-              isBalanceLoading
+              check.problem ??
+              (isUndefined(check.spendable)
                 ? "Loading..."
-                : `Available: ${formatValue(minMarketBalance ?? 0n)} sDAI`
+                : `Available: ${formatValue(check.spendable)} sDAI`)
             }
             isReadOnly={tradeExecutorMerge.isPending}
           />

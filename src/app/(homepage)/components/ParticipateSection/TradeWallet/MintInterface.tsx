@@ -12,9 +12,10 @@ import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
 
-import { formatValue } from "@/utils";
+import { formatValue, isUndefined } from "@/utils";
+import { checkAmount, refuseMinus } from "@/utils/amountCheck";
 
-import { collateral } from "@/consts";
+import { collateral, DECIMALS } from "@/consts";
 
 interface MintInterfaceProps {
   isOpen: boolean;
@@ -27,16 +28,19 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
   isOpen,
   toggleIsOpen,
 }) => {
-  const [amount, setAmount] = useState<string>();
+  const [amount, setAmount] = useState<bigint>();
 
   const { address: account } = useAccount();
 
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const { data: balance, isError: isUnreadable } = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
-  const balance =
-    balanceData && formatUnits(balanceData.value, balanceData.decimals);
+  const check = checkAmount({
+    amount,
+    balance: balance?.value,
+    unreadable: isUnreadable,
+  });
 
   const tradeExecutorSplit = useTradeExecutorRiskMarketSplit(() => {
     setAmount(undefined);
@@ -48,26 +52,22 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
     !account ||
     !tradeExecutor ||
     tradeExecutorSplit.isPending ||
-    isBalanceLoading ||
-    balanceData?.value === 0n;
+    check.isBlocked ||
+    balance?.value === 0n;
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isBlocked) return;
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    const mintAmount = data["amount"];
+    if (isBlocked || !amount) return;
 
     tradeExecutorSplit.mutate({
       account,
-      amount: parseUnits(mintAmount as string, collateral.decimals),
+      amount,
       tradeExecutor,
     });
   };
 
   const handleMaxClick = () => {
-    if (balance) {
-      setAmount(balance);
-    }
+    if (!isUndefined(check.spendable)) setAmount(check.spendable);
   };
 
   return (
@@ -79,26 +79,25 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
       dismissible={!tradeExecutorSplit.isPending}
     >
       <Form className="flex flex-col items-center gap-4" onSubmit={onSubmit}>
-        <div className="relative w-full">
+        <div className="relative w-full" onBeforeInputCapture={refuseMinus}>
           <BigNumberField
             isRequired
             className="w-full"
             name="amount"
-            value={amount}
+            value={
+              isUndefined(amount) ? undefined : formatUnits(amount, DECIMALS)
+            }
+            onChange={(value) =>
+              setAmount(parseUnits(value.toString(), DECIMALS))
+            }
             minValue={"0"}
             defaultValue={"0"}
-            showFieldError
-            validate={(curr) => {
-              if (!curr) return null;
-              return parseUnits(curr.toString() ?? "0", 18) >
-                (balanceData?.value ?? 0n)
-                ? "Not enough balance"
-                : undefined;
-            }}
+            variant={check.problem ? "error" : undefined}
             message={
-              isBalanceLoading
+              check.problem ??
+              (isUndefined(check.spendable)
                 ? "Loading..."
-                : `Available: ${formatValue(balanceData?.value ?? 0n)} sDAI`
+                : `Available: ${formatValue(check.spendable)} sDAI`)
             }
             isReadOnly={tradeExecutorSplit.isPending}
           />
