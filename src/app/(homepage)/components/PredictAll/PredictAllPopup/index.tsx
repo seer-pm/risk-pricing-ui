@@ -16,6 +16,7 @@ import { useFirstPredictionStatus } from "@/hooks/useFirstPredictionStatus";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import { PredictAmountSection } from "@/components/Predict/PredictAmountSection";
 import PredictSteps from "@/components/Predict/PredictSteps";
@@ -23,7 +24,7 @@ import { ScrollFade } from "@/components/ScrollFade";
 
 import { isUndefined } from "@/utils";
 
-import { collateral } from "@/consts";
+import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { TokenType } from "@/consts/tokens";
 
 import RiskMarketHeader from "./RiskMarketHeader";
@@ -73,6 +74,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   });
 
   const { data: userXDaiBalanceData } = useBalance({
+    chainId: DEFAULT_CHAIN.id,
     address: account,
   });
 
@@ -95,6 +97,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   // wallet only holds sDAI, this gives the equivalent amount in xDAI
   // to inform user how much equivalent xDAI they have
   const { data: walletXDaiBalance } = useReadSDaiPreviewRedeem({
+    chainId: DEFAULT_CHAIN.id,
     args: [walletSDaiBalanceData?.value ?? 0n],
     query: {
       enabled:
@@ -107,6 +110,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
 
   // tells us the resulting sDAI
   const { data: resultingDeposit } = useReadSDaiPreviewDeposit({
+    chainId: DEFAULT_CHAIN.id,
     args: [amount ?? 0n],
     query: {
       enabled: !isUndefined(amount) && amount > 0,
@@ -164,6 +168,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   // when using xDAI input, we need to convert the additional sDAI amount required,
   // back to xDAI to take what's necessary
   const { data: toBeAddedXDai } = useReadSDaiPreviewRedeem({
+    chainId: DEFAULT_CHAIN.id,
     args: [toBeAdded],
     query: {
       enabled: !isUndefined(toBeAdded) && toBeAdded > 0 && isXDai,
@@ -319,16 +324,18 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
               >
                 Cancel
               </KitButton>
-              <KitButton
-                onClick={() => {
-                  firstPredictionRef.current = isFirstPrediction;
-                  handlePredict();
-                }}
-                disabled={disabled}
-                loading={isSending}
-              >
-                Predict
-              </KitButton>
+              <GnosisAction busy={isSending}>
+                <KitButton
+                  onClick={() => {
+                    firstPredictionRef.current = isFirstPrediction;
+                    handlePredict();
+                  }}
+                  disabled={disabled}
+                  loading={isSending}
+                >
+                  Predict
+                </KitButton>
+              </GnosisAction>
             </>
           )}
         </DialogActions>

@@ -1,17 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData, erc20Abi } from "viem";
 
 import { TradeExecutorAbi } from "@/contracts/abis/TradeExecutorAbi";
 import { gnosisRouterAbi, gnosisRouterAddress } from "@/generated";
 import { config } from "@/wagmiConfig";
 
+import { writeContract } from "@/utils/onGnosis";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 
 import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { parentMarket } from "@/consts/markets";
 
 interface RedeemProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   tokens: Address[];
   amounts: bigint[];
@@ -19,6 +21,7 @@ interface RedeemProps {
 }
 
 async function redeemParentsToTradeExecutor({
+  account,
   tradeExecutor,
   tokens,
   amounts,
@@ -45,6 +48,7 @@ async function redeemParentsToTradeExecutor({
   const calls = [redeemCall, ...approveCalls];
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { poolUnreadable, pricesOutOfLine, withDeposit } from "./tradeStops.ts";
+import {
+  poolUnreadable,
+  pricesOutOfLine,
+  restIsWith,
+  withDeposit,
+} from "./tradeStops.ts";
 
 it("says where the deposit is, only when there was one", () => {
   const none = { deposited: false, traded: false };
@@ -14,6 +19,20 @@ it("says where the deposit is, only when there was one", () => {
     "Stopped.\nYour deposit is in your Trade Wallet. Predict again to use it, or withdraw it.",
   );
   assert.match(withDeposit(undefined, deposit), /^Your deposit is in/);
+});
+
+it("names whose Trade Wallet it is once the wallet is on another account", () => {
+  const message = withDeposit(
+    "Stopped.",
+    { deposited: true, traded: false },
+    "0xAAAA…aaaa",
+  );
+  assert.match(
+    message,
+    /^Stopped\.\nYour deposit is in the Trade Wallet of 0xAAAA…aaaa\./,
+  );
+  assert.doesNotMatch(message, /your Trade Wallet/);
+  assert.match(restIsWith("0xAAAA…aaaa"), /in the Trade Wallet of 0xAAAA…aaaa/);
 });
 
 it("adds nothing once part has traded: that message already says where the money is", () => {

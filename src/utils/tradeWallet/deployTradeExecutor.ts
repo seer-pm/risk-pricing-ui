@@ -1,4 +1,4 @@
-import { getBytecode, writeContract } from "@wagmi/core";
+import { getBytecode } from "@wagmi/core";
 import {
   Address,
   encodeAbiParameters,
@@ -14,6 +14,7 @@ import { config } from "@/wagmiConfig";
 import { DEFAULT_CHAIN, GNOSIS_CREATE_CALL, SALT_KEY } from "@/consts";
 
 import { formatBytecode } from "..";
+import { writeContract } from "../onGnosis";
 import { waitForTransaction } from "../waitForTransaction";
 
 interface FactoryDeployParams {
@@ -68,6 +69,7 @@ async function checkContractCreated({
   // Check if already deployed
   const code = await getBytecode(config, {
     address: predictedAddress,
+    chainId: DEFAULT_CHAIN.id,
   });
 
   if (code && code !== "0x") {
@@ -106,6 +108,7 @@ async function checkAndDeployWithFactory({
 
   const result = await waitForTransaction(() =>
     writeContract(config, {
+      account: ownerAddress,
       address: factoryAddress,
       abi: CreateCallAbi,
       functionName: "performCreate2",

@@ -4,21 +4,17 @@
 const KEY = "@appkit/active_caip_network_id";
 
 /**
- * Whether the last wallet was on a network other than `wanted`, which happens with a phone wallet that has no
- * Gnosis. Forgets it as well: Reown would cover every page with a "Switch network" dialog that neither its
- * close button nor its Disconnect closes, even with no wallet connected.
+ * Forgets a last wallet that was on a network other than `wanted`: Reown would start on that network, and ask
+ * the next wallet for it. A wallet that is still connected says itself where it is.
  */
 export const forgetOtherNetwork = (
   wanted: string,
   storage: () => Pick<Storage, "getItem" | "setItem">,
-): boolean => {
+): void => {
   try {
     const saved = storage().getItem(KEY);
-    if (!saved || saved === wanted) return false;
-    storage().setItem(KEY, wanted);
-    return true;
+    if (saved && saved !== wanted) storage().setItem(KEY, wanted);
   } catch {
     // on the server, or storage is blocked
-    return false;
   }
 };

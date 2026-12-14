@@ -1,6 +1,6 @@
 import { SwaprV3Trade } from "@swapr/sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getAccount, getPublicClient, writeContract } from "@wagmi/core";
+import { getPublicClient } from "@wagmi/core";
 import { type BytesLike } from "ethers";
 import { Address, encodeFunctionData, erc20Abi, parseUnits } from "viem";
 
@@ -19,6 +19,7 @@ import { config } from "@/wagmiConfig";
 import { isUndefined } from "@/utils";
 import { estimateGasWithBuffer } from "@/utils/gasLimit";
 import { GetQuotesResult } from "@/utils/getQuotes";
+import { writeContract } from "@/utils/onGnosis";
 import { getMinimumAmountOut } from "@/utils/swapr";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 
@@ -41,6 +42,8 @@ interface MarketsData {
 }
 
 interface PredictAllProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   marketsData: MarketsData[];
   // defined if collateral needs to minted to Parent Market
@@ -321,12 +324,14 @@ async function getTradeExecutorCalls({
 }
 
 async function predictAllFromTradeExecutor({
+  account,
   tradeExecutor,
   marketsData,
   mintAmount,
   seerCreditsSwapQuote,
 }: PredictAllProps) {
   const calls = await getTradeExecutorCalls({
+    account,
     tradeExecutor,
     marketsData,
     mintAmount,
@@ -340,19 +345,18 @@ async function predictAllFromTradeExecutor({
 
   // try to add a capped buffer, otherwise let wallet estimate the gas
   const publicClient = getPublicClient(config, { chainId: DEFAULT_CHAIN.id });
-  const account = getAccount(config);
-  const gas =
-    publicClient && account?.address
-      ? await estimateGasWithBuffer(publicClient, {
-          address: tradeExecutor,
-          abi: TradeExecutorAbi,
-          functionName: "batchValueExecute",
-          args: [valueCalls],
-          account: account.address,
-        })
-      : undefined;
+  const gas = publicClient
+    ? await estimateGasWithBuffer(publicClient, {
+        address: tradeExecutor,
+        abi: TradeExecutorAbi,
+        functionName: "batchValueExecute",
+        args: [valueCalls],
+        account,
+      })
+    : undefined;
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchValueExecute",

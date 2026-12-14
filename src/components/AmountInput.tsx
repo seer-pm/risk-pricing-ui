@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { parseUnits, formatUnits } from "viem";
 
 import { cn, formatValue, isUndefined } from "@/utils";
+import { refuseMinus } from "@/utils/amountCheck";
 
 import { Tokens, TokenType } from "@/consts/tokens";
 
@@ -20,6 +21,8 @@ interface IAmountInput {
   className?: string;
   inputProps?: React.ComponentProps<typeof BigNumberField>;
   isWithdraw?: boolean;
+  /** Instead of the field's own "Not enough balance." */
+  problem?: string;
 }
 
 const AmountInput: React.FC<IAmountInput> = ({
@@ -32,12 +35,16 @@ const AmountInput: React.FC<IAmountInput> = ({
   className,
   inputProps,
   isWithdraw,
+  problem,
 }) => {
   const notEnoughBalance = useMemo(() => {
     if (!isUndefined(value) && !isUndefined(balance) && value > balance)
       return true;
     return false;
   }, [value, balance]);
+
+  const error =
+    problem ?? (notEnoughBalance ? "Not enough balance." : undefined);
 
   const handleMaxClick = () => {
     if (!isUndefined(balance)) {
@@ -85,7 +92,10 @@ const AmountInput: React.FC<IAmountInput> = ({
 
   return (
     // Fills its dialog (KitDialog: 440px, or the phone's width), the token picker beside the number
-    <div className={cn("relative mb-8 w-full", className)}>
+    <div
+      className={cn("relative mb-8 w-full", className)}
+      onBeforeInputCapture={refuseMinus}
+    >
       <div className="border-klerosUIComponentsStroke rounded-base flex h-fit flex-row border">
         <BigNumberField
           isRequired
@@ -97,7 +107,7 @@ const AmountInput: React.FC<IAmountInput> = ({
             setAmount(parseUnits(e.toString(), 18));
           }}
           minValue={"0"}
-          variant={notEnoughBalance ? "error" : undefined}
+          variant={error ? "error" : undefined}
           defaultValue={
             typeof defaultValue !== "undefined"
               ? formatUnits(defaultValue, 18)
@@ -133,15 +143,15 @@ const AmountInput: React.FC<IAmountInput> = ({
         )}
         isDisabled={inputProps?.isReadOnly}
       />
-      {!notEnoughBalance && (
+      {!error && (
         <span className="text-klerosUIComponentsPrimaryText absolute mt-1 text-xs">
           {!isUndefined(balance)
             ? `Available: ${formatValue(balance)}`
             : "Loading..."}
         </span>
       )}
-      <span className="text-red-2 absolute text-xs">
-        {notEnoughBalance ? "Not enough balance." : undefined}
+      <span className="text-red-2 absolute right-10 left-0 text-xs">
+        {error}
       </span>
     </div>
   );

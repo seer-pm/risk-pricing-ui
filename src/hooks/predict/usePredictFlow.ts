@@ -154,6 +154,7 @@ export function usePredictFlow({
         setFlag("isAddingCollateral", true);
 
         await depositToTradeExecutor.mutateAsync({
+          account,
           token: collateral.address,
           amount: isXDai
             ? (snapshot.initialToBeAddedXDai ?? 0n)
@@ -206,6 +207,7 @@ export function usePredictFlow({
 
       // execute trade
       await tradeExecutorPredict.mutateAsync({
+        account,
         market,
         amount: processedMarkets[0].underlyingBalance,
         tradeExecutor: tradeWallet!,

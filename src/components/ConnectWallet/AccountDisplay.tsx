@@ -10,6 +10,7 @@ import { useAccount, useEnsAvatar, useEnsName } from "wagmi";
 
 import { shortenAddress } from "@/utils";
 
+import { DEFAULT_CHAIN } from "@/consts";
 import { FOCUS_RING } from "@/consts/styles";
 
 import AccountDetails from "./AccountDetails";
@@ -78,17 +79,21 @@ export const AddressOrName: React.FC<IAddressOrName> = ({
 };
 
 export const ChainDisplay: React.FC = () => {
-  const { chain } = useAccount();
+  const { chain, chainId } = useAccount();
+  const isElsewhere = chainId !== DEFAULT_CHAIN.id;
 
   return (
     <small
       className={clsx(
-        "text-klerosUIComponentsSuccess relative ml-4 text-base",
+        "relative ml-4 text-base",
         "before:absolute before:top-1/2 before:-left-4 before:-translate-y-1/2",
-        "before:bg-klerosUIComponentsSuccess before:size-2 before:rounded-full",
+        "before:size-2 before:rounded-full",
+        isElsewhere
+          ? "text-(--warn) before:bg-(--warn)"
+          : "text-klerosUIComponentsSuccess before:bg-klerosUIComponentsSuccess",
       )}
     >
-      {chain?.name}
+      {chain?.name ?? "Another network"}
     </small>
   );
 };

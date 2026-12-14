@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { signMessage } from "@wagmi/core";
 import { Address } from "viem";
 import { createSiweMessage, generateSiweNonce } from "viem/siwe";
 import { useAccount } from "wagmi";
 
 import { useSeerAuthStore } from "@/store/seerAuthStore";
 import { config } from "@/wagmiConfig";
+
+import { signMessage } from "@/utils/onGnosis";
 
 import { DEFAULT_CHAIN } from "@/consts";
 
@@ -36,7 +37,10 @@ export const useSignIn = () => {
         // signature is valid only for 10 mins
         expirationTime: new Date(Date.now() + 10 * 60 * 1000),
       });
-      const signature = await signMessage(config, { message });
+      const signature = await signMessage(config, {
+        account: address,
+        message,
+      });
 
       const response = await fetch("/api/seer/sign-in", {
         method: "POST",

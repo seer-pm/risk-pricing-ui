@@ -8,11 +8,12 @@ import { useDepositToTradeExecutor } from "@/hooks/tradeWallet/useDepositToTrade
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
 import AmountInput from "@/components/AmountInput";
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
-import { isUndefined } from "@/utils";
+import { checkAmount, XDAI_KEPT_FOR_FEE } from "@/utils/amountCheck";
 
-import { collateral } from "@/consts";
+import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { TokenType } from "@/consts/tokens";
 
 interface DepositInterfaceProps {
@@ -31,12 +32,16 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
 
   const { address: account } = useAccount();
 
-  const { data: balanceSDaiData, isLoading: isBalanceLoading } =
-    useTokenBalance({
-      address: account,
-      token: collateral.address,
-    });
-  const { data: balanceXDai, refetch: refetchXDai } = useBalance({
+  const { data: balanceSDai, isError: isSDaiUnreadable } = useTokenBalance({
+    address: account,
+    token: collateral.address,
+  });
+  const {
+    data: balanceXDai,
+    isError: isXDaiUnreadable,
+    refetch: refetchXDai,
+  } = useBalance({
+    chainId: DEFAULT_CHAIN.id,
     address: account,
   });
 
@@ -46,15 +51,31 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
     refetchXDai();
   });
 
+  const isXDai = selectedToken === TokenType.xDAI;
+  const check = checkAmount({
+    amount,
+    balance: (isXDai ? balanceXDai : balanceSDai)?.value,
+    unreadable: isXDai ? isXDaiUnreadable : isSDaiUnreadable,
+    kept: isXDai ? XDAI_KEPT_FOR_FEE : 0n,
+  });
+
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    depositToTradeExecutor.isPending ||
+    check.isBlocked;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isUndefined(amount)) return;
+    if (isBlocked || !amount) return;
 
     depositToTradeExecutor.mutate({
+      account,
       token: collateral.address,
       amount,
       tradeExecutor,
-      isXDai: selectedToken === TokenType.xDAI,
+      isXDai,
     });
   };
 
@@ -71,22 +92,24 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
           <AmountInput
             {...{ setSelectedToken, setAmount, selectedToken }}
             value={amount}
-            balance={
-              selectedToken === TokenType.sDAI
-                ? balanceSDaiData?.value
-                : balanceXDai?.value
-            }
+            balance={check.spendable}
+            problem={check.problem}
           />
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={depositToTradeExecutor.isPending || isBalanceLoading}
-            loading={depositToTradeExecutor.isPending}
+          <GnosisAction
+            busy={depositToTradeExecutor.isPending}
+            error={depositToTradeExecutor.error}
           >
-            Deposit
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={isBlocked}
+              loading={depositToTradeExecutor.isPending}
+            >
+              Deposit
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

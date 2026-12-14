@@ -28,6 +28,7 @@ import {
 import { riskTargets } from "@/utils/riskTargets";
 import { turnedMessage } from "@/utils/tradeDirection";
 import { withDeposit } from "@/utils/tradeStops";
+import { AccountChangedError } from "@/utils/walletGuard";
 
 import { collateral } from "@/consts";
 
@@ -61,6 +62,10 @@ interface UsePredictAllFlowArgs {
 
   onDone: () => void; // called after success + reset
 }
+
+/** Whose Trade Wallet it is, once the wallet is on another account */
+const ownerOf = (e: unknown) =>
+  e instanceof AccountChangedError ? e.owner : undefined;
 
 /** The live pools disagree with the page about which way a trade goes */
 class MarketMovedError extends Error {}
@@ -126,7 +131,10 @@ export function usePredictRiskFlow({
       tradeExecutorPredictAll.error;
 
     if (err) {
-      setFlag("error", withDeposit(formatError(err), attemptRef.current));
+      setFlag(
+        "error",
+        withDeposit(formatError(err), attemptRef.current, ownerOf(err)),
+      );
       createTradeExecutor.reset();
       depositToTradeExecutor.reset();
       tradeExecutorPredictAll.reset();
@@ -283,6 +291,7 @@ export function usePredictRiskFlow({
         setFlag("isAddingSeerCredits", true);
 
         await depositToTradeExecutor.mutateAsync({
+          account,
           token: foresightCreditsAddress,
           amount: snapshot.toBeAddedSeerCredits,
           tradeExecutor: tradeWallet,
@@ -299,6 +308,7 @@ export function usePredictRiskFlow({
         setFlag("isAddingCollateral", true);
 
         await depositToTradeExecutor.mutateAsync({
+          account,
           token: collateral.address,
           amount: isXDai ? (snapshot.toBeAddedXDai ?? 0n) : snapshot.toBeAdded,
           tradeExecutor: tradeWallet,
@@ -433,6 +443,7 @@ export function usePredictRiskFlow({
 
       // execute trade
       await tradeExecutorPredictAll.mutateAsync({
+        account,
         quoteResult,
         tradeExecutor: tradeWallet,
         seerCreditsSwapQuote: sDaiToWXDaiData?.quote,
@@ -468,11 +479,17 @@ export function usePredictRiskFlow({
       const message = withDeposit(
         e instanceof Error ? formatError(e) : "",
         attemptRef.current,
+        ownerOf(e),
       );
       setFlag("error", message);
 
       const { deposited, traded } = attemptRef.current;
-      if (e instanceof MarketMovedError || deposited || traded) {
+      if (
+        e instanceof MarketMovedError ||
+        e instanceof AccountChangedError ||
+        deposited ||
+        traded
+      ) {
         // stays until the user acts: it says which estimates to look at again, or where their money is
         reset();
         setFlag("error", message);

@@ -176,9 +176,10 @@ Gas on Gnosis is usually cheap, but always keep a little xDAI for it. The **Acqu
 
 1. Click **Connect wallet** at the top right.
 2. Choose your wallet and approve the connection.
-3. If your wallet is on another network, the button shows **Switch to Gnosis**: click it.
 
 Once connected, the button shows your address (click it to see your account or disconnect), you can predict, and the Predict page shows your Trade Wallet.
+
+Your wallet can stay on another network while you read; a small dot beside your address shows that it is. What needs Gnosis, such as predicting or a deposit, shows **Switch to Gnosis** first.
 
 ---
 

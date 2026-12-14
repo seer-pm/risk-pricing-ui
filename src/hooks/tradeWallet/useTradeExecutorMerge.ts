@@ -1,22 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData, erc20Abi } from "viem";
 
 import { TradeExecutorAbi } from "@/contracts/abis/TradeExecutorAbi";
 import { gnosisRouterAbi, gnosisRouterAddress } from "@/generated";
 import { config } from "@/wagmiConfig";
 
+import { writeContract } from "@/utils/onGnosis";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 
 import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { invalidMarket, markets, parentMarket } from "@/consts/markets";
 
 interface MergeProps {
+  /** The account this was started with: the Trade Wallet is its own */
+  account: Address;
   tradeExecutor: Address;
   amount: bigint;
 }
 
-async function mergeFromTradeExecutor({ tradeExecutor, amount }: MergeProps) {
+async function mergeFromTradeExecutor({
+  account,
+  tradeExecutor,
+  amount,
+}: MergeProps) {
   const approveCalls = [
     ...markets.map((market) => ({
       to: market.underlyingToken,
@@ -48,6 +54,7 @@ async function mergeFromTradeExecutor({ tradeExecutor, amount }: MergeProps) {
   console.log({ calls });
 
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",

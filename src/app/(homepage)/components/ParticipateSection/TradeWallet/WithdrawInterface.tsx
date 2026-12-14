@@ -1,4 +1,4 @@
-import React, { FormEvent, useMemo, useState } from "react";
+import React, { FormEvent, useState } from "react";
 
 import { Form } from "@kleros/ui-components-library";
 import { Address } from "viem";
@@ -8,8 +8,12 @@ import { useWithdrawFromTradeExecutor } from "@/hooks/tradeWallet/useWithdrawFro
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
 import AmountInput from "@/components/AmountInput";
+import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 
+import { checkAmount } from "@/utils/amountCheck";
+
+import { DEFAULT_CHAIN } from "@/consts";
 import { Tokens, TokenType } from "@/consts/tokens";
 
 interface WithdrawInterfaceProps {
@@ -28,29 +32,40 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
 
   const { address: account } = useAccount();
 
-  const { data: balanceData } = useTokenBalance({
+  const { data: balanceToken, isError: isTokenUnreadable } = useTokenBalance({
     address: tradeExecutor,
     token: Tokens[selectedToken].address,
   });
-  const { data: balanceXDai } = useBalance({
+  const { data: balanceXDai, isError: isXDaiUnreadable } = useBalance({
+    chainId: DEFAULT_CHAIN.id,
     address: tradeExecutor,
   });
 
-  const balance = useMemo(() => {
-    if (selectedToken === TokenType.xDAI) {
-      return balanceXDai?.value ?? 0n;
-    }
-    return balanceData?.value ?? 0n;
-  }, [balanceXDai, balanceData, selectedToken]);
+  const isXDai = selectedToken === TokenType.xDAI;
+  const balance = (isXDai ? balanceXDai : balanceToken)?.value;
+  // the account pays the fee, not the Trade Wallet: all of its xDAI can go
+  const check = checkAmount({
+    amount,
+    balance,
+    unreadable: isXDai ? isXDaiUnreadable : isTokenUnreadable,
+  });
 
   const withdrawFromTradeExecutor = useWithdrawFromTradeExecutor(() => {
     setAmount(undefined);
     toggleIsOpen();
   });
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked =
+    !account ||
+    !tradeExecutor ||
+    withdrawFromTradeExecutor.isPending ||
+    check.isBlocked ||
+    balance === 0n;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!account || !amount) return;
+    if (isBlocked || !amount) return;
 
     withdrawFromTradeExecutor.mutate({
       account,
@@ -75,28 +90,25 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
             {...{ setSelectedToken, setAmount, selectedToken }}
             value={amount}
             isWithdraw
-            balance={balance}
+            balance={check.spendable}
+            problem={check.problem}
             inputProps={{ isReadOnly: withdrawFromTradeExecutor.isPending }}
           />
         </div>
 
         <DialogActions>
-          <KitButton
-            type="submit"
-            disabled={
-              withdrawFromTradeExecutor.isPending ||
-              (selectedToken === TokenType.xDAI
-                ? !balanceXDai
-                : !balanceData) ||
-              balance === 0n ||
-              // the input already says "Not enough balance", but the button
-              // still sent a transaction that could only revert
-              (amount ?? 0n) > balance
-            }
-            loading={withdrawFromTradeExecutor.isPending}
+          <GnosisAction
+            busy={withdrawFromTradeExecutor.isPending}
+            error={withdrawFromTradeExecutor.error}
           >
-            Withdraw
-          </KitButton>
+            <KitButton
+              type="submit"
+              disabled={isBlocked}
+              loading={withdrawFromTradeExecutor.isPending}
+            >
+              Withdraw
+            </KitButton>
+          </GnosisAction>
         </DialogActions>
       </Form>
     </KitDialog>

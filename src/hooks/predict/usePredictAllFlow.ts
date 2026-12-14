@@ -164,6 +164,7 @@ export function usePredictAllFlow({
         setFlag("isAddingSeerCredits", true);
 
         await depositToTradeExecutor.mutateAsync({
+          account,
           token: foresightCreditsAddress,
           amount: snapshot.initialToBeAddedSeerCredits,
           tradeExecutor: tradeWallet,
@@ -182,6 +183,7 @@ export function usePredictAllFlow({
         setFlag("isAddingCollateral", true);
 
         await depositToTradeExecutor.mutateAsync({
+          account,
           token: collateral.address,
           amount: isXDai
             ? (snapshot.initialToBeAddedXDai ?? 0n)
@@ -327,6 +329,7 @@ export function usePredictAllFlow({
           : 0n;
 
         await tradeExecutorPredictAll.mutateAsync({
+          account,
           marketsData: quotesPerMarket,
           tradeExecutor: tradeWallet!,
           mintAmount: chunkMintAmount,

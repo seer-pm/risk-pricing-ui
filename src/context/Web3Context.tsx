@@ -43,15 +43,15 @@ const appKitOptions: Parameters<typeof createAppKit>[0] & {
   features: {
     analytics: false,
   },
+  // Without this Reown covers every page with "Switch network" while the wallet is on another network. Reading
+  // needs no network; what does need Gnosis asks for it itself (utils/onGnosis).
+  allowUnsupportedChain: true,
   // wagmi also lists Ethereum, to look up ENS names, but a phone is asked for Gnosis only. Reown takes that gap
-  // for a network the session misses, and ended every QR-code session on the next page load. Now only a session
-  // that was not on Gnosis ends there, so its owner can connect another wallet.
-  isNewChainsStale: forgetOtherNetwork(
-    `eip155:${gnosis.id}`,
-    () => window.localStorage,
-  ),
+  // for a network the session misses, and ended every QR-code session on the next page load.
+  isNewChainsStale: false,
 };
 
+forgetOtherNetwork(`eip155:${gnosis.id}`, () => window.localStorage);
 createAppKit(appKitOptions);
 
 const config = wagmiAdapter.wagmiConfig as Config;
