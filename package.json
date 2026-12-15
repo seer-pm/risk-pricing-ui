@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint --fix",
     "test": "node --experimental-strip-types --test \"src/**/*.test.mjs\"",
+    "test:browser": "node --test --test-concurrency=1 \"e2e/*.test.mjs\"",
     "generate": "wagmi generate && yarn generate:gql",
     "generate:gql": "dotenv -e .env.local -- graphql-codegen"
   },
