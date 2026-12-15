@@ -5,11 +5,12 @@ import React, { type ReactNode, useLayoutEffect } from "react";
 import { gnosis } from "@reown/appkit/networks";
 import { createAppKit } from "@reown/appkit/react";
 import { configureRpcProviders } from "@swapr/sdk";
-import { hydrate } from "@wagmi/core";
+import { hydrate, watchAccount } from "@wagmi/core";
 import { cookieToInitialState, WagmiContext, type Config } from "wagmi";
 
 import { savedCookies, wagmiAdapter } from "@/wagmiConfig";
 
+import { createPressHold } from "@/utils/holdPresses";
 import { forgetOtherNetwork } from "@/utils/savedNetwork";
 
 import { reownProjectId, GNOSIS_RPC } from "@/consts";
@@ -73,6 +74,12 @@ export const sessionRestored = () => restored;
 export const startWallet = () => {
   if (started || typeof window === "undefined") return;
   started = true;
+  // Once for the whole page, before anything can switch: a double click on "Switch to Gnosis" must not press
+  // what takes its place (utils/holdPresses)
+  const holdPresses = createPressHold({ gnosis: gnosis.id, target: window });
+  watchAccount(config, {
+    onChange: (now, before) => holdPresses(now.chainId, before.chainId),
+  });
   const { onMount } = hydrate(config, {
     initialState: cookieToInitialState(config, savedCookies),
     reconnectOnMount: true,
