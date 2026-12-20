@@ -25,7 +25,8 @@ export interface BoardHistory {
 
 /**
  * Everything the board, asset, quarter and history pages draw, in one answer (/api/board). A null part could
- * not be read this time; the market and its prices are always there, or the request fails.
+ * not be read this time; the market and its prices are always there, or the request fails. When they can't be read
+ * now, the server sends its last answer for up to 15 minutes, with that answer's own `readAt`.
  */
 export interface BoardSnapshot {
   /** When the server read the prices, ISO: what the page prints as "Read ..." */
