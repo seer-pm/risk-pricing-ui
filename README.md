@@ -3,7 +3,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 ## How a page loads
 
 - The pages are static files on the CDN. Nothing in `src/app/layout.tsx` may read the request (cookies, headers), or every visit renders on the server again.
-- Every number on them comes from one call, `/api/board`: the server reads the market, solves the default risks and adds the Credora ratings, the history and the resolution. The CDN keeps a good answer for 1 minute, and for 14 more while it fetches the next one. Errors are never kept. `netlify/functions/keep-board-fresh.mts` asks for it every 10 minutes on the published site.
+- Every number on them comes from one call, `/api/board`: the server reads the market, solves the default risks and adds the Credora ratings, the history and the resolution. The CDN keeps a good answer for 1 minute, and for 14 more while it fetches the next one. Errors are never kept. A source that doesn't answer within 6 seconds, or fails for a passing reason, is read once more; if the market or its price feed still fails, the server sends what it last read, with that read's time, until it is 15 minutes old, and then an error. `netlify/functions/keep-board-fresh.mts` asks for it every 10 minutes on the published site.
 - Seer's price feed answers with its stored copy, which can be older than the request, so the server also reads each pool's price now (`livePrices.ts`). With both, a price is never more than 15 minutes old. If the pools can't be read, the feed's copy is used, that answer is kept for 30 seconds only, and its prices can be older.
 - After a reader's own trade, the page says that its numbers are from before it, and keeps asking until they are newer (`boardFreshness.ts`).
 - The wallet code (wagmi, AppKit) is most of the script. It loads after the board, or at once for a reader whose wallet is about to come back. Anything that uses a wagmi hook goes inside a `Web3Context`, loaded with `import()` (see `WalletSlot.tsx`). Predict is the one page that loads it directly.
@@ -60,7 +60,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 }
 ```
 
-All probabilities are fractions in [0, 1]. If an upstream source fails, the endpoint returns `502` with `{ "error": "…" }`.
+All probabilities are fractions in [0, 1]. If an upstream source fails twice in a row, the endpoint returns `502` with `{ "error": "…" }`.
 
 ### Markets
 

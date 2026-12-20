@@ -21,3 +21,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   kit update or a new spinner.
 - `e2e/trade-result.test.mjs` runs the trade dialogs on a private copy of Gnosis. It is skipped unless `ANVIL` names the
   anvil program; run it after any change to how a transaction is sent or reported.
+- Run `e2e/board-outage.test.mjs` (after `yarn build`) when you change what `/api/board` reads. It fails each source in
+  turn against the built server, with nothing real called.
+- risk.seer.pm's Netlify project (`risk-pricing-ui`) is in the team account, not the manager's: the CLI reads its
+  settings and deploys, but `logs` answers "Unauthorized". Someone with access to the team reads the function logs.

@@ -22,6 +22,7 @@ import {
   solveProbsSync,
 } from "./impliedProbsCore";
 import { assertWholeFeed, withLivePrices } from "./livePrices";
+import { readUpstream } from "./readUpstream";
 import {
   buildGrid,
   buildPriceMatrix,
@@ -146,16 +147,15 @@ const readLivePools = async (chartData: PoolHourData[][]) => {
 
 export async function fetchMarketInputs(marketId: Address) {
   const [rawMarket, feed] = await Promise.all([
-    fetch(`${SEER_FUNCTIONS}/get-market`, {
+    readUpstream<SerializedMarket>("Market", `${SEER_FUNCTIONS}/get-market`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chainId: gnosis.id, id: marketId }),
-      cache: "no-store",
-    }).then((res) => asJson(res, "Market") as Promise<SerializedMarket>),
-    fetch(
+    }),
+    readUpstream<PoolHourData[][]>(
+      "Market chart",
       `${SEER_FUNCTIONS}/market-chart?marketId=${marketId}&chainId=${gnosis.id}`,
-      { cache: "no-store" },
-    ).then((res) => asJson(res, "Market chart") as Promise<PoolHourData[][]>),
+    ),
   ]);
   const market = deserializeMarket(rawMarket);
   assertWholeFeed(feed, market.wrappedTokens.length);
