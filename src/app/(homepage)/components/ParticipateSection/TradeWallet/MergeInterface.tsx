@@ -13,6 +13,7 @@ import { useTokensBalances } from "@/hooks/useTokenBalances";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
+import { TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue, isUndefined } from "@/utils";
 import { checkAmount, completeSets, refuseMinus } from "@/utils/amountCheck";
@@ -49,7 +50,6 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
 
   const tradeExecutorMerge = useTradeExecutorRiskMarketMerge(() => {
     setAmount(undefined);
-    toggleIsOpen();
   });
 
   // The button's own stops. Enter submits without the button, so they are checked there as well.
@@ -75,6 +75,28 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
   const handleMaxClick = () => {
     if (!isUndefined(check.spendable)) setAmount(check.spendable);
   };
+
+  const { data: sent, variables: order } = tradeExecutorMerge;
+  if (sent && order) {
+    const value = formatValue(order.amount);
+    return (
+      <KitDialog
+        isOpen={isOpen}
+        onClose={toggleIsOpen}
+        title="Merge project tokens"
+      >
+        <TxDone
+          title="Merged"
+          rows={[
+            { label: "You gave", value: `${value} of each project token` },
+            { label: "You received", value: `${value} sDAI` },
+          ]}
+          hashes={[sent.hash]}
+          onDone={toggleIsOpen}
+        />
+      </KitDialog>
+    );
+  }
 
   return (
     <KitDialog
@@ -119,6 +141,10 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
           />
         </div>
 
+        <TxStatus
+          busy={tradeExecutorMerge.isPending}
+          error={tradeExecutorMerge.error}
+        />
         <DialogActions>
           <GnosisAction
             busy={tradeExecutorMerge.isPending}

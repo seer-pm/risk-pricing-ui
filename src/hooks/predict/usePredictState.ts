@@ -18,6 +18,13 @@ export interface PredictState {
   frozenToBeAdded?: bigint;
   frozenToBeAddedSeerCredits?: bigint;
   error?: string;
+  /** The transaction the error is about, when there is one to look up */
+  errorHash?: string;
+  /** What the prediction moved, and its transactions */
+  receipt?: {
+    rows: { label: string; value: string }[];
+    hashes: string[];
+  };
   isSending: boolean;
 }
 
@@ -37,6 +44,8 @@ const initialState: PredictState = {
   frozenToBeAddedSeerCredits: undefined,
   createdTradeWallet: undefined,
   error: undefined,
+  errorHash: undefined,
+  receipt: undefined,
 };
 
 type Action =

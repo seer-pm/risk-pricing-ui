@@ -24,6 +24,7 @@ import { GetQuotesResult } from "@/utils/getQuotes";
 import { writeContract } from "@/utils/onGnosis";
 import { getMinimumAmountOut } from "@/utils/swapr";
 import { restIsWith } from "@/utils/tradeStops";
+import { txProblem, UnconfirmedError } from "@/utils/txProblem";
 import { waitForTransaction } from "@/utils/waitForTransaction";
 import { AccountChangedError } from "@/utils/walletGuard";
 
@@ -330,22 +331,30 @@ async function predictRiskOutcomesFromTradeExecutor({
   });
   const chunks = chunkSteps(steps);
 
-  let result;
+  const landed = [];
   for (let i = 0; i < chunks.length; i++) {
     if (chunks.length > 1) onProgress?.(i + 1, chunks.length);
     try {
-      result = await executeCalls(account, tradeExecutor, chunks[i]);
+      landed.push(await executeCalls(account, tradeExecutor, chunks[i]));
     } catch (e) {
       // the earlier transactions are final, so say where things stand rather
       // than leaving the user to guess from a bare revert reason
       if (i === 0) throw e;
-      const reason = e instanceof Error ? formatError(e) : undefined;
+      const reason = txProblem(
+        e,
+        e instanceof Error ? formatError(e) : undefined,
+      ).message;
+      if (e instanceof UnconfirmedError)
+        throw new UnconfirmedError(
+          e.hash,
+          `${reason}\n${i} of ${chunks.length} transactions went through before it and the rest were not sent.`,
+        );
       throw new Error(
-        `${reason ?? "Transaction failed."}\n${i} of ${chunks.length} transactions went through and the rest were not sent. ${e instanceof AccountChangedError ? restIsWith(e.owner) : "Nothing is lost: the tokens and sDAI are in your Trade Wallet, and you can predict again to finish."}`,
+        `${reason}\n${i} of ${chunks.length} transactions went through and the rest were not sent. ${e instanceof AccountChangedError ? restIsWith(e.owner) : "Nothing is lost: the tokens and sDAI are in your Trade Wallet, and you can predict again to finish."}`,
       );
     }
   }
-  return result;
+  return landed;
 }
 
 export const useTradeExecutorPredictRiskOutcomes = (

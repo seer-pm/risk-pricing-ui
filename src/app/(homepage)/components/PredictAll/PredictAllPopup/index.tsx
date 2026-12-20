@@ -21,6 +21,7 @@ import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import { PredictAmountSection } from "@/components/Predict/PredictAmountSection";
 import PredictSteps from "@/components/Predict/PredictSteps";
 import { ScrollFade } from "@/components/ScrollFade";
+import { SentNote } from "@/components/TxStatus";
 
 import { isUndefined } from "@/utils";
 
@@ -215,6 +216,8 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     chunkProgressMessage,
     isSending,
     error,
+    errorHash,
+    receipt,
     frozenToBeAdded,
     frozenToBeAddedSeerCredits,
     tradeExecutorPredictAll,
@@ -248,8 +251,8 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     <KitDialog
       isOpen={isOpen}
       onClose={
-        // After a prediction whose notes are showing, closing is "Done"; before it, "Cancel"
-        isPredictionSuccessful && tradeNotes?.length
+        // After a prediction closing is "Done"; before it, "Cancel"
+        isPredictionSuccessful
           ? finish
           : () => {
               toggleIsOpen();
@@ -302,14 +305,17 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
               tradeNotes,
               isMakingPrediction: tradeExecutorPredictAll.isPending,
               error,
+              errorHash,
+              receipt,
             }}
           />
+          <SentNote busy={isSending} />
         </ScrollFade>
 
         <DialogActions className="is-sticky">
-          {isPredictionSuccessful && tradeNotes?.length ? (
-            // The prediction is in; the popup only stayed open so the notes
-            // above could be read. Offering "Predict" again here would send
+          {isPredictionSuccessful ? (
+            // The prediction is in; the popup only stays open so what it
+            // moved can be read. Offering "Predict" again here would send
             // a second trade.
             <KitButton onClick={finish}>Done</KitButton>
           ) : (

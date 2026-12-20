@@ -10,7 +10,9 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import AmountInput from "@/components/AmountInput";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
+import { TxDone, TxStatus } from "@/components/TxStatus";
 
+import { formatValue } from "@/utils";
 import { checkAmount } from "@/utils/amountCheck";
 
 import { DEFAULT_CHAIN } from "@/consts";
@@ -52,7 +54,6 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
 
   const withdrawFromTradeExecutor = useWithdrawFromTradeExecutor(() => {
     setAmount(undefined);
-    toggleIsOpen();
   });
 
   // The button's own stops. Enter submits without the button, so they are checked there as well.
@@ -76,6 +77,25 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
     });
   };
 
+  const { data: sent, variables: order } = withdrawFromTradeExecutor;
+  if (sent && order) {
+    // what is sent on from the Trade Wallet arrives whole
+    const value = `${formatValue(order.amounts[0])} ${selectedToken}`;
+    return (
+      <KitDialog isOpen={isOpen} onClose={toggleIsOpen} title="Withdraw">
+        <TxDone
+          title="Withdrawn"
+          rows={[
+            { label: "From your Trade Wallet", value },
+            { label: "Received in your account", value },
+          ]}
+          hashes={[sent.hash]}
+          onDone={toggleIsOpen}
+        />
+      </KitDialog>
+    );
+  }
+
   return (
     <KitDialog
       isOpen={isOpen}
@@ -96,6 +116,10 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
           />
         </div>
 
+        <TxStatus
+          busy={withdrawFromTradeExecutor.isPending}
+          error={withdrawFromTradeExecutor.error}
+        />
         <DialogActions>
           <GnosisAction
             busy={withdrawFromTradeExecutor.isPending}

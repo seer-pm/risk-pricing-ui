@@ -10,8 +10,11 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import AmountInput from "@/components/AmountInput";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
+import { TxDone, TxStatus } from "@/components/TxStatus";
 
+import { formatValue } from "@/utils";
 import { checkAmount, XDAI_KEPT_FOR_FEE } from "@/utils/amountCheck";
+import { netMoves } from "@/utils/txMoves";
 
 import { collateral, DEFAULT_CHAIN } from "@/consts";
 import { TokenType } from "@/consts/tokens";
@@ -46,7 +49,6 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
   });
 
   const depositToTradeExecutor = useDepositToTradeExecutor(() => {
-    toggleIsOpen();
     setAmount(undefined);
     refetchXDai();
   });
@@ -79,6 +81,32 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
     });
   };
 
+  const { data: sent, variables: order } = depositToTradeExecutor;
+  if (sent && order) {
+    const added = netMoves([sent.receipt], tradeExecutor).get(
+      collateral.address.toLowerCase(),
+    );
+    return (
+      <KitDialog isOpen={isOpen} onClose={toggleIsOpen} title="Deposit">
+        <TxDone
+          title="Deposited"
+          rows={[
+            {
+              label: "From your account",
+              value: `${formatValue(order.amount)} ${order.isXDai ? "xDAI" : "sDAI"}`,
+            },
+            {
+              label: "Added to your Trade Wallet",
+              value: `${formatValue(added ?? 0n)} sDAI`,
+            },
+          ]}
+          hashes={[sent.hash]}
+          onDone={toggleIsOpen}
+        />
+      </KitDialog>
+    );
+  }
+
   return (
     <KitDialog
       isOpen={isOpen}
@@ -97,6 +125,10 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
           />
         </div>
 
+        <TxStatus
+          busy={depositToTradeExecutor.isPending}
+          error={depositToTradeExecutor.error}
+        />
         <DialogActions>
           <GnosisAction
             busy={depositToTradeExecutor.isPending}
