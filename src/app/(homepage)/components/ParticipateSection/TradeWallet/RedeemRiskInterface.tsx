@@ -10,8 +10,12 @@ import { useTokensBalances } from "@/hooks/useTokenBalances";
 
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
+import { TxDone, TxStatus } from "@/components/TxStatus";
 
-import { isUndefined } from "@/utils";
+import { formatValue, isUndefined } from "@/utils";
+import { netMoves } from "@/utils/txMoves";
+
+import { collateral } from "@/consts";
 
 interface RedeemRiskInterfaceProps {
   isOpen: boolean;
@@ -79,9 +83,7 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
     return total < 0.01 ? "<0.01" : total.toFixed(2);
   }, [positionsToRedeem, payoutFractions]);
 
-  const redeemRiskFromTradeExecutor = useRedeemRiskToTradeExecutor(() => {
-    toggleIsOpen();
-  });
+  const redeemRiskFromTradeExecutor = useRedeemRiskToTradeExecutor();
 
   const handleRedeem = () => {
     if (!account || isUndefined(positionsToRedeem)) return;
@@ -103,6 +105,31 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
         ? `You can redeem your outcome tokens for up to ${totalValue ?? "0.00"} sDAI.`
         : "Nothing to redeem.";
 
+  const { data: sent, variables: order } = redeemRiskFromTradeExecutor;
+  if (sent && order) {
+    const moves = netMoves([sent.receipt], tradeExecutor);
+    const given = order.amounts.reduce((sum, amount) => sum + amount, 0n);
+    return (
+      <KitDialog isOpen={isOpen} onClose={toggleIsOpen} title="Redeem tokens">
+        <TxDone
+          title="Redeemed"
+          rows={[
+            {
+              label: "You gave",
+              value: `${formatValue(given)} outcome tokens`,
+            },
+            {
+              label: "Added to your Trade Wallet",
+              value: `${formatValue(moves.get(collateral.address.toLowerCase()) ?? 0n)} sDAI`,
+            },
+          ]}
+          hashes={[sent.hash]}
+          onDone={toggleIsOpen}
+        />
+      </KitDialog>
+    );
+  }
+
   return (
     <KitDialog
       isOpen={isOpen}
@@ -111,6 +138,10 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
       dismissible={!redeemRiskFromTradeExecutor.isPending}
     >
       <p>{statusMessage}</p>
+      <TxStatus
+        busy={redeemRiskFromTradeExecutor.isPending}
+        error={redeemRiskFromTradeExecutor.error}
+      />
       <DialogActions>
         <GnosisAction
           busy={redeemRiskFromTradeExecutor.isPending}

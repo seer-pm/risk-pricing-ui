@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Address } from "viem";
@@ -28,6 +28,8 @@ import {
 import { riskTargets } from "@/utils/riskTargets";
 import { turnedMessage } from "@/utils/tradeDirection";
 import { withDeposit } from "@/utils/tradeStops";
+import { netMoves } from "@/utils/txMoves";
+import { txProblem, UnconfirmedError } from "@/utils/txProblem";
 import { AccountChangedError } from "@/utils/walletGuard";
 
 import { collateral } from "@/consts";
@@ -66,6 +68,16 @@ interface UsePredictAllFlowArgs {
 /** Whose Trade Wallet it is, once the wallet is on another account */
 const ownerOf = (e: unknown) =>
   e instanceof AccountChangedError ? e.owner : undefined;
+
+/** "12.00 AAVE, 3.00 MKR and 5 more", the largest first */
+const tokenList = (tokens: { name: string; amount: bigint }[]) => {
+  const sorted = [...tokens].sort((a, b) => (b.amount > a.amount ? 1 : -1));
+  const named = sorted
+    .slice(0, 2)
+    .map(({ name, amount }) => `${formatValue(amount)} ${name}`)
+    .join(", ");
+  return sorted.length > 2 ? `${named} and ${sorted.length - 2} more` : named;
+};
 
 /** The live pools disagree with the page about which way a trade goes */
 class MarketMovedError extends Error {}
@@ -109,8 +121,6 @@ export function usePredictRiskFlow({
   // against pool state the first one is about to invalidate, so its buy leg
   // reverts on slippage after the whole batch has already executed.
   const isSubmittingRef = useRef(false);
-  // the delayed clean-up after a failure must not fire into a later attempt
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout>>();
   // what the attempt under way has already done on chain, for the message if it stops
   const attemptRef = useRef({ deposited: false, traded: false });
 
@@ -123,28 +133,6 @@ export function usePredictRiskFlow({
   const createTradeExecutor = useCreateTradeExecutor();
   const depositToTradeExecutor = useDepositToTradeExecutor(() => {});
   const tradeExecutorPredictAll = useTradeExecutorPredictRiskOutcomes();
-
-  useEffect(() => {
-    const err =
-      createTradeExecutor.error ??
-      depositToTradeExecutor.error ??
-      tradeExecutorPredictAll.error;
-
-    if (err) {
-      setFlag(
-        "error",
-        withDeposit(formatError(err), attemptRef.current, ownerOf(err)),
-      );
-      createTradeExecutor.reset();
-      depositToTradeExecutor.reset();
-      tradeExecutorPredictAll.reset();
-    }
-  }, [
-    createTradeExecutor.error,
-    depositToTradeExecutor.error,
-    tradeExecutorPredictAll.error,
-    setFlag,
-  ]);
 
   const hasDepositCollateral = useMemo(() => {
     return (sDAIDepositAmount ?? 0n) + (toBeAddedSeerCredits ?? 0n) > 0n;
@@ -240,8 +228,8 @@ export function usePredictRiskFlow({
       return;
     }
 
-    clearTimeout(resetTimerRef.current);
     setFlag("error", undefined);
+    setFlag("errorHash", undefined);
     setFlag("tradeNotes", undefined);
     setFlag("isSending", true);
     isSubmittingRef.current = true;
@@ -442,7 +430,7 @@ export function usePredictRiskFlow({
       }
 
       // execute trade
-      await tradeExecutorPredictAll.mutateAsync({
+      const landed = await tradeExecutorPredictAll.mutateAsync({
         account,
         quoteResult,
         tradeExecutor: tradeWallet,
@@ -464,39 +452,52 @@ export function usePredictRiskFlow({
       markTraded();
       forgetPredictedFrom();
       setFlag("chunkProgressMessage", undefined);
-      setFlag("isPredictionSuccessful", true);
-
-      if (notes.length > 0) {
-        // stays open until the user has read it; the popup calls finish()
-        setFlag("tradeNotes", notes);
-      } else {
-        // close + reset
-        setTimeout(finish, 1000);
-      }
-    } catch (e) {
-      setFlag("isProcessingMarkets", false);
-      setFlag("chunkProgressMessage", undefined);
-      const message = withDeposit(
-        e instanceof Error ? formatError(e) : "",
-        attemptRef.current,
-        ownerOf(e),
+      const moves = netMoves(
+        landed.map(({ receipt }) => receipt),
+        tradeWallet,
       );
-      setFlag("error", message);
-
-      const { deposited, traded } = attemptRef.current;
-      if (
-        e instanceof MarketMovedError ||
-        e instanceof AccountChangedError ||
-        deposited ||
-        traded
-      ) {
-        // stays until the user acts: it says which estimates to look at again, or where their money is
-        reset();
-        setFlag("error", message);
-        return;
-      }
-      // reset state later if user doesn't act
-      resetTimerRef.current = setTimeout(() => reset(), 10000);
+      const moved = [
+        { name: "sDAI", address: collateral.address },
+        { name: "Foresight Credits", address: foresightCreditsAddress },
+        ...outcomes.map(({ outcome, outcomeId }) => ({
+          name: outcome,
+          address: outcomeId,
+        })),
+      ].map(({ name, address }) => ({
+        name,
+        amount: moves.get(address.toLowerCase()) ?? 0n,
+      }));
+      const paid = moved
+        .filter(({ amount }) => amount < 0n)
+        .map(({ name, amount }) => ({ name, amount: -amount }));
+      const received = moved.filter(({ amount }) => amount > 0n);
+      setFlag("receipt", {
+        rows: [
+          { label: "You paid", tokens: paid },
+          { label: "You received", tokens: received },
+        ]
+          .filter(({ tokens }) => tokens.length > 0)
+          .map(({ label, tokens }) => ({ label, value: tokenList(tokens) })),
+        hashes: landed.map(({ hash }) => hash),
+      });
+      // It stays open until the user has read it: the popup calls finish()
+      setFlag("tradeNotes", notes);
+      setFlag("isPredictionSuccessful", true);
+    } catch (e) {
+      const { message, hash } = txProblem(
+        e,
+        e instanceof Error ? formatError(e) : undefined,
+      );
+      // Every step stops, and the message stays until the user acts
+      reset();
+      setFlag("errorHash", hash);
+      setFlag(
+        "error",
+        // "predict again" is the wrong advice while this one can still go through
+        e instanceof UnconfirmedError
+          ? message
+          : withDeposit(message, attemptRef.current, ownerOf(e)),
+      );
     } finally {
       setFlag("isSending", false);
       isSubmittingRef.current = false;

@@ -203,6 +203,63 @@ html[data-wallet] .rl-wallet-back {
   gap: var(--space-3);
   padding: var(--space-2) 0;
 }
+/* What became of a transaction (TxStatus): under way, failed, or what it moved */
+.rl-tx {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.rl-tx p {
+  margin: 0;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.rl-tx.is-neg {
+  background: var(--neg-soft);
+}
+.rl-tx.is-neg p {
+  color: var(--neg);
+}
+.rl-tx.is-pos {
+  background: var(--pos-soft);
+}
+.rl-tx .rl-tx-h {
+  color: var(--pos);
+  font-weight: var(--fw-medium);
+}
+.rl-tx dl {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  margin: 0;
+}
+.rl-tx dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.rl-tx dt {
+  flex: none;
+  color: var(--text-2);
+}
+.rl-tx dd {
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.rl-tx-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* A busy button: the Kleros Button's spinner, in the button's own colour */
 .rl-btn-spin {
   width: 14px;
@@ -216,11 +273,6 @@ html[data-wallet] .rl-wallet-back {
 @keyframes rl-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rl-btn-spin {
-    animation-duration: 2.4s;
   }
 }
 /* The CSV columns, as a quiet code sample */
@@ -438,13 +490,6 @@ html[data-wallet] .rl-wallet-back {
   /* Phones trade from the bottom sheet, not a side card */
   .rl-skel-side {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rl-skel .ef-skel-bar,
-  .rl-skel .ef-skel-row,
-  .rl-skel-qs {
-    animation: none;
   }
 }
 

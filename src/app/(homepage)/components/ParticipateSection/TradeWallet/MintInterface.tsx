@@ -11,6 +11,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
+import { TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue, isUndefined } from "@/utils";
 import { checkAmount, refuseMinus } from "@/utils/amountCheck";
@@ -44,7 +45,6 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
 
   const tradeExecutorSplit = useTradeExecutorRiskMarketSplit(() => {
     setAmount(undefined);
-    toggleIsOpen();
   });
 
   // The button's own stops. Enter submits without the button, so they are checked there as well.
@@ -69,6 +69,28 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
   const handleMaxClick = () => {
     if (!isUndefined(check.spendable)) setAmount(check.spendable);
   };
+
+  const { data: sent, variables: order } = tradeExecutorSplit;
+  if (sent && order) {
+    const value = formatValue(order.amount);
+    return (
+      <KitDialog
+        isOpen={isOpen}
+        onClose={toggleIsOpen}
+        title="Mint project tokens"
+      >
+        <TxDone
+          title="Minted"
+          rows={[
+            { label: "You paid", value: `${value} sDAI` },
+            { label: "You received", value: `${value} of each project token` },
+          ]}
+          hashes={[sent.hash]}
+          onDone={toggleIsOpen}
+        />
+      </KitDialog>
+    );
+  }
 
   return (
     <KitDialog
@@ -113,6 +135,10 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
           />
         </div>
 
+        <TxStatus
+          busy={tradeExecutorSplit.isPending}
+          error={tradeExecutorSplit.error}
+        />
         <DialogActions>
           <GnosisAction
             busy={tradeExecutorSplit.isPending}

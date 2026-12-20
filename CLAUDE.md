@@ -16,3 +16,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - When testing QR-code wallets with a pretend WalletConnect phone in Node:
   - run each case in its own process;
   - at phone width, turn touch emulation off so Reown shows the QR code.
+- A loading animation must also turn with "reduce motion" on. The kit stops every animation after one turn there, from
+  the base layer, so the exception goes in that same layer (`src/app/globals.css`). Run `e2e/spinners.test.mjs` after a
+  kit update or a new spinner.
+- `e2e/trade-result.test.mjs` runs the trade dialogs on a private copy of Gnosis. It is skipped unless `ANVIL` names the
+  anvil program; run it after any change to how a transaction is sent or reported.

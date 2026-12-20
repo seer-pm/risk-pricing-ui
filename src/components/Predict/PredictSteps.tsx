@@ -11,6 +11,7 @@ import CloseOutline from "@/assets/svg/close-circle.svg";
 import { formatValue, isUndefined, shortenAddress } from "@/utils";
 
 import Spinner from "../Spinner";
+import { TxLink, TxReceipt } from "../TxStatus";
 
 type TimelineItem = React.ComponentProps<
   typeof CustomTimeline
@@ -32,6 +33,8 @@ interface IPredictSteps {
   chunkProgressMessage?: string;
   tradeNotes?: string[];
   error?: string;
+  errorHash?: string;
+  receipt?: Omit<React.ComponentProps<typeof TxReceipt>, "title">;
 }
 
 const PredictSteps: React.FC<IPredictSteps> = ({
@@ -50,6 +53,8 @@ const PredictSteps: React.FC<IPredictSteps> = ({
   chunkProgressMessage,
   tradeNotes,
   error,
+  errorHash,
+  receipt,
 }) => {
   const predictionProgressText = useMemo(() => {
     if (isMakingPrediction) return "Making prediction...";
@@ -147,7 +152,10 @@ const PredictSteps: React.FC<IPredictSteps> = ({
 
     if (!isUndefined(error)) {
       steps.push({
-        title: "Prediction failed!",
+        // one that can still go through has not failed
+        title: error.startsWith("Sent, but not confirmed")
+          ? "Not confirmed yet"
+          : "Prediction failed!",
         subtitle: (
           // Below the fold, with "Predict" ready again: bring it into view, above the sticky buttons (scroll-mb)
           <span
@@ -157,6 +165,12 @@ const PredictSteps: React.FC<IPredictSteps> = ({
             className="scroll-mb-36 break-words whitespace-pre-wrap"
           >
             {error}
+            {errorHash ? (
+              <>
+                {"\n"}
+                <TxLink hash={errorHash} />
+              </>
+            ) : null}
           </span>
         ) as unknown as string,
         variant: "#ca2314",
@@ -181,6 +195,7 @@ const PredictSteps: React.FC<IPredictSteps> = ({
     isLoadingQuotes,
     tradeNotes,
     error,
+    errorHash,
   ]);
 
   return (
@@ -194,6 +209,15 @@ const PredictSteps: React.FC<IPredictSteps> = ({
           "[&_li>div:nth-child(1)>div]:border-l-klerosUIComponentsPrimaryBlue [&_li>div:nth-child(1)>div]:my-2",
         )}
       />
+      {receipt ? (
+        // Below the steps: bring it into view, above the sticky buttons
+        <div
+          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+          className="w-full scroll-mb-36"
+        >
+          <TxReceipt title="Prediction made" {...receipt} />
+        </div>
+      ) : null}
     </div>
   );
 };

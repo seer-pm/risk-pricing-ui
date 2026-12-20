@@ -26,6 +26,39 @@
   }
 }
 
+/* Waiting must look like waiting. With "reduce motion" on (Windows: Animation effects off) the kit lets every
+   animation run once and then stop, with !important from its base layer, which beats every later layer. So what
+   shows that something is loading is kept turning, slowly, from that same layer. e2e/spinners.test.mjs checks it. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    .animate-spin {
+      animation: spin 1.6s linear infinite !important;
+    }
+    .loader,
+    .ef-btn.is-loading::before {
+      animation: ef-spin 1.6s linear infinite !important;
+    }
+    .rl-btn-spin {
+      animation: rl-spin 1.6s linear infinite !important;
+    }
+    .animate-pulse {
+      animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+    }
+    /* The Kleros library's: the ring of a timeline step under way, and its busy button */
+    .animate-loading {
+      animation: loading 3s ease-in-out infinite !important;
+    }
+    .animate-breathing {
+      animation: breathe 3s ease-out infinite !important;
+    }
+    .rl-skel .ef-skel-bar,
+    .rl-skel .ef-skel-row,
+    .rl-skel-qs {
+      animation: t-skel-pulse 3s ease-in-out infinite !important;
+    }
+  }
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* The app's older Tailwind names, for the components that predate the redesign; each is a winner token */
@@ -140,11 +173,6 @@
     border: 2px solid var(--text-3);
     border-right-color: transparent;
     animation: ef-spin 700ms linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .loader {
-      animation: none;
-    }
   }
 
   .hover-short-transition {
