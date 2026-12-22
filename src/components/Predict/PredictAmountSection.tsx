@@ -82,7 +82,7 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
             title="Note"
             variant="info"
             msg={
-              "Since you've already made a prediction, you can change it even without adding extra capital."
+              "You already have a prediction here. You can change it without adding money."
             }
             className={clsx(
               "[&_small]:text-klerosUIComponentsSecondaryText mb-3 p-2 py-3 [&_small]:text-xs",

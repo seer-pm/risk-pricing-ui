@@ -176,7 +176,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
               {currentEmail
                 ? user?.email_verified
                   ? "Your email is already verified on Seer — just hit Subscribe to follow this market. No new verification needed."
-                  : "Your saved Seer email is prefilled below, but it hasn't been verified yet — we'll send you a new verification link when you subscribe."
+                  : "This is your email on Seer. It is not verified yet. When you subscribe, we send you a new link to verify it."
                 : "Enter your email to get notified when this market receives a new answer or is resolved."}
             </p>
             {emailForm}
@@ -187,14 +187,13 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
         return (
           <div className="flex flex-col gap-4">
             <p className="text-klerosUIComponentsSecondaryText text-sm">
-              Your email{" "}
+              We sent a link to{" "}
               <span className="text-klerosUIComponentsPrimaryText font-semibold">
                 {user?.email}
-              </span>{" "}
-              hasn&apos;t been verified yet. A verification link was sent to
-              your inbox — the confirmation page opens on Seer (app.seer.pm).
-              You&apos;ll start receiving notifications once verified. No email
-              in sight? Use Resend.
+              </span>
+              . Click it to verify your email. It opens a page on Seer
+              (app.seer.pm), and after that you get the notifications. Nothing
+              there? Use Resend.
             </p>
             {resendVerification.isSuccess ? (
               <p className="text-klerosUIComponentsSuccess text-sm">

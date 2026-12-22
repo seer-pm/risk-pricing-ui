@@ -60,8 +60,9 @@ export default function Predict() {
         <div>
           <h1 className="rp-h1">Set your estimates.</h1>
           <p className="rp-sub">
-            Move any asset to the yearly default risk you believe. One trade
-            wallet carries every estimate, and one transaction sends them all.
+            Move any asset to the yearly default risk you believe. Then send all
+            your estimates in one go, from one trade wallet. Your wallet may ask
+            you to confirm more than once.
           </p>
           <QuarterLine />
         </div>
@@ -145,7 +146,7 @@ export default function Predict() {
                 </div>
                 <p className="rl-pred-note">
                   {hasPredictions
-                    ? "Every estimate you moved goes in one transaction."
+                    ? "All the estimates you moved are sent in one go. Your wallet may ask you to confirm more than once."
                     : "Move a slider away from the market estimate to make a prediction."}
                 </p>
                 {hasPredictions ? (

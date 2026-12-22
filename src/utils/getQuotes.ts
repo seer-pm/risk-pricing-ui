@@ -195,7 +195,7 @@ export const getQuotes = async ({
   if (!totalCollateral) {
     throw new Error(
       withMarketContext(
-        "Quote Error: Not enough collateral. Could not acquire enough collateral to find buy quotes",
+        "This amount is too small to find a price, so no trade was sent. Try a larger amount",
         marketName,
       ),
     );
@@ -292,7 +292,9 @@ export const getSDaiToWXdaiData = async (account: Address, amount?: bigint) => {
   });
 
   if (!quoteSDaiToWXDai) {
-    throw new Error("No route found for sDAI <> WXDAI");
+    throw new Error(
+      "No price was found to swap sDAI to xDAI, so nothing was sent. Try again in a minute.",
+    );
   }
 
   const minWXDaiReceived = await getMinimumAmountOut(quoteSDaiToWXDai);
@@ -306,7 +308,9 @@ export const getSDaiToWXdaiData = async (account: Address, amount?: bigint) => {
     throw e;
   });
   if (!quoteWXDaiToSDai) {
-    throw new Error("No route found for WXDAI <> sDAI");
+    throw new Error(
+      "No price was found to swap xDAI to sDAI, so nothing was sent. Try again in a minute.",
+    );
   }
   const minSDaiReceived = await getMinimumAmountOut(quoteWXDaiToSDai);
 

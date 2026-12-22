@@ -6,7 +6,7 @@ import { pageMetadata } from "@/consts/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Predict",
   description:
-    "Set the yearly default risk you believe for any of Riskline's DeFi assets, and send every estimate in one transaction.",
+    "Set the yearly default risk you believe for any of Riskline's DeFi assets, and send all your estimates in one go.",
   path: "/predict",
 });
 

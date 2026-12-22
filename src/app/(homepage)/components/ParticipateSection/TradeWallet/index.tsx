@@ -60,10 +60,7 @@ export const TradeWallet = () => {
               <div className="flex flex-col items-start gap-1.5">
                 <div className="flex items-center gap-2">
                   <WalletIcon className="" />
-                  <WithHelpTooltip
-                    tooltipMsg={`Trade wallet allows you to make multiple predictions 
-                                and related actions in a single transaction.`}
-                  >
+                  <WithHelpTooltip tooltipMsg="Your trade wallet holds the money you predict with. With it you can send many predictions in one go.">
                     <h3 className="text-klerosUIComponentsPrimaryText text-base font-semibold">
                       Trade Wallet
                     </h3>
@@ -142,7 +139,7 @@ export const TradeWallet = () => {
               {/* A label and its value, not two nested heading levels - the
                   value used to be an h4 twice the size of its own h3. */}
               <p className="text-klerosUIComponentsSecondaryText text-sm font-medium">
-                sDai Balance
+                sDAI Balance
               </p>
               <p className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
                 {isBalanceLoading ? (

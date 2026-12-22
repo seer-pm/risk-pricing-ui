@@ -38,7 +38,7 @@ const Body: React.FC<{
       </div>
       <p className="rl-trade-note">
         Drag to the yearly default risk you believe. Estimates you set for other
-        assets on Predict go in the same transaction.
+        assets on Predict are sent together with this one.
       </p>
       <div className="rl-trade-slider">
         <PredictionSlider outcome={outcome} />

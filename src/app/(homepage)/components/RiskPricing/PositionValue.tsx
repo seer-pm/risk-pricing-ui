@@ -78,11 +78,11 @@ const PositionValue: React.FC<IPositionValue> = ({
           <>
             <p className="text-klerosUIComponentsPrimaryText justify-center text-sm">
               <span className="font-bold">
-                {formatValue(balance ?? 0n, 18)} {symbol} &nbsp;
+                {formatValue(balance ?? 0n, 18)} {symbol} outcome tokens &nbsp;
               </span>
               ~{formatUsd(totalValue)} &nbsp;
               <span className="text-klerosUIComponentsSecondaryText text-xs">
-                ({formatUsd(price)} per {symbol})
+                ({formatUsd(price)} each)
               </span>
             </p>
             <span className="text-klerosUIComponentsPrimaryText justify-center text-sm max-md:hidden">

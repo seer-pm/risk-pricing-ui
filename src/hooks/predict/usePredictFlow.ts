@@ -141,7 +141,9 @@ export function usePredictFlow({
           tradeWallet = checkTradeExecutorResult.predictedAddress;
         }
         if (!tradeWallet) {
-          throw new Error("Missing trade wallet address");
+          throw new Error(
+            "Your trade wallet could not be found. Reload the page and try again.",
+          );
         }
         setFlag("createdTradeWallet", tradeWallet);
       }
