@@ -7,17 +7,17 @@ export const siteName = "risk.seer.pm";
 
 /** Every tab reads "<page> · Riskline by Seer" (the winner's "History · Notch by Seer"); the board is plain */
 const title = "Riskline by Seer";
-const description = `How likely is each DeFi asset to default this year? One Seer market prices ${RISK_ASSETS.length} assets.`;
+const description = `How likely is each DeFi asset to default within a year? One Seer market prices ${RISK_ASSETS.length} assets.`;
 
 /** Seer's account on X */
 const X_HANDLE = "@seer_pm";
 
 const PICTURE = {
-  url: "/seer-og.png",
+  url: "/seer-og-v2.png",
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Riskline by Seer: how likely is each DeFi asset to default this year?",
+  alt: "Riskline by Seer: how likely is each DeFi asset to default within a year?",
 };
 
 export const metadata: Metadata = {

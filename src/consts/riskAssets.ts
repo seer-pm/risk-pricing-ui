@@ -49,8 +49,8 @@ export const findRiskAsset = (symbol: string) =>
   Slack, X and Telegram keep a picture by its address for a long time: when the drawing (scripts/share-pictures)
   changes, raise the version so they fetch the new one.
 */
-const PICTURE_VERSION = "v1";
+const PICTURE_VERSION = "v2";
 
-/** "ETH+" -> "eth-plus-v1.jpg" in public/og */
+/** "ETH+" -> "eth-plus-v2.jpg" in public/og */
 export const assetPictureFile = (asset: string) =>
   `${asset.toLowerCase().replace(/\+/g, "-plus")}-${PICTURE_VERSION}.jpg`;

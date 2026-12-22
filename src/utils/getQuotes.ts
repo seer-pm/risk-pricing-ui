@@ -195,7 +195,7 @@ export const getQuotes = async ({
   if (!totalCollateral) {
     throw new Error(
       withMarketContext(
-        "This amount is too small to find a price, so no trade was sent. Try a larger amount",
+        "This amount is too small to find a price, so no trade was sent. Try a larger amount.",
         marketName,
       ),
     );

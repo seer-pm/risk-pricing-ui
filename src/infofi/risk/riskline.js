@@ -188,7 +188,7 @@ export function mountRiskline(R, env) {
     ticker();
     MAIN.innerHTML =
       '<section class="rp-hero" aria-labelledby="rp-h1">' +
-      '<div class="rp-hero-top"><div><h1 class="rp-h1" id="rp-h1">How likely is each asset to default this year?</h1>' +
+      '<div class="rp-hero-top"><div><h1 class="rp-h1" id="rp-h1">How likely is each asset to default within a year?</h1>' +
       '<p class="rp-sub">' + ASSETS.length + ' DeFi assets, one Seer market, placed by Credora rating.</p></div>' +
       quarterSwitch(R.period.quarter) + '</div>' +
       // Riskline: the payout banner's slot, always there: React fills it once the market resolves, even if the

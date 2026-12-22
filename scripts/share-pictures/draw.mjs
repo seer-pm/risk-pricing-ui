@@ -1,5 +1,5 @@
 /*
-  Draws the share picture of every asset page into public/og/ (weeth-v1.jpg): the home card with the asset's
+  Draws the share picture of every asset page into public/og/ (weeth-v2.jpg): the home card with the asset's
   name in the question. Run it after changing RISK_ASSETS or the card, with Chrome or Edge installed:
 
     node --experimental-strip-types scripts/share-pictures/draw.mjs
