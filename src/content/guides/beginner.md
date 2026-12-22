@@ -259,7 +259,7 @@ Assets where you hold tokens show **Position: $…** in their header on the Pred
 - The price of one token
 - Your total
 
-For example: "2.49 USDC outcome tokens ~$0.31 ($0.12 each) | Total: $0.31". These are not USDC. They are tokens that pay out if USDC defaults.
+For example: "2.49 USDCPD outcome tokens ~$0.31 ($0.12 each) | Total: $0.31". USDCPD is not USDC. It is the name of the token that pays out if USDC defaults.
 
 ### Your Trade Wallet
 
