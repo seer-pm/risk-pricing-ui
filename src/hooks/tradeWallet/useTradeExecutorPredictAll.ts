@@ -96,7 +96,9 @@ async function getMintFromSeerCreditsCalls(
 
   const availableWxdai = await getMinimumAmountOut(quote);
   if (!availableWxdai) {
-    throw new Error("Unable to fetch Wrapped xDAI balance.");
+    throw new Error(
+      "Your wrapped xDAI balance could not be read. Try again in a minute.",
+    );
   }
 
   const withdrawCall = {

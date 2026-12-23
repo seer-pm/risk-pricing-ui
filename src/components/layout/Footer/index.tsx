@@ -24,7 +24,7 @@ const Footer: React.FC = () => {
       appId="risk"
       note={
         <>
-          {`Default risk from Riskline's market on Gnosis, solved from its ${prices}; ratings from Credora.`}
+          {`Default risk is worked out from the ${prices} in Riskline's market on Gnosis. Ratings by Credora.`}
           <span className="rl-foot-line">
             Secured by{" "}
             <a

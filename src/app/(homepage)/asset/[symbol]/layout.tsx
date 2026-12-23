@@ -27,12 +27,12 @@ export const generateMetadata = async ({
   }
   return pageMetadata({
     title: `${asset} default risk`,
-    description: `How likely is ${asset} to default this year? The market's estimate, its history and the Credora rating.`,
+    description: `How likely is ${asset} to default within a year? The market's estimate, its history and the Credora rating.`,
     path: `/asset/${encodeURIComponent(asset)}`,
     picture: {
       url: `/og/${assetPictureFile(asset)}`,
       type: "image/jpeg",
-      alt: `Riskline by Seer: how likely is ${asset} to default this year?`,
+      alt: `Riskline by Seer: how likely is ${asset} to default within a year?`,
     },
   });
 };

@@ -16,7 +16,7 @@ describe("risk assets", () => {
     const files = RISK_ASSETS.map(assetPictureFile);
     assert.equal(new Set(files).size, RISK_ASSETS.length);
     for (const f of files) assert.match(f, /^[a-z0-9-]+\.jpg$/);
-    assert.equal(assetPictureFile("satUSD+"), "satusd-plus-v1.jpg");
+    assert.equal(assetPictureFile("satUSD+"), "satusd-plus-v2.jpg");
   });
   it("has every asset's picture drawn, and no leftover", () => {
     const drawn = readdirSync(new URL("../../public/og/", import.meta.url));

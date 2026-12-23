@@ -1,26 +1,18 @@
 # Beginner guide
 
-Riskline is a prediction market where you estimate how likely crypto collateral assets are to suffer a "default event" within a set period.
+How likely is it that USDC fails within a year? Riskline is a market where people put money behind their answer, for every asset on the [Board](/).
 
-Instead of predicting prices, you are predicting risk.
+The numbers you see come from the prices people traded at. They show what those people think. They are not a safety rating, and with few trades they can be far off. Next to them you see Credora's own ratings, so you can compare the two.
 
-The market gathers the views of traders, researchers, DeFi users and risk analysts into one live signal: how likely each asset is to fail under rules fixed in advance.
+You can just read the numbers, for example to check an asset you hold or lend against. If you think one is wrong, you can trade on it, with real money that you can lose.
 
-Riskline is built for:
-
-- DeFi users checking the quality of their collateral
-- Risk curators and DAOs
-- Liquidity providers
-- Traders with a view on how safe an asset is
-- Researchers interested in market-based credit signals
-
-It runs on Seer's prediction market infrastructure on Gnosis. Answers come from Reality.eth, and Kleros arbitrates any dispute. Asset ratings shown next to the market come from Credora.
+Riskline runs on Seer, on Gnosis. Answers come from Reality.eth, and Kleros arbitrates any dispute.
 
 ---
 
 ## What does "default" mean?
 
-Each market defines what counts as a default before trading begins. For the current market, a default is:
+For the current market, Riskline counts these as a default:
 
 - **Redemption failure**: the asset cannot be redeemed at its expected value for 2 weeks
 - **Reserve insolvency**: reserves fall 1% below issuance value for 7 days or more
@@ -34,7 +26,7 @@ What matters most differs by asset:
 - A liquid staking token: whether redemptions keep working
 - A wrapped asset: custody or bridge security
 
-You don't need to research every technical detail to take part, but knowing an asset's risks helps you make better predictions.
+You don't need to know every technical detail to take part. But the better you know an asset's risks, the better your estimate can be.
 
 ---
 
@@ -42,7 +34,7 @@ You don't need to research every technical detail to take part, but knowing an a
 
 ### One shared market for many assets
 
-Instead of a separate market for every asset, Riskline combines all of them into one capital-efficient market on Seer.
+Riskline does not run a separate market for every asset. All of them are in one market on Seer.
 
 Its outcomes are:
 
@@ -50,7 +42,7 @@ Its outcomes are:
 - **No To All**: none of the listed assets defaults
 - **Invalid**: only used if the question cannot be answered; Riskline never trades it
 
-This structure makes it cheap to back the view that none of the assets will fail.
+So if you think that none of the assets will fail, you need one token, not one for each asset.
 
 ### The No To All outcome
 
@@ -61,7 +53,7 @@ If the market ends with no default:
 - No To All wins
 - Every asset outcome loses
 
-Because most assets are expected to survive, No To All is usually the largest and most expensive outcome. Think of it as the market's confidence that the whole basket stays healthy.
+Most assets are expected to survive, so No To All is usually the most expensive outcome.
 
 ### The asset outcomes
 
@@ -69,7 +61,7 @@ Each asset's outcome token stands for the chance that this asset defaults during
 
 ### How prices become risk numbers
 
-Token prices are not probabilities. Riskline solves the prices of all the tokens together into each asset's chance of default during the quarter, then shows it per year (the "Per year" figure, with the quarterly one next to it).
+A token's price is not the chance of default itself. Riskline takes the prices of all the tokens together and works out each asset's chance of default during the quarter. Then it shows that chance per year (the "Per year" figure, with the quarterly one next to it).
 
 Each yearly figure falls in a zone:
 
@@ -82,7 +74,7 @@ Each yearly figure falls in a zone:
 
 The Board also shows the chance that **at least one** listed asset defaults within a year.
 
-These numbers move as people trade. When news breaks, such as reserve concerns, governance trouble, a hack or market stress, they can move quickly.
+These numbers move only when people trade. After bad news they can move fast. When nobody trades, they stay where they were, even if the news has changed.
 
 ---
 
@@ -109,24 +101,13 @@ Suppose:
 - The market puts stETH at 0.08% a year
 - You believe the market underestimates the risk
 
-Set stETH higher, and Riskline buys stETH's token. If stETH then has a qualifying default:
-
-- The stETH outcome pays out
-- Your position may profit a lot
+Set stETH higher, and Riskline buys stETH's token. If stETH then has a default that counts, its token pays out, and that can be much more than you paid for it. If stETH does not default, the token pays nothing and you lose what you paid.
 
 ---
 
 ## Why one market for many assets
 
-Classic prediction markets become inefficient when they track many unlikely events one by one.
-
-This design solves that. Instead of locking up capital for a separate "no default" bet on each asset, the shared No To All outcome lets you back the whole basket with one position.
-
-This structure:
-
-- Uses capital more efficiently
-- Makes liquidity easier to manage
-- Prices many low-probability risks at the same time
+Say you think every asset on the list is safe. With a separate market for each one, you would have to lock up money in all of them. Here you buy one outcome, No To All, and it covers the whole list.
 
 The design is inspired by [Vitalik Buterin's research on prediction markets for improbable events](https://ethresear.ch/t/prediction-market-design-for-betting-on-many-highly-improbable-events/8280).
 
@@ -134,15 +115,9 @@ The design is inspired by [Vitalik Buterin's research on prediction markets for 
 
 ## Where the starting prices come from
 
-When a market launches, its starting probabilities are seeded with reference Probability of Default (PD) estimates.
+A new market needs a first price for every asset. Riskline takes it from reference estimates of each asset's probability of default (PD). Without them, the first prices would be far off, and the people who provide liquidity early would take more risk.
 
-These help:
-
-- Avoid badly distorted starting prices
-- Reduce risk for early liquidity providers
-- Make trading efficient from launch
-
-These reference values only set up the market. After launch, traders set the prices through normal trading, and no central party controls them.
+These estimates only set the start. After that, only trades move the prices.
 
 ---
 
@@ -150,10 +125,10 @@ These reference values only set up the market. After launch, traders set the pri
 
 More than one asset can default in the same period. In that case the payout is shared equally between the assets that defaulted: if two assets default, each of their tokens pays half.
 
-For most beginners the key points are:
+The two things to remember:
 
-- An asset's outcome pays when that asset has a qualifying default
-- No To All pays when the whole basket stays healthy
+- An asset's outcome pays when that asset has a default that counts
+- No To All pays when no asset on the list has one
 
 The [Under the hood](/guide/advanced) guide explains the details.
 
@@ -234,7 +209,7 @@ The **No To All** strip at the top shows the chance that no listed asset default
 
 You can also set an estimate from an asset's own page.
 
-When you are ready, click **Predict selected** in the Predict card. Every estimate you moved goes in one transaction, which saves gas. **Reset predictions** puts everything back to the market's figures, and **Export predictions** saves your estimates as a CSV file.
+When you are ready, click **Predict selected** in the Predict card. All the estimates you moved are sent in one go. Your wallet may ask you to confirm more than once. **Reset predictions** puts everything back to the market's figures, and **Export predictions** saves your estimates as a CSV file.
 
 ### The Predict window
 
@@ -281,14 +256,14 @@ Assets where you hold tokens show **Position: $…** in their header on the Pred
 
 - How many outcome tokens you hold
 - What they are worth now, in dollars
-- The price per token
+- The price of one token
 - Your total
 
-For example: "2.49 USDC ~$0.31 ($0.12 per USDC) | Total: $0.31".
+For example: "2.49 USDCPD outcome tokens ~$0.31 ($0.12 each) | Total: $0.31". USDCPD is not USDC. It is the name of the token that pays out if USDC defaults.
 
 ### Your Trade Wallet
 
-Once your wallet is connected, the Predict page shows your **Trade Wallet** with its address and **sDai Balance**. From there you can:
+Once your wallet is connected, the Predict page shows your **Trade Wallet** with its address and **sDAI Balance**. From there you can:
 
 - **Deposit** sDAI or xDAI from your wallet
 - **Withdraw** sDAI, xDAI, wxDAI or Credits back to your wallet
@@ -308,7 +283,7 @@ To hear when the market gets an answer or is resolved, open the **Help** menu (?
 
 ## Going further
 
-Riskline covers what you need to make straightforward predictions. For more:
+When you want to do more than set estimates:
 
 - **LP or trade the tokens on Seer** opens the market on Seer, where you can provide liquidity or trade individual outcome tokens.
 - **Full market page** opens the same market on Seer from an asset or quarter page.
@@ -334,7 +309,7 @@ Click the **Help** button (?) in the top bar to find:
 
 On a phone, the same items are in the **Menu**, under **Help**.
 
-To understand the concepts in depth, read [Under the hood](/guide/advanced) and the [Seer docs](https://docs.seer.pm).
+To see how the market works inside, read [Under the hood](/guide/advanced) and the [Seer docs](https://docs.seer.pm).
 
 ---
 

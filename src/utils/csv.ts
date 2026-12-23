@@ -14,9 +14,7 @@ export const parseMarketCSV = (csvText: string): Record<string, number> => {
 
   if (parsed.errors.length > 0) {
     const firstError = parsed.errors[0];
-    throw new Error(
-      `CSV parse error${firstError.row != null ? ` at row ${firstError.row + 1}` : ""}: ${firstError.message}`,
-    );
+    throw new Error(unreadable(firstError?.row));
   }
 
   const rows = parsed.data;
@@ -87,6 +85,10 @@ export const parseMarketCSV = (csvText: string): Record<string, number> => {
   return result;
 };
 
+/** The CSV reader's own message is technical: the row is what helps */
+const unreadable = (row?: number) =>
+  `${row != null ? `Row ${row + 1} of the file` : "The file"} could not be read. Compare it with the template and try again.`;
+
 export const parseRiskCSV = (csvText: string): Record<string, number> => {
   const parsed = Papa.parse<{ asset: string; probability: string }>(csvText, {
     header: true,
@@ -95,9 +97,7 @@ export const parseRiskCSV = (csvText: string): Record<string, number> => {
 
   if (parsed.errors.length > 0) {
     const firstError = parsed.errors[0];
-    throw new Error(
-      `CSV parse error${firstError.row != null ? ` at row ${firstError.row + 1}` : ""}: ${firstError.message}`,
-    );
+    throw new Error(unreadable(firstError?.row));
   }
 
   const rows = parsed.data;

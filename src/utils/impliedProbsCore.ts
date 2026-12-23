@@ -545,7 +545,10 @@ export function solveProbsSync(targetPrices: number[]): {
   };
   new Function("self", WORKER_SRC)(self);
   self.onmessage?.({ data: { targetPrices } });
-  if (!result) throw new Error("Solver finished without a result");
+  if (!result)
+    throw new Error(
+      "The default risks could not be worked out from the prices. Try again in a minute.",
+    );
   return result;
 }
 
@@ -565,6 +568,9 @@ export function solveProbsBatchSync(targetPricesSeries: number[][]): {
   };
   new Function("self", WORKER_SRC)(self);
   self.onmessage?.({ data: { type: "batch", targetPricesSeries } });
-  if (!result) throw new Error("Solver finished without a result");
+  if (!result)
+    throw new Error(
+      "The default risks could not be worked out from the prices. Try again in a minute.",
+    );
   return result;
 }

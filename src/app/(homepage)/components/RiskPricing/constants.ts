@@ -186,8 +186,8 @@ export const zoneToken = (zone: Zone): string =>
   `var(--risk-${zone.label.toLowerCase()})`;
 
 export const MARKET_PD_TOOLTIP =
-  "The market's current consensus on the annualized probability this asset defaults, " +
-  "implied by current trading prices.";
+  "The chance that this asset defaults within a year, worked out from the " +
+  "current prices in the market.";
 
 // "No To All" is the opposite of a PD: it pays out when nothing defaults, so it
 // needs its own caption and explanation rather than the per-asset one.
@@ -203,11 +203,10 @@ export const NO_TO_ALL_HEADING =
 // asset sliders in both directions. The tooltip renders with
 // whitespace-pre-line, so the blank line survives.
 export const NO_TO_ALL_TOOLTIP =
-  "The market's current consensus on the annualized probability that none " +
-  "of the listed assets default, implied by current trading prices.\n\n" +
-  "This slider is tied to the asset sliders: moving it rescales every " +
-  "asset's probability of default proportionally. Raise it and all risks " +
-  "fall; lower it and all risks rise.";
+  "The chance that none of the listed assets defaults within a year, worked " +
+  "out from the current prices in the market.\n\n" +
+  "This slider is tied to the asset sliders. Raise it and all risks fall in " +
+  "proportion; lower it and all risks rise.";
 export const BLOCK_EXPLORER_URLS: Partial<Record<number, string>> = {
   [gnosis.id]: "https://gnosisscan.io",
   [mainnet.id]: "https://etherscan.io",
