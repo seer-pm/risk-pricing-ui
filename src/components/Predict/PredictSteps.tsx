@@ -30,6 +30,8 @@ type Progress = Pick<
 interface IPredictSteps extends Progress {
   tradeExecutor?: Address;
   toBeAdded: bigint;
+  /** False while a balance it is worked out from is not read */
+  isToBeAddedKnown: boolean;
   toBeAddedSeerCredits?: bigint;
 }
 
@@ -69,6 +71,7 @@ const STILL_MS = 15_000;
 const PredictSteps: React.FC<IPredictSteps> = ({
   tradeExecutor,
   toBeAdded,
+  isToBeAddedKnown,
   toBeAddedSeerCredits = 0n,
   ...now
 }) => {
@@ -98,7 +101,9 @@ const PredictSteps: React.FC<IPredictSteps> = ({
           {
             key: "deposit",
             title: "Add sDAI",
-            note: `${formatValue(toBeAdded)} sDAI to your Trade Wallet`,
+            note: isToBeAddedKnown
+              ? `${formatValue(toBeAdded)} sDAI to your Trade Wallet`
+              : "How much, once your balance is read",
             state: state(now.isCollateralAdded, now.isAddingCollateral),
           },
         ]

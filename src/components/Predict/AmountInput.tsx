@@ -18,6 +18,8 @@ interface IPredictAmountInput {
   value?: bigint;
   balance?: bigint;
   unreadBalance?: React.ReactNode;
+  /** The xDAI rate for this amount is on its way */
+  isRatePending: boolean;
   equivalentSDAI?: bigint;
   selectedToken: TokenType;
   className?: string;
@@ -34,6 +36,7 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
   value,
   balance,
   unreadBalance,
+  isRatePending,
   equivalentSDAI,
   className,
   inputProps,
@@ -71,8 +74,8 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
 
   return (
     <div className={cn("relative mb-8 w-full md:min-w-lg", className)}>
-      <div className="flex items-center justify-between">
-        <span className="text-klerosUIComponentsSecondaryText mb-1 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-klerosUIComponentsSecondaryText mb-1 shrink-0 text-sm">
           {isFirstPrediction ? "You pay" : "Extra collateral"}
         </span>
         <div className="flex items-center gap-2">
@@ -138,10 +141,11 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
 
       {!notEnoughBalance && isXDai && value && value > 0n ? (
         <span className="text-klerosUIComponentsPrimaryText absolute text-xs">
-          {!isUndefined(equivalentSDAI)
-            ? `Equivalent sDAI ~${formatValue(equivalentSDAI)}`
-            : null}
-          {isUndefined(equivalentSDAI) ? <Wait>Converting…</Wait> : null}
+          {isRatePending ? (
+            <Wait>Converting…</Wait>
+          ) : !isUndefined(equivalentSDAI) ? (
+            `Equivalent sDAI ~${formatValue(equivalentSDAI)}`
+          ) : null}
         </span>
       ) : null}
       <span className="text-red-2 absolute text-xs">
