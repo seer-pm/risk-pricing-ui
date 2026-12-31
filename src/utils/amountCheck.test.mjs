@@ -28,7 +28,7 @@ it("stops while the balance is still read, and checks the same amount once it is
   const reading = checkAmount({ amount });
   assert.equal(reading.isBlocked, true);
   assert.equal(reading.problem, undefined);
-  assert.equal(reading.spendable, undefined); // shown as "Loading..."
+  assert.equal(reading.spendable, undefined); // shown as "Reading your balance…"
   assert.equal(checkAmount({ amount, balance: 4n }).problem, NOT_ENOUGH);
   assert.equal(checkAmount({ amount, balance: 5n }).isBlocked, false);
 });

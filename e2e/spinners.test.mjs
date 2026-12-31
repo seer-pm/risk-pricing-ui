@@ -11,7 +11,7 @@ import { chromium } from './dev-kit.mjs';
 const CSS = `${process.env.NEXT_DIR ?? '.next'}/static/css`;
 const SITE = 'https://app.test';
 /** What people wait on. The test finds the loops by itself; these must be among them. */
-const REQUIRED = ['.animate-spin', '.animate-pulse', '.rl-btn-spin', '.loader', '.rl-skel-qs', '.ef-btn.is-loading::before'];
+const REQUIRED = ['.st-spin', '.animate-pulse', '.rl-skel-qs', '.ef-btn.is-loading::before'];
 /** Loops that may stop, and why. */
 const MAY_STOP = {
   '.if-progress i': 'the kit draws a still, full-width bar instead; Riskline does not use it',

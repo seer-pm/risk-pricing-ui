@@ -10,7 +10,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import AmountInput from "@/components/AmountInput";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
-import { TxDone, TxStatus } from "@/components/TxStatus";
+import { againLabel, TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue } from "@/utils";
 import { checkAmount, XDAI_KEPT_FOR_FEE } from "@/utils/amountCheck";
@@ -35,29 +35,26 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
 
   const { address: account } = useAccount();
 
-  const { data: balanceSDai, isError: isSDaiUnreadable } = useTokenBalance({
+  const sDaiRead = useTokenBalance({
     address: account,
     token: collateral.address,
   });
-  const {
-    data: balanceXDai,
-    isError: isXDaiUnreadable,
-    refetch: refetchXDai,
-  } = useBalance({
+  const xDaiRead = useBalance({
     chainId: DEFAULT_CHAIN.id,
     address: account,
   });
 
   const depositToTradeExecutor = useDepositToTradeExecutor(() => {
     setAmount(undefined);
-    refetchXDai();
+    xDaiRead.refetch();
   });
 
   const isXDai = selectedToken === TokenType.xDAI;
+  const read = isXDai ? xDaiRead : sDaiRead;
   const check = checkAmount({
     amount,
-    balance: (isXDai ? balanceXDai : balanceSDai)?.value,
-    unreadable: isXDai ? isXDaiUnreadable : isSDaiUnreadable,
+    balance: read.data?.value,
+    unreadable: read.isError,
     kept: isXDai ? XDAI_KEPT_FOR_FEE : 0n,
   });
 
@@ -122,12 +119,14 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
             value={amount}
             balance={check.spendable}
             problem={check.problem}
+            read={read}
           />
         </div>
 
         <TxStatus
           busy={depositToTradeExecutor.isPending}
           error={depositToTradeExecutor.error}
+          money="in your account"
         />
         <DialogActions>
           <GnosisAction
@@ -139,7 +138,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
               disabled={isBlocked}
               loading={depositToTradeExecutor.isPending}
             >
-              Deposit
+              {againLabel("Deposit", depositToTradeExecutor.error)}
             </KitButton>
           </GnosisAction>
         </DialogActions>

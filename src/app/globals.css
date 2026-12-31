@@ -34,12 +34,11 @@
     .animate-spin {
       animation: spin 1.6s linear infinite !important;
     }
-    .loader,
     .ef-btn.is-loading::before {
       animation: ef-spin 1.6s linear infinite !important;
     }
-    .rl-btn-spin {
-      animation: rl-spin 1.6s linear infinite !important;
+    .st-spin {
+      animation: st-spin 1.6s linear infinite !important;
     }
     .animate-pulse {
       animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
@@ -161,18 +160,6 @@
     z-index: 1;
     background-color: var(--surface);
     box-shadow: var(--elev-1);
-  }
-
-  /* The winner's spinner (core.css .ef-btn.is-loading): a quiet ring in the
-     text colour, for the few small waits left (Credora details, CoW setup).
-     Whole pages wait on skeletons instead (RiskSkeleton). */
-  .loader {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 2px solid var(--text-3);
-    border-right-color: transparent;
-    animation: ef-spin 700ms linear infinite;
   }
 
   .hover-short-transition {

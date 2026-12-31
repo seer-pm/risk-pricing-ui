@@ -21,6 +21,8 @@ interface IPredictAmountSection {
   setSelectedToken: (value: TokenType) => void;
 
   availableBalance: bigint;
+  /** In its place while a part of it is not read: the sum would be too low */
+  unreadBalance?: React.ReactNode;
   isSending: boolean;
 
   seerCreditsBalance: bigint;
@@ -43,6 +45,7 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
   selectedToken,
   setSelectedToken,
   availableBalance,
+  unreadBalance,
   isSending,
   seerCreditsBalance,
   seerCreditsEquivalentXDAI,
@@ -94,6 +97,7 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
           {...{ setAmount, selectedToken, setSelectedToken, isFirstPrediction }}
           isUsingCredits={isUsingSeerCredits}
           balance={availableBalance}
+          unreadBalance={unreadBalance}
           equivalentSDAI={sDAIDepositAmount}
           value={amount}
           className="mb-5"

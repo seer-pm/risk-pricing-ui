@@ -14,11 +14,11 @@ export const useRiskTokenPositionValue = (
   address: Address,
   marketPrice: number,
 ) => {
-  const { data: balanceData } = useTokenBalance({
+  const read = useTokenBalance({
     token: token,
     address: address,
   });
-  const balance = balanceData?.value;
+  const balance = read.data?.value;
 
   const { price: sDaiPrice } = useSDaiPrice();
 
@@ -34,5 +34,5 @@ export const useRiskTokenPositionValue = (
     [normalizedBalance, price],
   );
 
-  return { balance, value, price };
+  return { balance, value, price, read };
 };

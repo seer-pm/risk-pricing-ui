@@ -8,6 +8,10 @@ import { useCheckTradeExecutorCreated } from "@/hooks/tradeWallet/useCheckTradeE
 interface ITradeWalletContext {
   tradeExecutor?: Address;
   isLoadingTradeWallet: boolean;
+  /** The look-up failed: that is not the same as having none */
+  isTradeWalletUnread: boolean;
+  isLookingAgain: boolean;
+  lookAgain: () => unknown;
 }
 const TradeWalletContext = createContext<ITradeWalletContext | undefined>(
   undefined,
@@ -26,15 +30,32 @@ export const TradeWalletProvider = ({
   children: React.ReactNode;
 }) => {
   const { address } = useAccount();
-  const { data: checkTradeWalletResult, isLoading: isLoadingTradeWallet } =
-    useCheckTradeExecutorCreated(address);
+  const {
+    data: checkTradeWalletResult,
+    isLoading: isLoadingTradeWallet,
+    isError: isTradeWalletUnread,
+    isFetching: isLookingAgain,
+    refetch: lookAgain,
+  } = useCheckTradeExecutorCreated(address);
 
   const tradeExecutor = checkTradeWalletResult?.predictedAddress;
   //   const isCreated = checkTradeWalletResult?.isCreated;
 
   const value = useMemo(
-    () => ({ tradeExecutor, isLoadingTradeWallet }),
-    [tradeExecutor, isLoadingTradeWallet],
+    () => ({
+      tradeExecutor,
+      isLoadingTradeWallet,
+      isTradeWalletUnread,
+      isLookingAgain,
+      lookAgain,
+    }),
+    [
+      tradeExecutor,
+      isLoadingTradeWallet,
+      isTradeWalletUnread,
+      isLookingAgain,
+      lookAgain,
+    ],
   );
   return (
     <TradeWalletContext.Provider {...{ value }}>

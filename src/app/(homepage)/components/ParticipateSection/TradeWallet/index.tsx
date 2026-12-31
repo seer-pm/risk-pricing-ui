@@ -8,7 +8,9 @@ import { useTradeWallet } from "@/context/TradeWalletContext";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
+import { KitButton } from "@/components/KitDialog";
 import { Skeleton } from "@/components/Skeleton";
+import { StateBox, Unread } from "@/components/StateBox";
 import WithHelpTooltip from "@/components/WithHelpTooltip";
 
 import ExternalArrow from "@/assets/svg/external-arrow.svg";
@@ -33,10 +35,16 @@ export const TradeWallet = () => {
   const [isMintOpen, toggleIsMintOpen] = useToggle(false);
   const [isMergeOpen, toggleIsMergeOpen] = useToggle(false);
 
-  const { tradeExecutor, isLoadingTradeWallet } = useTradeWallet();
+  const {
+    tradeExecutor,
+    isLoadingTradeWallet,
+    isTradeWalletUnread,
+    isLookingAgain,
+    lookAgain,
+  } = useTradeWallet();
   const { address: account } = useAccount();
 
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const balance = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
@@ -46,6 +54,20 @@ export const TradeWallet = () => {
   return (
     <>
       {isLoadingTradeWallet ? <TradeWalletSkeleton /> : null}
+      {account && !tradeExecutor && isTradeWalletUnread ? (
+        <StateBox
+          kind="failed"
+          title="Could not look up your Trade Wallet"
+          actions={
+            <KitButton small loading={isLookingAgain} onClick={lookAgain}>
+              Try again
+            </KitButton>
+          }
+        >
+          This page could not reach Gnosis, so it can&apos;t tell if you have
+          one. Money in a Trade Wallet stays where it is.
+        </StateBox>
+      ) : null}
       {account && tradeExecutor && (
         <Card
           round
@@ -141,13 +163,22 @@ export const TradeWallet = () => {
               <p className="text-klerosUIComponentsSecondaryText text-sm font-medium">
                 sDAI Balance
               </p>
-              <p className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
-                {isBalanceLoading ? (
-                  <Skeleton className="my-1 h-6 w-24" />
-                ) : (
-                  <span>{formatValue(balanceData?.value ?? 0n)}</span>
-                )}
-              </p>
+              {balance.data ? (
+                <p className="text-klerosUIComponentsPrimaryText text-2xl font-semibold">
+                  {formatValue(balance.data.value)}
+                </p>
+              ) : balance.isError ? (
+                <p className="my-1 text-sm">
+                  <Unread
+                    onRetry={balance.refetch}
+                    isRetrying={balance.isFetching}
+                  >
+                    Could not read it.
+                  </Unread>
+                </p>
+              ) : (
+                <Skeleton className="my-1 h-6 w-24" />
+              )}
             </div>
           </div>
           <ProjectBalances />

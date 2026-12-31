@@ -9,6 +9,8 @@ import { useBoardSnapshot } from "@/hooks/useBoardSnapshot";
 import { retryWait } from "@/utils/lateLoad";
 import { hasSavedSession, savedAddress } from "@/utils/savedWallet";
 
+import { Spin } from "../StateBox";
+
 type Island = typeof import("./WalletIsland").default;
 
 /** After the page has its data, so the wallet code never competes with it */
@@ -92,10 +94,11 @@ const WalletSlot: React.FC<{ variant: "pill" | "menu" }> = ({ variant }) => {
         <span className="rl-wallet-back">
           {`${address.slice(0, 6)}...${address.slice(-5, -1)}`}
         </span>
-      ) : pressed ? (
-        "Opening…"
       ) : (
-        "Connect wallet"
+        <>
+          {pressed ? <Spin className="rl-btn-spin" /> : null}
+          Connect wallet
+        </>
       )}
     </button>
   );

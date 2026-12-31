@@ -9,6 +9,8 @@ import { RiskPricingOutcome } from "@/hooks/useMarketData";
 import { useRiskMarketResolution } from "@/hooks/useRiskMarketResolution";
 import { useRiskTokenPositionValue } from "@/hooks/useRiskTokenPositionValue";
 
+import { Unread } from "@/components/StateBox";
+
 import InfoIcon from "@/assets/svg/info.svg";
 
 import { formatUsd, formatValue, isUndefined } from "@/utils";
@@ -41,6 +43,7 @@ const PositionValue: React.FC<IPositionValue> = ({
     value: totalValue,
     balance,
     price,
+    read,
   } = useRiskTokenPositionValue(
     outcomeId,
     collateral,
@@ -58,6 +61,16 @@ const PositionValue: React.FC<IPositionValue> = ({
     }
     return "0";
   }, [totalValue]);
+
+  // Nothing is shown while it is read, or the buttons below would move under the reader's finger
+  if (isUndefined(balance) && read.isError)
+    return (
+      <p className="text-sm">
+        <Unread onRetry={read.refetch} isRetrying={read.isFetching}>
+          Could not read your position in {symbol}.
+        </Unread>
+      </p>
+    );
 
   if (displayTotal === "0" || (marketPrice === 0 && !isResolved)) {
     return null;

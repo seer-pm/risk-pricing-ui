@@ -4,10 +4,46 @@ import { it } from "node:test";
 
 import {
   poolUnreadable,
+  predictionStop,
   pricesOutOfLine,
   restIsWith,
   withDeposit,
 } from "./tradeStops.ts";
+
+it("says how far a prediction had come", () => {
+  const no = {
+    kind: "stopped",
+    title: "Nothing was sent",
+    text: "You said no.",
+  };
+  const none = { deposited: false, traded: false };
+  assert.deepEqual(predictionStop(no, none), no);
+  // the deposit was sent, so "Nothing was sent" would be false
+  const after = predictionStop(no, { deposited: true, traded: false });
+  assert.equal(after.kind, "stopped");
+  assert.equal(after.title, "Your prediction was not made");
+  assert.match(
+    after.text,
+    /^You said no\.\nYour deposit is in your Trade Wallet/,
+  );
+  const part = predictionStop(no, { deposited: true, traded: true });
+  assert.equal(part.title, "Only a part of your prediction went through");
+  assert.equal(part.text, "You said no.");
+  const failed = { kind: "failed", title: "That did not work", text: "Odd." };
+  assert.equal(
+    predictionStop(failed, none).title,
+    "Your prediction was not made",
+  );
+  // it can still go through: not a word about trying again
+  const waiting = {
+    kind: "unknown",
+    title: "Sent",
+    text: "Look.",
+    hash: "0x1",
+  };
+  for (const attempt of [none, { deposited: true, traded: true }])
+    assert.deepEqual(predictionStop(waiting, attempt), waiting);
+});
 
 it("says where the deposit is, only when there was one", () => {
   const none = { deposited: false, traded: false };

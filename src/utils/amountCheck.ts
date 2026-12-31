@@ -1,8 +1,7 @@
 /* No imports, so the node tests can load it as is. All amounts are the chain's whole numbers, never shown text. */
 
 export const NOT_ENOUGH = "Not enough balance.";
-export const BALANCE_UNREADABLE =
-  "Could not read the balance. Close this and open it again.";
+export const BALANCE_UNREADABLE = "Could not read your balance.";
 /** The network fee of an xDAI deposit comes out of the same xDAI. Far more than one costs, also on a busy day. */
 export const XDAI_KEPT_FOR_FEE = 10n ** 16n;
 const LEAVE_FOR_FEE = "Leave 0.01 xDAI for the network fee.";

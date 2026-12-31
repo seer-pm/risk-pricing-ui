@@ -2,8 +2,12 @@ import { useReducer } from "react";
 
 import { Address } from "viem";
 
+import type { PredictionStop } from "@/utils/tradeStops";
+
 export interface PredictState {
   createdTradeWallet?: Address;
+  /** Reading the prices before anything is sent */
+  isCheckingMarkets: boolean;
   isCreatingWallet: boolean;
   isAddingCollateral: boolean;
   isCollateralAdded: boolean;
@@ -13,6 +17,10 @@ export interface PredictState {
   isLoadingQuotes: boolean;
   isPredictionSuccessful: boolean;
   chunkProgressMessage?: string;
+  /** Which transaction it is at, when the trades need more than one */
+  chunk?: { current: number; total: number };
+  /** Why it stopped, and where the money is */
+  stop?: PredictionStop;
   /** What the user should know about a prediction that went through. */
   tradeNotes?: string[];
   frozenToBeAdded?: bigint;
@@ -29,6 +37,7 @@ export interface PredictState {
 }
 
 const initialState: PredictState = {
+  isCheckingMarkets: false,
   isCreatingWallet: false,
   isAddingCollateral: false,
   isCollateralAdded: false,
@@ -39,6 +48,8 @@ const initialState: PredictState = {
   isPredictionSuccessful: false,
   isSending: false,
   chunkProgressMessage: undefined,
+  chunk: undefined,
+  stop: undefined,
   tradeNotes: undefined,
   frozenToBeAdded: undefined,
   frozenToBeAddedSeerCredits: undefined,

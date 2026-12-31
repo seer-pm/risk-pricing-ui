@@ -12,7 +12,9 @@ import { netMoves } from "./txMoves.ts";
 import {
   NO_FEE,
   REJECTED,
+  REPLACED,
   RevertedError,
+  txOutcome,
   txProblem,
   UNCONFIRMED,
   UnconfirmedError,
@@ -59,6 +61,44 @@ it("links the one that was sent: unconfirmed is not called failed", () => {
     /failed on Gnosis \(out of gas\)/,
   );
   assert.match(txProblem(new RevertedError(HASH)).message, /on Gnosis\. It/);
+});
+
+it("a No in the wallet is not a failure, and says where the money is", () => {
+  const still = "Your money is still in your account.";
+  const no = sendFailed(new UserRejectedRequestError(new Error("no")));
+  assert.deepEqual(txOutcome(no, "raw", still), {
+    kind: "stopped",
+    title: "Nothing was sent",
+    text: `${REJECTED} ${still}`,
+  });
+  assert.equal(txOutcome(new Error(REPLACED)).kind, "stopped");
+  assert.equal(
+    txOutcome(sendFailed(new InsufficientFundsError())).kind,
+    "failed",
+  );
+});
+
+it("one that can still go through is neither, and never says that the money is still there", () => {
+  const still = "Your money is still in your account.";
+  const waiting = txOutcome(new UnconfirmedError(HASH), undefined, still);
+  assert.equal(waiting.kind, "unknown");
+  assert.equal(waiting.title, "Sent, but not confirmed yet");
+  assert.equal(waiting.hash, HASH);
+  assert.match(waiting.text, /^It can still go through/);
+  assert.doesNotMatch(waiting.text, /still in your account/);
+  // the ones before it in a longer trade
+  assert.match(
+    txOutcome(new UnconfirmedError(HASH, `${UNCONFIRMED}\n1 of 3 went through`))
+      .text,
+    /1 of 3 went through$/,
+  );
+  const undone = txOutcome(new RevertedError(HASH), undefined, still);
+  assert.equal(undone.kind, "failed");
+  assert.equal(undone.hash, HASH);
+  // the fee was paid: nothing is promised about the rest
+  assert.doesNotMatch(undone.text, /still in your account/);
+  // an unknown error does not say what became of the money
+  assert.doesNotMatch(txOutcome(new Error("odd"), "Odd.", still).text, /money/);
 });
 
 it("adds up what a wallet paid and got, per token", () => {

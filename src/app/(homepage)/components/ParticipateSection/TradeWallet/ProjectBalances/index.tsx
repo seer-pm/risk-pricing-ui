@@ -10,16 +10,27 @@ import { useTradeWallet } from "@/context/TradeWalletContext";
 import { useAssetColorMap } from "@/hooks/useAssetColorMap";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import { Unread } from "@/components/StateBox";
+
 import ProjectAmount from "./ProjectAmount";
 
 const ProjectBalances: React.FC = () => {
   const { tradeExecutor } = useTradeWallet();
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
   const colorOf = useAssetColorMap();
-  const { data: outcomeBalances } = useTokensBalances(
+  const {
+    data: outcomeBalances,
+    isError,
+    isFetching,
+    refetch,
+  } = useTokensBalances(
     tradeExecutor,
     outcomes.map(({ outcomeId }) => outcomeId),
   );
+  // A read that failed comes back as an empty list
+  const isUnread =
+    isError ||
+    (!!outcomeBalances && outcomeBalances.length !== outcomes.length);
   // Balances come back in the order they were queried, so each one is carried
   // on its outcome before the list is grouped by category for display.
   const rows = useMemo(
@@ -45,7 +56,13 @@ const ProjectBalances: React.FC = () => {
               </label>
             </div>
           ),
-          body: (
+          body: isUnread ? (
+            <p className="text-sm">
+              <Unread onRetry={refetch} isRetrying={isFetching}>
+                Could not read your asset tokens.
+              </Unread>
+            </p>
+          ) : (
             <div
               className={clsx(
                 "grid w-full grid-cols-[repeat(auto-fit,minmax(200px,260px))] place-content-center gap-4",

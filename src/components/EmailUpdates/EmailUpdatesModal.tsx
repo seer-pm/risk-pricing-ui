@@ -14,7 +14,10 @@ import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import GnosisAction from "@/components/GnosisAction";
 import { KitButton, KitDialog } from "@/components/KitDialog";
+import { StateBox, Wait } from "@/components/StateBox";
+import { againLabel, TxProgress } from "@/components/TxStatus";
 
+import { txOutcome } from "@/utils/txProblem";
 import { WalletStopError } from "@/utils/walletGuard";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,19 +53,49 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
     unsubscribe.isPending ||
     resendVerification.isPending;
 
-  const handleSubscribe = async () => {
-    await subscribe.mutateAsync({
-      email,
-      currentEmail,
-      currentEmailVerified: user?.email_verified ?? false,
-    });
-    setIsEditingEmail(false);
+  const handleSubscribe = () => {
+    unsubscribe.reset();
+    resendVerification.reset();
+    // a failure is said by `notSaved`
+    subscribe.mutate(
+      {
+        email,
+        currentEmail,
+        currentEmailVerified: user?.email_verified ?? false,
+      },
+      { onSuccess: () => setIsEditingEmail(false) },
+    );
   };
 
-  const handleUnsubscribe = async () => {
-    await unsubscribe.mutateAsync();
-    setIsEditingEmail(false);
+  const handleUnsubscribe = () => {
+    subscribe.reset();
+    resendVerification.reset();
+    unsubscribe.mutate(undefined, {
+      onSuccess: () => setIsEditingEmail(false),
+    });
   };
+
+  const [isReadingAgain, setIsReadingAgain] = useState(false);
+  const readAgain = async () => {
+    setIsReadingAgain(true);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["seerUser"] }),
+      queryClient.invalidateQueries({ queryKey: ["seerFavorites"] }),
+    ]);
+    setIsReadingAgain(false);
+  };
+
+  const failed = [subscribe, unsubscribe, resendVerification].some(
+    ({ isError }) => isError,
+  );
+  const notSaved =
+    failed && !isMutating ? (
+      <StateBox follow kind="failed" title="That was not saved">
+        {resendVerification.isError
+          ? "The email was not sent. Please try again."
+          : "Nothing was changed. Please try again."}
+      </StateBox>
+    ) : null;
 
   const emailForm = (
     <div className="flex flex-col gap-4">
@@ -101,11 +134,7 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
           {isEditingEmail ? "Save" : "Subscribe"}
         </KitButton>
       </div>
-      {subscribe.isError ? (
-        <p className="text-klerosUIComponentsError text-sm">
-          Failed to subscribe. Please try again.
-        </p>
-      ) : null}
+      {notSaved}
     </div>
   );
 
@@ -145,28 +174,43 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
           <div className="flex flex-col items-start gap-4">
             <p className="text-klerosUIComponentsSecondaryText text-sm">
               Sign a message with your wallet to manage email notifications.
-              It&apos;s free — no transaction is sent.
+              It&apos;s free, and no transaction is sent.
             </p>
+            {signIn.isPending ? (
+              <TxProgress
+                preparing="Signing you in"
+                note="There is nothing more to do in your wallet."
+              />
+            ) : signIn.isError && !(signIn.error instanceof WalletStopError) ? (
+              <StateBox
+                follow
+                kind={
+                  txOutcome(signIn.error).kind === "stopped"
+                    ? "stopped"
+                    : "failed"
+                }
+                title="You are not signed in"
+              >
+                {txOutcome(signIn.error).kind === "stopped"
+                  ? "You rejected the request in your wallet. Nothing was changed."
+                  : "Seer did not answer the sign-in. Nothing was changed. Please try again."}
+              </StateBox>
+            ) : null}
             <GnosisAction busy={signIn.isPending} error={signIn.error}>
               <KitButton
                 disabled={signIn.isPending}
                 loading={signIn.isPending}
                 onClick={() => signIn.mutate()}
               >
-                Sign in
+                {againLabel("Sign in", signIn.error)}
               </KitButton>
             </GnosisAction>
-            {signIn.isError && !(signIn.error instanceof WalletStopError) ? (
-              <p className="text-klerosUIComponentsError text-sm">
-                Sign-in failed. Please try again.
-              </p>
-            ) : null}
           </div>
         );
       case SubscriptionStatus.LOADING:
         return (
           <p className="text-klerosUIComponentsSecondaryText text-sm">
-            Loading your subscription status…
+            <Wait>Reading your email settings…</Wait>
           </p>
         );
       case SubscriptionStatus.NEEDS_EMAIL:
@@ -196,10 +240,11 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
               there? Use Resend.
             </p>
             {resendVerification.isSuccess ? (
-              <p className="text-klerosUIComponentsSuccess text-sm">
-                Verification email sent.
-              </p>
+              <StateBox follow kind="done" title="Email sent">
+                Click the link in it to verify your address.
+              </StateBox>
             ) : null}
+            {notSaved}
             <div className="rl-dialog-foot">
               <KitButton
                 variant="secondary"
@@ -238,25 +283,23 @@ const EmailUpdatesModal: React.FC<IEmailUpdatesModal> = ({
               </span>{" "}
               when this market receives a new answer or is resolved.
             </p>
+            {notSaved}
             {manageButtons}
           </div>
         );
       case SubscriptionStatus.ERROR:
         return (
-          <div className="flex flex-col items-start gap-4">
-            <p className="text-klerosUIComponentsError text-sm">
-              Something went wrong while loading your subscription.
-            </p>
-            <KitButton
-              variant="secondary"
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ["seerUser"] });
-                queryClient.invalidateQueries({ queryKey: ["seerFavorites"] });
-              }}
-            >
-              Retry
-            </KitButton>
-          </div>
+          <StateBox
+            kind="failed"
+            title="Could not read your email settings"
+            actions={
+              <KitButton small loading={isReadingAgain} onClick={readAgain}>
+                Try again
+              </KitButton>
+            }
+          >
+            Nothing was changed. Seer did not answer.
+          </StateBox>
         );
     }
   };

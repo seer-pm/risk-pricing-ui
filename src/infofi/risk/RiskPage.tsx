@@ -2,16 +2,18 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
-import BehindTradeNote from "@/components/BehindTradeNote";
-import { useIsBehindTrade } from "@/hooks/useBoardSnapshot";
-import { partOr } from "@/utils/lateLoad";
+import { askBoardAgain, useIsBehindTrade } from "@/hooks/useBoardSnapshot";
 import { useDownloadMarketCsv } from "@/hooks/useDownloadMarketCsv";
 
+import BehindTradeNote from "@/components/BehindTradeNote";
 import { EMAIL_EVENT } from "@/components/layout/Header";
+
+import { partOr } from "@/utils/lateLoad";
 
 import {
   advancedUserGuide,
@@ -23,7 +25,7 @@ import { loadWinner } from "../winner";
 
 import { modelSignature } from "./drawGate";
 import { useRiskModel } from "./model";
-import { ResolvedBanner, RiskSkeleton } from "./parts";
+import { ReadFailed, ResolvedBanner, RiskSkeleton, SkelPanel } from "./parts";
 import { mountRiskline } from "./riskline";
 
 // The trade card brings the whole predict flow (wallet, quotes, swaps): only the asset page needs it
@@ -38,7 +40,17 @@ const TradeCardUnavailable: React.FC<
 
 const AssetTradeCard = dynamic(
   () => partOr(import("./AssetTradeCard"), TradeCardUnavailable),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rl-skel">
+        <p className="ef-sr-only" role="status">
+          Loading the trade card…
+        </p>
+        <SkelPanel h={420} />
+      </div>
+    ),
+  },
 );
 
 // Nothing can be drawn without it: ask as soon as this file runs, not after the first render
@@ -68,6 +80,7 @@ const readLabel = (iso: string) => {
  */
 const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
   const { model, assets, query, outcomes } = useRiskModel();
+  const client = useQueryClient();
   const behindTrade = useIsBehindTrade();
   const main = useRef<HTMLElement>(null);
   const router = useRouter();
@@ -180,26 +193,19 @@ const RiskPage: React.FC<{ page: RiskPageId }> = ({ page }) => {
     <>
       <main id="main" className="sa-main" ref={main}>
         {failed ? (
-          <section className="ef-empty rp-empty">
-            <p className="ef-empty-title">Couldn’t load market data.</p>
-            <p>
-              The market feed is unreachable right now. Your predictions are
-              saved in this browser and nothing has been lost.
-            </p>
-            <p className="rp-empty-go">
-              <button
-                type="button"
-                className="ef-btn ef-btn--secondary"
-                onClick={() =>
-                  noScripts ? window.location.reload() : query.refetch()
-                }
-              >
-                Try again
-              </button>
-            </p>
-          </section>
+          <ReadFailed
+            onRetry={() =>
+              noScripts ? window.location.reload() : query.refetch()
+            }
+            isRetrying={query.isFetching}
+          />
         ) : !ready || !settled ? (
-          <RiskSkeleton page={page} />
+          <RiskSkeleton
+            page={page}
+            onRetry={() =>
+              ready ? askBoardAgain(client) : window.location.reload()
+            }
+          />
         ) : null}
       </main>
       <BehindTradeNote />

@@ -21,7 +21,7 @@ import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import { PredictAmountSection } from "@/components/Predict/PredictAmountSection";
 import PredictSteps from "@/components/Predict/PredictSteps";
 import { ScrollFade } from "@/components/ScrollFade";
-import { SentNote } from "@/components/TxStatus";
+import { Unread, Wait } from "@/components/StateBox";
 
 import { isUndefined } from "@/utils";
 
@@ -55,34 +55,38 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
 
   // checking to see if user alrd has trade wallet
   const { address: account } = useAccount();
-  const { data: checkTradeExecutorResult } =
-    useCheckTradeExecutorCreated(account);
+  const walletCheck = useCheckTradeExecutorCreated(account);
+  const checkTradeExecutorResult = walletCheck.data;
   const tradeExecutor = checkTradeExecutorResult?.predictedAddress;
 
   //  balances
-  const { data: userSDaiBalanceData } = useTokenBalance({
+  const userSDai = useTokenBalance({
     address: account,
     token: collateral.address,
   });
+  const userSDaiBalanceData = userSDai.data;
   const {
     walletCredits,
     totalCredits: seerCreditsBalance,
     totalCreditsEquivalentXDAI: seerCreditsEquivalentXDAI,
+    reads: creditReads,
   } = useCreditsBalance({
     account,
     tradeExecutor,
     isXDai,
   });
 
-  const { data: userXDaiBalanceData } = useBalance({
+  const userXDai = useBalance({
     chainId: DEFAULT_CHAIN.id,
     address: account,
   });
+  const userXDaiBalanceData = userXDai.data;
 
-  const { data: walletSDaiBalanceData } = useTokenBalance({
+  const walletSDai = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
+  const walletSDaiBalanceData = walletSDai.data;
 
   // Balances of this market's outcome tokens. These used to be read through
   // the legacy markets store, which is empty here, so a returning user's
@@ -97,17 +101,19 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     useFirstPredictionStatus(tradeExecutor);
   // wallet only holds sDAI, this gives the equivalent amount in xDAI
   // to inform user how much equivalent xDAI they have
-  const { data: walletXDaiBalance } = useReadSDaiPreviewRedeem({
+  const isConverting =
+    !isUndefined(walletSDaiBalanceData) &&
+    walletSDaiBalanceData.value > 0 &&
+    isXDai;
+  const walletInXDai = useReadSDaiPreviewRedeem({
     chainId: DEFAULT_CHAIN.id,
     args: [walletSDaiBalanceData?.value ?? 0n],
     query: {
-      enabled:
-        !isUndefined(walletSDaiBalanceData) &&
-        walletSDaiBalanceData.value > 0 &&
-        isXDai,
+      enabled: isConverting,
       retry: false,
     },
   });
+  const walletXDaiBalance = walletInXDai.data;
 
   // tells us the resulting sDAI
   const { data: resultingDeposit } = useReadSDaiPreviewDeposit({
@@ -200,27 +206,35 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     seerCreditsEquivalentXDAI,
   ]);
 
+  // Whatever is not read counts as 0 in the sum above. Until all of it is there, the sum is not "your balance".
+  const reads = [
+    walletCheck,
+    isXDai ? userXDai : userSDai,
+    ...(tradeExecutor ? [walletSDai] : []),
+    ...(isConverting ? [walletInXDai] : []),
+    ...(isUsingSeerCredits ? creditReads : []),
+  ];
+  const isBalanceUnread = reads.some(({ isError }) => isError);
+  const isBalancePending = reads.some(({ isPending }) => isPending);
+  const [isReadingAgain, setIsReadingAgain] = useState(false);
+  const readAgain = async () => {
+    setIsReadingAgain(true);
+    await Promise.all(
+      reads.filter(({ isError }) => isError).map(({ refetch }) => refetch()),
+    );
+    setIsReadingAgain(false);
+  };
+
   const {
     handlePredict,
     finish,
-    tradeNotes,
     createdTradeWallet,
-    isCreatingWallet,
-    isAddingCollateral,
-    isCollateralAdded,
-    isAddingSeerCredits,
-    isSeerCreditsAdded,
-    isProcessingMarkets,
-    isLoadingQuotes,
     isPredictionSuccessful,
-    chunkProgressMessage,
     isSending,
-    error,
-    errorHash,
-    receipt,
+    stop,
     frozenToBeAdded,
     frozenToBeAddedSeerCredits,
-    tradeExecutorPredictAll,
+    ...progress
   } = usePredictRiskFlow({
     account,
     tradeExecutor,
@@ -244,7 +258,10 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   });
 
   const disabled =
-    isSending || (!isUndefined(amount) && amount > availableBalance);
+    isSending ||
+    // without it there is no telling where to deposit: a press did nothing
+    isUndefined(checkTradeExecutorResult) ||
+    (!isUndefined(amount) && amount > availableBalance);
 
   return (
     // Not dismissible while sending: a click on the scrim used to close it mid-transaction
@@ -276,6 +293,13 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
               availableBalance,
               isSending,
               toBeAdded,
+              unreadBalance: isBalanceUnread ? (
+                <Unread onRetry={readAgain} isRetrying={isReadingAgain}>
+                  Could not read your balance.
+                </Unread>
+              ) : isBalancePending ? (
+                <Wait>Reading your balance…</Wait>
+              ) : undefined,
               toggleIsUsingCredits,
               isUsingSeerCredits,
               seerCreditsBalance,
@@ -293,23 +317,12 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
               toBeAdded: frozenToBeAdded ?? toBeAdded,
               toBeAddedSeerCredits:
                 frozenToBeAddedSeerCredits ?? toBeAddedSeerCredits,
-              isAddingCollateral,
-              isCreatingWallet,
-              isCollateralAdded,
-              isAddingSeerCredits,
-              isSeerCreditsAdded,
-              isLoadingQuotes,
-              isProcessingMarkets,
+              ...progress,
               isPredictionSuccessful,
-              chunkProgressMessage,
-              tradeNotes,
-              isMakingPrediction: tradeExecutorPredictAll.isPending,
-              error,
-              errorHash,
-              receipt,
+              isSending,
+              stop,
             }}
           />
-          <SentNote busy={isSending} />
         </ScrollFade>
 
         <DialogActions className="is-sticky">
@@ -339,7 +352,9 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
                   disabled={disabled}
                   loading={isSending}
                 >
-                  Predict
+                  {stop?.kind === "stopped" || stop?.kind === "failed"
+                    ? "Try again"
+                    : "Predict"}
                 </KitButton>
               </GnosisAction>
             </>

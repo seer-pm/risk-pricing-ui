@@ -213,8 +213,8 @@ for (const view of VIEWS) {
       await ui.dialog.waitFor({ state: 'detached' });
     };
     /** A failure is said in the dialog, in view, and the button is back */
-    const failed = async (message, label, shot, { timeout = 40_000, heights = [650, 730, ui.page.viewportSize().height] } = {}) => {
-      const alert = ui.dialog.getByRole('alert').filter({ hasText: message });
+    const failed = async (message, label, shot, { timeout = 40_000, heights = [650, 730, ui.page.viewportSize().height], role = 'alert' } = {}) => {
+      const alert = ui.dialog.getByRole(role).filter({ hasText: message });
       await alert.waitFor({ timeout });
       const { width } = ui.page.viewportSize();
       for (const h of heights) {
@@ -224,7 +224,7 @@ for (const view of VIEWS) {
         assert.ok(box.y >= 0 && box.y + box.height <= h, `in view at ${h}px: ${JSON.stringify(box)}`);
       }
       await ui.shot(shot);
-      assert.equal(await ui.dialog.locator('.rl-btn-spin, .animate-spin').count(), 0, 'nothing turns any more');
+      assert.equal(await ui.dialog.locator('.st-spin').count(), 0, 'nothing turns any more');
       assert.equal(await ui.done.count(), 0, 'no success is claimed');
       assert.ok(await ui.dialog.getByRole('button', { name: label, exact: true }).isEnabled(), 'one can try again');
       return alert;
@@ -239,6 +239,11 @@ for (const view of VIEWS) {
         ui.steps.before = () => new Promise((resolve) => { answer = resolve; });
         const before = await chain.holds(chain.tradeWallet);
         await order('12.5', 'Deposit');
+        const asks = ui.dialog.getByRole('status').filter({ hasText: 'Confirm in your wallet' });
+        await asks.waitFor();
+        assert.match(await asks.innerText(), /Nothing is sent until you do/);
+        assert.ok(new Set((await turning(asks.locator('.st-spin'))).angles).size >= 3);
+        assert.equal(await ui.dialog.getByText('Sent.').count(), 0, 'not called sent while the wallet asks');
         const spin = await turning(ui.dialog.locator('.rl-btn-spin'));
         t.diagnostic(`${view.name} spinner: ${JSON.stringify(spin)}`);
         await ui.shot('1-spinner');
@@ -282,21 +287,23 @@ for (const view of VIEWS) {
         await open('Deposit');
         ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
         await order('1', 'Deposit');
-        await failed('You cancelled the request in your wallet.', 'Deposit', '6-rejected');
+        const said = await failed('Nothing was sent', 'Try again', '6-rejected', { role: 'status' });
+        assert.match(await said.innerText(), /You rejected the request in your wallet\. Your money is still in your account\./);
+        assert.equal(await ui.dialog.getByRole('alert').count(), 0, 'a No is not an error');
       });
 
       await step('fails: the wallet cannot send it', async () => {
         await open('Withdraw');
         ui.steps.before = () => { throw kit.rpcError(-32603, 'Internal JSON-RPC error.'); };
         await order('1', 'Withdraw');
-        await failed('Your wallet could not send the transaction.', 'Withdraw', '7-wallet');
+        await failed('Your wallet could not send the transaction.', 'Try again', '7-wallet');
       });
 
       await step('fails: it reverts on chain, with a link to it', async () => {
         await open('Advanced Options', 'Mint');
         ui.steps.gas = '0x186a0'; // too little: mined and undone, as one that lost a race is
         await order('1', 'Mint');
-        const alert = await failed('The transaction failed on Gnosis', 'Mint', '8-reverted');
+        const alert = await failed('The transaction failed on Gnosis', 'Try again', '8-reverted');
         assert.equal((await chain.rpcCall('eth_getTransactionReceipt', [ui.sent[0]])).status, '0x0');
         assert.match(await alert.getByRole('link').getAttribute('href'), new RegExp(ui.sent[0]));
       });
@@ -332,8 +339,32 @@ for (const view of VIEWS) {
         await open('Deposit');
         ui.steps.before = () => chain.rpcCall('evm_setIntervalMining', [0]);
         await order('1', 'Deposit');
-        const alert = await failed('Sent, but not confirmed yet.', 'Deposit', '11-no-receipt', { timeout: 120_000 });
+        const alert = await failed('Sent, but not confirmed yet', 'Deposit', '11-no-receipt', { timeout: 120_000, role: 'status' });
         assert.match(await alert.getByRole('link').getAttribute('href'), new RegExp(ui.sent[0]));
+      });
+
+      await step('a reload while it is on its way: the page says what became of it, and sends nothing', async () => {
+        const last = ui.page.locator('.rl-sent');
+        const kept = () => ui.page.evaluate(() => localStorage.getItem('riskline:sent'));
+        await chain.rpcCall('evm_setIntervalMining', [1]);
+        await open('Deposit');
+        ui.steps.before = () => chain.rpcCall('evm_setIntervalMining', [0]);
+        await order('1', 'Deposit');
+        await ui.dialog.getByText('Sent. Waiting for Gnosis to confirm it.').waitFor();
+        await ui.page.waitForTimeout(6000); // nothing is in a block any more
+        await ui.page.reload({ waitUntil: 'load' });
+        await last.getByText('Your last transaction is on its way').waitFor();
+        assert.match(await last.getByRole('link').getAttribute('href'), new RegExp(ui.sent[0]));
+        await ui.shot('16-reload');
+        await chain.rpcCall('evm_setIntervalMining', [1]);
+        await last.getByText('Your last transaction went through').waitFor();
+        await ui.shot('17-reload-done');
+        assert.equal(await kept(), null, 'forgotten once it is known');
+        assert.deepEqual(await last.getByRole('button').allInnerTexts(), ['Close']);
+        await last.getByRole('button', { name: 'Close' }).click();
+        assert.equal(await last.count(), 0);
+        assert.equal(ui.sent.length, 1, 'nothing was sent again');
+        await ui.page.getByRole('button', { name: 'Deposit' }).first().waitFor();
       });
 
       await step('fails: the wallet is on another network, and stays there', async () => {
@@ -372,21 +403,22 @@ for (const view of VIEWS) {
         await ui.page.setViewportSize({ width, height: 650 });
         await order('10', 'Predict');
         // The price index is the live one and answers only so many questions: then the popup asks to wait and try again
-        const alert = ui.dialog.getByRole('alert');
+        const busy = ui.dialog.getByRole('alert').filter({ hasText: 'Please wait 10 seconds' });
+        const stopped = ui.dialog.locator('.st-box.is-stopped, .st-box.is-failed');
         for (let i = 0; i < 4; i++) {
-          await alert.waitFor({ timeout: 300_000 });
-          if (!/Please wait 10 seconds/.test(await alert.innerText())) break;
+          await stopped.first().waitFor({ timeout: 300_000 });
+          if (!(await busy.count())) break;
           await ui.page.waitForTimeout(15_000);
-          await ui.dialog.getByRole('button', { name: 'Predict', exact: true }).click();
-          await alert.waitFor({ state: 'detached' });
+          await ui.dialog.getByRole('button', { name: 'Try again', exact: true }).click();
+          await busy.waitFor({ state: 'detached' });
         }
-        await failed('You cancelled the request in your wallet.', 'Predict', '13-predict-rejected', { timeout: 300_000, heights: [650] });
+        await failed('You rejected the request in your wallet.', 'Try again', '13-predict-rejected', { timeout: 300_000, heights: [650], role: 'status' });
         const foot = await ui.dialog.locator('.rl-dialog-foot').boundingBox();
-        const said = await ui.dialog.getByRole('alert').boundingBox();
+        const said = await stopped.boundingBox();
         assert.ok(said.y + said.height <= foot.y + 1, 'above the buttons');
         await ui.page.setViewportSize({ width, height });
         await ui.page.waitForTimeout(11_000); // it used to vanish after 10 seconds
-        assert.ok(await ui.dialog.getByRole('alert').isVisible());
+        assert.ok(await stopped.isVisible());
       });
 
       await step('predict: what was paid and received, and it stays', async () => {
@@ -396,7 +428,9 @@ for (const view of VIEWS) {
         const before = await chain.holds(chain.tradeWallet);
         await order('10', 'Predict');
         for (let i = 0; i < 600 && !answer; i++) await ui.page.waitForTimeout(500);
-        for (const what of ['.rl-btn-spin', '.animate-spin']) {
+        const asks = ui.dialog.getByRole('status').filter({ hasText: 'Confirm in your wallet' });
+        assert.match(await asks.innerText(), /Step (\d) of \1/); // the last one
+        for (const what of ['.rl-btn-spin', '.st-box .st-spin']) {
           const spin = await turning(ui.dialog.locator(what).first());
           assert.ok(new Set(spin.angles).size >= 3, `${what} turns: ${JSON.stringify(spin)}`);
         }

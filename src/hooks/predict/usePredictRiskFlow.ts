@@ -27,10 +27,10 @@ import {
 } from "@/utils/processRiskMarket";
 import { riskTargets } from "@/utils/riskTargets";
 import { turnedMessage } from "@/utils/tradeDirection";
-import { withDeposit } from "@/utils/tradeStops";
+import { predictionStop } from "@/utils/tradeStops";
 import { netMoves } from "@/utils/txMoves";
-import { txProblem, UnconfirmedError } from "@/utils/txProblem";
-import { AccountChangedError } from "@/utils/walletGuard";
+import { txOutcome } from "@/utils/txProblem";
+import { AccountChangedError, WalletStopError } from "@/utils/walletGuard";
 
 import { collateral } from "@/consts";
 
@@ -216,20 +216,24 @@ export function usePredictRiskFlow({
     setFlag("frozenToBeAddedSeerCredits", toBeAddedSeerCredits);
 
     if (tradedOutcomes.length < 2) {
-      setFlag("error", "Market data is still loading, please try again.");
+      setFlag("stop", {
+        kind: "needs",
+        title: "The prices are not there yet",
+        text: "This page is still reading them. Wait a moment and try again.",
+      });
       return;
     }
 
     if (!hasDepositCollateral && !hasPosition) {
-      setFlag(
-        "error",
-        "Enter an amount to predict with. sDAI already in your Trade Wallet is used before anything is taken from your wallet.",
-      );
+      setFlag("stop", {
+        kind: "needs",
+        title: "Enter an amount to predict with",
+        text: "sDAI already in your Trade Wallet is used before anything is taken from your wallet.",
+      });
       return;
     }
 
-    setFlag("error", undefined);
-    setFlag("errorHash", undefined);
+    setFlag("stop", undefined);
     setFlag("tradeNotes", undefined);
     setFlag("isSending", true);
     isSubmittingRef.current = true;
@@ -240,11 +244,9 @@ export function usePredictRiskFlow({
       // unreachable the prediction cannot be priced, and finding that out
       // after the wallet was created and funded left the user's money moved
       // for nothing.
-      setFlag("chunkProgressMessage", "Checking market data...");
-      setFlag("isProcessingMarkets", true);
+      setFlag("isCheckingMarkets", true);
       await buildTargets(await loadPools());
-      setFlag("isProcessingMarkets", false);
-      setFlag("chunkProgressMessage", undefined);
+      setFlag("isCheckingMarkets", false);
 
       let tradeWallet = tradeExecutor;
 
@@ -310,7 +312,6 @@ export function usePredictRiskFlow({
         setFlag("isCollateralAdded", true);
       }
 
-      setFlag("chunkProgressMessage", undefined);
       setFlag("isProcessingMarkets", true);
 
       // Foresight Credits are swapped and split inside the batch; what they
@@ -443,17 +444,14 @@ export function usePredictRiskFlow({
             attemptRef.current.traded = true;
             markTraded();
           }
-          setFlag(
-            "chunkProgressMessage",
-            `Confirm transaction ${current} of ${total} in your wallet...`,
-          );
+          setFlag("chunk", { current, total });
         },
       });
       // Every number on the page is from before this trade until a newer board
       // arrives: the page says so and keeps asking
       markTraded();
       forgetPredictedFrom();
-      setFlag("chunkProgressMessage", undefined);
+      setFlag("chunk", undefined);
       const moves = netMoves(
         landed.map(({ receipt }) => receipt),
         tradeWallet,
@@ -486,19 +484,22 @@ export function usePredictRiskFlow({
       setFlag("tradeNotes", notes);
       setFlag("isPredictionSuccessful", true);
     } catch (e) {
-      const { message, hash } = txProblem(
+      const outcome = txOutcome(
         e,
         e instanceof Error ? formatError(e) : undefined,
+        attemptRef.current.deposited ? undefined : "No money was moved.",
       );
       // Every step stops, and the message stays until the user acts
       reset();
-      setFlag("errorHash", hash);
       setFlag(
-        "error",
-        // "predict again" is the wrong advice while this one can still go through
-        e instanceof UnconfirmedError
-          ? message
-          : withDeposit(message, attemptRef.current, ownerOf(e)),
+        "stop",
+        predictionStop(
+          e instanceof WalletStopError
+            ? { kind: "stopped", title: "Nothing was sent", text: e.message }
+            : outcome,
+          attemptRef.current,
+          ownerOf(e),
+        ),
       );
     } finally {
       setFlag("isSending", false);

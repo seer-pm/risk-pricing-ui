@@ -2,6 +2,34 @@
   What a prediction says when it stops. No imports, so the node tests can load it as is.
 */
 
+export type PredictionStop = {
+  kind: "needs" | "stopped" | "failed" | "unknown";
+  title: string;
+  text: string;
+  /** The transaction it is about, when there is one to look up */
+  hash?: string;
+};
+
+/** How far it had come when it stopped, on top of what stopped it */
+export const predictionStop = (
+  outcome: PredictionStop,
+  attempt: { deposited: boolean; traded: boolean },
+  /** The account the Trade Wallet belongs to, when the wallet is on another one now */
+  owner?: string,
+): PredictionStop => {
+  // "predict again" is the wrong advice while this one can still go through
+  if (outcome.kind === "unknown") return outcome;
+  if (attempt.traded)
+    return { ...outcome, title: "Only a part of your prediction went through" };
+  if (attempt.deposited || outcome.kind === "failed")
+    return {
+      ...outcome,
+      title: "Your prediction was not made",
+      text: withDeposit(outcome.text, attempt, owner) ?? "",
+    };
+  return outcome;
+};
+
 /**
  * A press reads every pool, and the price index allows only so many questions per 10 seconds: a second press right
  * after a stop is refused. The same words fit any other failed read.

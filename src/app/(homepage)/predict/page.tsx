@@ -2,20 +2,25 @@
 
 import { useMemo } from "react";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import {
   DefaultAccordion,
   QuarterLine,
+  ReadFailed,
   ResolvedBanner,
   RiskSkeleton,
 } from "@/infofi/risk/parts";
 import { WinnerIcon } from "@/infofi/WinnerIcon";
 import { useRiskPredictionStore } from "@/store/riskMarketStore";
 
-import BehindTradeNote from "@/components/BehindTradeNote";
 import { TradeWalletProvider } from "@/context/TradeWalletContext";
 import Web3Context from "@/context/Web3Context";
+import { askBoardAgain } from "@/hooks/useBoardSnapshot";
 import { useHasPredictions } from "@/hooks/useHasPredictions";
 import { useMarketData } from "@/hooks/useMarketData";
+
+import BehindTradeNote from "@/components/BehindTradeNote";
 
 import AdvancedSection from "../components/AdvancedSection";
 import CsvUpload from "../components/ParticipateSection/CsvUpload";
@@ -33,6 +38,7 @@ import NoToAllStrip from "../components/RiskPricing/NoToAllStrip";
  * trade wallet, CSV upload, the pinned No To All strip, every asset's slider, one Predict for all.
  */
 export default function Predict() {
+  const client = useQueryClient();
   const { data, isLoading, isError, refetch, isRefetching } = useMarketData();
   const resetRiskPredictions = useRiskPredictionStore(
     (state) => state.resetRiskPredictions,
@@ -94,27 +100,12 @@ export default function Predict() {
                 </p>
 
                 {isError ? (
-                  <section className="ef-empty rp-empty">
-                    <p className="ef-empty-title">
-                      Couldn&apos;t load market data.
-                    </p>
-                    <p>
-                      The market feed is unreachable right now. Your predictions
-                      are saved in this browser and nothing has been lost.
-                    </p>
-                    <p className="rp-empty-go">
-                      <button
-                        type="button"
-                        className="ef-btn ef-btn--secondary"
-                        disabled={isRefetching}
-                        onClick={() => refetch()}
-                      >
-                        Try again
-                      </button>
-                    </p>
-                  </section>
+                  <ReadFailed onRetry={refetch} isRetrying={isRefetching} />
                 ) : isLoading ? (
-                  <RiskSkeleton page="predict" />
+                  <RiskSkeleton
+                    page="predict"
+                    onRetry={() => askBoardAgain(client)}
+                  />
                 ) : null}
 
                 <div className="rl-pred-list">

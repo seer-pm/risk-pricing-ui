@@ -8,6 +8,7 @@ import { usePredictionMarkets } from "@/hooks/usePredictionMarkets";
 
 import EnsureChain from "@/components/EnsureChain";
 import { NetworkNote, useOtherNetwork } from "@/components/GnosisAction";
+import { Spin } from "@/components/StateBox";
 
 import CheckOutline from "@/assets/svg/check-outline-button.svg";
 
@@ -36,21 +37,27 @@ const TradeGo: React.FC<{ enabled: boolean; onPredict: () => void }> = ({
 }) => {
   const { isConnected } = useAccount();
   const { openConnect, isOpening } = useOpenConnect();
-  const { isElsewhere, network, problem, askToSwitch, label } =
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } =
     useOtherNetwork();
   const cls = "ef-btn ef-btn--primary if-trade-go";
   if (!isConnected)
     return (
-      <button type="button" className={cls} onClick={openConnect}>
-        {isOpening ? "Opening…" : "Connect to predict"}
+      <button
+        type="button"
+        className={cls}
+        onClick={openConnect}
+        aria-busy={isOpening || undefined}
+      >
+        {isOpening ? <Spin className="mr-2" /> : null}
+        Connect to predict
       </button>
     );
   // Only once there is something to send: until then the card reads the same on every network
   if (isElsewhere && enabled)
     return (
       <>
-        <NetworkNote>
-          {problem ?? `Your wallet is on ${network}. Predicting needs Gnosis.`}
+        <NetworkNote isAsking={isAsking} problem={problem}>
+          Your wallet is on {network}. Predicting needs Gnosis.
         </NetworkNote>
         <button type="button" className={cls} onClick={askToSwitch}>
           {label}
