@@ -23,6 +23,10 @@ interface IPredictAmountSection {
   availableBalance: bigint;
   /** In its place while a part of it is not read: the sum would be too low */
   unreadBalance?: React.ReactNode;
+  /** The xDAI rate for this amount is on its way */
+  isRatePending: boolean;
+  /** Everything the sum below is made of is read */
+  isAmountKnown: boolean;
   isSending: boolean;
 
   seerCreditsBalance: bigint;
@@ -46,6 +50,8 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
   setSelectedToken,
   availableBalance,
   unreadBalance,
+  isRatePending,
+  isAmountKnown,
   isSending,
   seerCreditsBalance,
   seerCreditsEquivalentXDAI,
@@ -98,6 +104,7 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
           isUsingCredits={isUsingSeerCredits}
           balance={availableBalance}
           unreadBalance={unreadBalance}
+          isRatePending={isRatePending}
           equivalentSDAI={sDAIDepositAmount}
           value={amount}
           className="mb-5"
@@ -142,7 +149,13 @@ export const PredictAmountSection: React.FC<IPredictAmountSection> = ({
           </div>
         ) : null}
         {!isUndefined(amount) && amount > 0n ? (
-          <div className="mt-2 flex flex-row flex-wrap items-center">
+          // Keeps its place while it is not known, so that nothing jumps
+          <div
+            className={clsx(
+              "mt-2 flex flex-row flex-wrap items-center",
+              !isAmountKnown && "invisible",
+            )}
+          >
             <p className="text-klerosUIComponentsPrimaryText text-xs font-semibold">
               Total: {formatValue(sDAIDepositAmount ?? 0n)} sDAI =
             </p>

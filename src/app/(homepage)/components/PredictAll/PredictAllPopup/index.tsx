@@ -21,7 +21,7 @@ import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import { PredictAmountSection } from "@/components/Predict/PredictAmountSection";
 import PredictSteps from "@/components/Predict/PredictSteps";
 import { ScrollFade } from "@/components/ScrollFade";
-import { Unread, Wait } from "@/components/StateBox";
+import { Unread, useAfter, Wait } from "@/components/StateBox";
 
 import { isUndefined } from "@/utils";
 
@@ -116,7 +116,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   const walletXDaiBalance = walletInXDai.data;
 
   // tells us the resulting sDAI
-  const { data: resultingDeposit } = useReadSDaiPreviewDeposit({
+  const depositRate = useReadSDaiPreviewDeposit({
     chainId: DEFAULT_CHAIN.id,
     args: [amount ?? 0n],
     query: {
@@ -124,6 +124,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
       retry: false,
     },
   });
+  const resultingDeposit = depositRate.data;
 
   // the total amount of collateral being supplied in sDAI
   // accounts for all sources of collateral including seer credits
@@ -174,7 +175,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
 
   // when using xDAI input, we need to convert the additional sDAI amount required,
   // back to xDAI to take what's necessary
-  const { data: toBeAddedXDai } = useReadSDaiPreviewRedeem({
+  const toBeAddedRate = useReadSDaiPreviewRedeem({
     chainId: DEFAULT_CHAIN.id,
     args: [toBeAdded],
     query: {
@@ -182,6 +183,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
       retry: false,
     },
   });
+  const toBeAddedXDai = toBeAddedRate.data;
 
   // can be either xDAI or sDAI (includes credits from both EOA and trade wallet)
   const availableBalance = useMemo(() => {
@@ -216,11 +218,27 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
   ];
   const isBalanceUnread = reads.some(({ isError }) => isError);
   const isBalancePending = reads.some(({ isPending }) => isPending);
+  const isBalanceSlow = useAfter(8000, isBalancePending);
+  // What an amount in xDAI is in sDAI, and the part to add back in xDAI. Read again for every amount.
+  const hasAmount = !isUndefined(amount) && amount > 0n;
+  const rateReads = [
+    ...(isXDai && hasAmount ? [depositRate] : []),
+    ...(isXDai && toBeAdded > 0n ? [toBeAddedRate] : []),
+  ];
+  const isRateUnread = rateReads.some(({ isError }) => isError);
+  const isRatePending = rateReads.some(({ isPending }) => isPending);
+  const isRateSlow = useAfter(8000, isRatePending) && isRatePending;
+  const isBalanceKnown = !isBalanceUnread && !isBalancePending;
+  // Whatever is not read counts as 0 in what is asked of the account: too much without the Trade Wallet's
+  // balance, a deposit of 0 without the rate
+  const isAmountKnown = isBalanceKnown && !isRateUnread && !isRatePending;
   const [isReadingAgain, setIsReadingAgain] = useState(false);
   const readAgain = async () => {
     setIsReadingAgain(true);
     await Promise.all(
-      reads.filter(({ isError }) => isError).map(({ refetch }) => refetch()),
+      [...reads, ...rateReads]
+        .filter(({ isError }) => isError)
+        .map(({ refetch }) => refetch()),
     );
     setIsReadingAgain(false);
   };
@@ -261,7 +279,9 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
     isSending ||
     // without it there is no telling where to deposit: a press did nothing
     isUndefined(checkTradeExecutorResult) ||
-    (!isUndefined(amount) && amount > availableBalance);
+    (!isUndefined(amount) && amount > availableBalance) ||
+    // Without an amount nothing is added, so nothing has to wait
+    (hasAmount && !isAmountKnown);
 
   return (
     // Not dismissible while sending: a click on the scrim used to close it mid-transaction
@@ -293,13 +313,26 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
               availableBalance,
               isSending,
               toBeAdded,
-              unreadBalance: isBalanceUnread ? (
-                <Unread onRetry={readAgain} isRetrying={isReadingAgain}>
-                  Could not read your balance.
-                </Unread>
-              ) : isBalancePending ? (
-                <Wait>Reading your balance…</Wait>
-              ) : undefined,
+              unreadBalance:
+                isBalanceUnread || isRateUnread ? (
+                  <Unread onRetry={readAgain} isRetrying={isReadingAgain}>
+                    {isBalanceUnread
+                      ? "Could not read your balance."
+                      : "Could not read the xDAI rate."}
+                  </Unread>
+                ) : isBalancePending ? (
+                  <Wait>
+                    {isBalanceSlow
+                      ? "Still reading your balance. Reload the page if this stays."
+                      : "Reading your balance…"}
+                  </Wait>
+                ) : isRateSlow ? (
+                  <Wait>
+                    Still reading the xDAI rate. Reload the page if this stays.
+                  </Wait>
+                ) : undefined,
+              isRatePending,
+              isAmountKnown,
               toggleIsUsingCredits,
               isUsingSeerCredits,
               seerCreditsBalance,
@@ -315,6 +348,7 @@ export const PredictAllPopup: React.FC<IPredictAllPopup> = ({
             {...{
               tradeExecutor: tradeExecutor ?? createdTradeWallet,
               toBeAdded: frozenToBeAdded ?? toBeAdded,
+              isToBeAddedKnown: isBalanceKnown || !isUndefined(frozenToBeAdded),
               toBeAddedSeerCredits:
                 frozenToBeAddedSeerCredits ?? toBeAddedSeerCredits,
               ...progress,
