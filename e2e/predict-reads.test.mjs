@@ -113,8 +113,15 @@ async function openPredict({ of, mode, outcomeTokens = 0n, inTradeWallet = 80n *
     },
     /** Presses Predict; what the wallet is asked to send first */
     predict: async () => {
-      await button.click();
-      for (let i = 0; i < 100 && !asked.length; i++) await page.waitForTimeout(300);
+      // The price index is the live one and answers only so many questions: then the window asks to wait and try again
+      const busy = dialog.locator('.st-box').filter({ hasText: 'Please wait 10 seconds' });
+      for (let press = 0; press < 3 && !asked.length; press++) {
+        if (press) await page.waitForTimeout(12_000);
+        await button.click();
+        await busy.waitFor({ state: 'detached' });
+        for (let i = 0; i < 100 && !asked.length && !(await busy.count()); i++) await page.waitForTimeout(300);
+        if (!(await busy.count())) break;
+      }
       assert.ok(asked.length, `the wallet was asked for nothing; the window says: ${(await dialog.locator('.st-box').allInnerTexts()).join(' | ')}`);
       return asked[0];
     },
