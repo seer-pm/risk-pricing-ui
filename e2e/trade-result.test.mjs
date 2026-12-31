@@ -241,7 +241,7 @@ for (const view of VIEWS) {
         await order('12.5', 'Deposit');
         const asks = ui.dialog.getByRole('status').filter({ hasText: 'Confirm in your wallet' });
         await asks.waitFor();
-        assert.match(await asks.innerText(), /Nothing is sent until you do/);
+        assert.match(await asks.innerText(), /It is not sent until you do/);
         assert.ok(new Set((await turning(asks.locator('.st-spin'))).angles).size >= 3);
         assert.equal(await ui.dialog.getByText('Sent.').count(), 0, 'not called sent while the wallet asks');
         const spin = await turning(ui.dialog.locator('.rl-btn-spin'));
@@ -352,6 +352,10 @@ for (const view of VIEWS) {
         await order('1', 'Deposit');
         await ui.dialog.getByText('Sent. Waiting for Gnosis to confirm it.').waitFor();
         await ui.page.waitForTimeout(6000); // nothing is in a block any more
+        const second = await ui.context.newPage();
+        await second.goto(`${SITE}/predict`, { waitUntil: 'load' });
+        const there = second.locator('.rl-sent');
+        await there.getByText('Your last transaction is on its way').waitFor({ timeout: 40_000 });
         await ui.page.reload({ waitUntil: 'load' });
         await last.getByText('Your last transaction is on its way').waitFor();
         assert.match(await last.getByRole('link').getAttribute('href'), new RegExp(ui.sent[0]));
@@ -360,6 +364,13 @@ for (const view of VIEWS) {
         await last.getByText('Your last transaction went through').waitFor();
         await ui.shot('17-reload-done');
         assert.equal(await kept(), null, 'forgotten once it is known');
+        // The prediction can go on in another tab: this page can't know
+        await there.getByText('Your last transaction went through').waitFor({ timeout: 40_000 });
+        for (const said of [last, there]) {
+          assert.doesNotMatch(await said.innerText(), /were not sent/);
+          assert.match(await said.innerText(), /does not know if the steps after it were sent.*open in another tab, look there/);
+        }
+        await second.close();
         assert.deepEqual(await last.getByRole('button').allInnerTexts(), ['Close']);
         await last.getByRole('button', { name: 'Close' }).click();
         assert.equal(await last.count(), 0);
@@ -395,13 +406,8 @@ for (const view of VIEWS) {
         await ui.page.waitForTimeout(10_000); // the price index answers only so many questions at once
       };
 
-      await step('fails: a prediction rejected in the wallet', async () => {
-        await openPredict();
-        ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
-        // The popup scrolls to the message as it appears, so the window is small from the start
-        const { width, height } = ui.page.viewportSize();
-        await ui.page.setViewportSize({ width, height: 650 });
-        await order('10', 'Predict');
+      /** What the popup says once the prediction stopped */
+      const stops = async () => {
         // The price index is the live one and answers only so many questions: then the popup asks to wait and try again
         const busy = ui.dialog.getByRole('alert').filter({ hasText: 'Please wait 10 seconds' });
         const stopped = ui.dialog.locator('.st-box.is-stopped, .st-box.is-failed');
@@ -412,6 +418,45 @@ for (const view of VIEWS) {
           await ui.dialog.getByRole('button', { name: 'Try again', exact: true }).click();
           await busy.waitFor({ state: 'detached' });
         }
+        return stopped;
+      };
+
+      await step('fails: a No after the Trade Wallet was made: it says that it was, and what it cost', async () => {
+        const main = ui;
+        const fresh = kit.PRETEND_ADDRESSES[1];
+        await chain.rpcCall('anvil_setBalance', [fresh, `0x${units(5).toString(16)}`]);
+        await chain.rpcCall('anvil_dealERC20', [fresh, SDAI, `0x${units(100).toString(16)}`]);
+        ui = await openPage(browser, kit, chain, app, view, fresh);
+        try {
+          await openPredict();
+          ui.steps.before = () => { if (ui.sent.length) throw kit.rpcError(4001, 'User rejected the request.'); };
+          await order('10', 'Predict');
+          const text = await (await stops()).innerText();
+          await ui.shot('13-wallet-made');
+          assert.equal(ui.sent.length, 1, 'the Trade Wallet, and nothing after it');
+          assert.match(text, /^Your prediction was not made/);
+          assert.match(text, /Your Trade Wallet was created, and its network fee is paid\. No deposit was made\./);
+          assert.doesNotMatch(text, /Nothing was sent|No money was moved/);
+          const first = await ui.dialog.locator('li').filter({ hasText: 'Trade Wallet' }).first().innerText();
+          assert.match(first, /0x/, `step 1 stays done: ${first}`);
+          assert.equal(await chain.holds(fresh), units(100), 'the sDAI is where it was');
+        } catch (error) {
+          await ui.shot('FAILED-wallet-made').catch(() => {});
+          throw error;
+        } finally {
+          await ui.context.close();
+          ui = main;
+        }
+      });
+
+      await step('fails: a prediction rejected in the wallet', async () => {
+        await openPredict();
+        ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
+        // The popup scrolls to the message as it appears, so the window is small from the start
+        const { width, height } = ui.page.viewportSize();
+        await ui.page.setViewportSize({ width, height: 650 });
+        await order('10', 'Predict');
+        const stopped = await stops();
         await failed('You rejected the request in your wallet.', 'Try again', '13-predict-rejected', { timeout: 300_000, heights: [650], role: 'status' });
         const foot = await ui.dialog.locator('.rl-dialog-foot').boundingBox();
         const said = await stopped.boundingBox();

@@ -71,7 +71,12 @@ it("a No in the wallet is not a failure, and says where the money is", () => {
     title: "Nothing was sent",
     text: `${REJECTED} ${still}`,
   });
-  assert.equal(txOutcome(new Error(REPLACED)).kind, "stopped");
+  // it was sent, and the one in its place cost a fee
+  assert.deepEqual(txOutcome(new Error(REPLACED), REPLACED, still), {
+    kind: "stopped",
+    title: "Cancelled in your wallet",
+    text: REPLACED,
+  });
   assert.equal(
     txOutcome(sendFailed(new InsufficientFundsError())).kind,
     "failed",

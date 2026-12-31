@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Address } from "viem";
@@ -27,7 +27,7 @@ import {
 } from "@/utils/processRiskMarket";
 import { riskTargets } from "@/utils/riskTargets";
 import { turnedMessage } from "@/utils/tradeDirection";
-import { predictionStop } from "@/utils/tradeStops";
+import { noMoneyMoved, NOTHING_DONE, predictionStop } from "@/utils/tradeStops";
 import { netMoves } from "@/utils/txMoves";
 import { txOutcome } from "@/utils/txProblem";
 import { AccountChangedError, WalletStopError } from "@/utils/walletGuard";
@@ -122,7 +122,12 @@ export function usePredictRiskFlow({
   // reverts on slippage after the whole batch has already executed.
   const isSubmittingRef = useRef(false);
   // what the attempt under way has already done on chain, for the message if it stops
-  const attemptRef = useRef({ deposited: false, traded: false });
+  const attemptRef = useRef(NOTHING_DONE);
+  // another account has another Trade Wallet
+  useEffect(() => {
+    if (!isSubmittingRef.current) setFlag("createdTradeWallet", undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account]);
 
   const predictions = useRiskPredictionStore((state) => state.riskPredictions);
   const predictedFrom = useRiskPredictionStore((state) => state.predictedFrom);
@@ -237,8 +242,9 @@ export function usePredictRiskFlow({
     setFlag("tradeNotes", undefined);
     setFlag("isSending", true);
     isSubmittingRef.current = true;
-    attemptRef.current = { deposited: false, traded: false };
+    attemptRef.current = { ...NOTHING_DONE };
 
+    let createdWallet: Address | undefined;
     try {
       // Read the pools before anything goes on chain. If the market data is
       // unreachable the prediction cannot be priced, and finding that out
@@ -256,6 +262,8 @@ export function usePredictRiskFlow({
 
         const created = await createTradeExecutor.mutateAsync({ account });
         tradeWallet = created.predictedAddress;
+        attemptRef.current.created = created.isNew;
+        createdWallet = tradeWallet;
 
         if (isUndefined(tradeWallet)) {
           throw new Error("Failed to create wallet!");
@@ -487,10 +495,13 @@ export function usePredictRiskFlow({
       const outcome = txOutcome(
         e,
         e instanceof Error ? formatError(e) : undefined,
-        attemptRef.current.deposited ? undefined : "No money was moved.",
+        noMoneyMoved(attemptRef.current),
       );
       // Every step stops, and the message stays until the user acts
       reset();
+      // the step that made it stays done
+      if (attemptRef.current.created && !ownerOf(e))
+        setFlag("createdTradeWallet", createdWallet);
       setFlag(
         "stop",
         predictionStop(

@@ -76,7 +76,7 @@ export const TxProgress: React.FC<{
           : "Open your wallet and approve the request. "}
         {asking === "sign"
           ? "A signature is free and moves no money."
-          : "Nothing is sent until you do."}
+          : "It is not sent until you do."}
       </StateBox>
     );
   if (!isShown) return null;
