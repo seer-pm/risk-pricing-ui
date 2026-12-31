@@ -43,7 +43,9 @@ async function openPredict({ of, mode, outcomeTokens = 0n, inTradeWallet = 80n *
   });
   const asked = [];
   wallet.state.hooks.eth_sendTransaction = (request) => { asked.push([request?.params ?? request].flat(2).find((x) => x?.to)); return kit.WALLET.reject; };
-  await kit.answerRpcRequests(context, wallet.chain, { passthrough: true, chainForUrl: () => 100 });
+  // A node that answers with an error page, or a page that closes meanwhile, is a failed read: not a failed test
+  const failing = { route: (url, answer) => context.route(url, (route) => answer(route).catch(() => route.abort('failed').catch(() => {}))) };
+  await kit.answerRpcRequests(failing, wallet.chain, { passthrough: true, chainForUrl: () => 100 });
 
   const reads = { of, mode, hit: 0, tradeWallet: undefined };
   const isPicked = (call) => {
