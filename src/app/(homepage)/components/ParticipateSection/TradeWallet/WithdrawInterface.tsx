@@ -10,7 +10,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import AmountInput from "@/components/AmountInput";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
-import { TxDone, TxStatus } from "@/components/TxStatus";
+import { againLabel, TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue } from "@/utils";
 import { checkAmount } from "@/utils/amountCheck";
@@ -34,22 +34,23 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
 
   const { address: account } = useAccount();
 
-  const { data: balanceToken, isError: isTokenUnreadable } = useTokenBalance({
+  const tokenRead = useTokenBalance({
     address: tradeExecutor,
     token: Tokens[selectedToken].address,
   });
-  const { data: balanceXDai, isError: isXDaiUnreadable } = useBalance({
+  const xDaiRead = useBalance({
     chainId: DEFAULT_CHAIN.id,
     address: tradeExecutor,
   });
 
   const isXDai = selectedToken === TokenType.xDAI;
-  const balance = (isXDai ? balanceXDai : balanceToken)?.value;
+  const read = isXDai ? xDaiRead : tokenRead;
+  const balance = read.data?.value;
   // the account pays the fee, not the Trade Wallet: all of its xDAI can go
   const check = checkAmount({
     amount,
     balance,
-    unreadable: isXDai ? isXDaiUnreadable : isTokenUnreadable,
+    unreadable: read.isError,
   });
 
   const withdrawFromTradeExecutor = useWithdrawFromTradeExecutor(() => {
@@ -112,6 +113,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
             isWithdraw
             balance={check.spendable}
             problem={check.problem}
+            read={read}
             inputProps={{ isReadOnly: withdrawFromTradeExecutor.isPending }}
           />
         </div>
@@ -119,6 +121,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
         <TxStatus
           busy={withdrawFromTradeExecutor.isPending}
           error={withdrawFromTradeExecutor.error}
+          money="in your Trade Wallet"
         />
         <DialogActions>
           <GnosisAction
@@ -130,7 +133,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
               disabled={isBlocked}
               loading={withdrawFromTradeExecutor.isPending}
             >
-              Withdraw
+              {againLabel("Withdraw", withdrawFromTradeExecutor.error)}
             </KitButton>
           </GnosisAction>
         </DialogActions>

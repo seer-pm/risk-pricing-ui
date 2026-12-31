@@ -27,12 +27,12 @@ export class RevertedError extends Error {
 export const UNCONFIRMED =
   "Sent, but not confirmed yet. It can still go through: look it up before you try again, or you may do it twice.";
 const UNDONE = "It changed nothing, only the network fee was paid.";
-export const REJECTED = "You cancelled the request in your wallet.";
+export const REJECTED = "You rejected the request in your wallet.";
 export const NO_FEE = "Not enough xDAI in your account for the network fee.";
 export const UNREACHABLE =
   "Could not reach the network. Check your connection and try again.";
 export const REPLACED =
-  "The transaction was cancelled in your wallet, so nothing was changed.";
+  "It was cancelled in your wallet, or another transaction took its place there. It changed nothing. The other one has its own network fee.";
 const FAILED = "Something went wrong. Please try again.";
 
 type Nested = {
@@ -87,4 +87,49 @@ export const txProblem = (
       message: "Your wallet could not send the transaction. Please try again.",
     };
   return { message: readable || chain[0]?.message || FAILED };
+};
+
+export type TxOutcome = {
+  /** A No in the wallet is not a failure, and neither is one that can still go through */
+  kind: "stopped" | "failed" | "unknown";
+  title: string;
+  text: string;
+  hash?: string;
+};
+
+/** The same, as the box beside the button says it. `still` is where the money is, for when nothing was sent. */
+export const txOutcome = (
+  error: unknown,
+  readable?: string,
+  still?: string,
+): TxOutcome => {
+  const { message, hash } = txProblem(error, readable);
+  if (error instanceof UnconfirmedError)
+    return {
+      kind: "unknown",
+      title: "Sent, but not confirmed yet",
+      // the title has said the first sentence
+      text: message.replace(/^Sent, but not confirmed yet\.\s*/, ""),
+      hash,
+    };
+  if (error instanceof RevertedError)
+    return {
+      kind: "failed",
+      title: "The transaction did not go through",
+      text: message,
+      hash,
+    };
+  const text = [message, still].filter(Boolean).join(" ");
+  // it was sent, and the one in its place cost a fee: neither "Nothing was sent" nor a word about the money
+  if (message === REPLACED)
+    return {
+      kind: "stopped",
+      title: "Cancelled in your wallet",
+      text: message,
+    };
+  if (message === REJECTED)
+    return { kind: "stopped", title: "Nothing was sent", text };
+  if (message === NO_FEE)
+    return { kind: "failed", title: "Nothing was sent", text };
+  return { kind: "failed", title: "That did not work", text: message };
 };

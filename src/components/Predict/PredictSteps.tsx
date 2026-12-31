@@ -1,222 +1,162 @@
-import React, { useMemo } from "react";
+import React from "react";
 
-import { CustomTimeline } from "@kleros/ui-components-library";
-import clsx from "clsx";
 import { Address } from "viem";
 
-import CheckOutline from "@/assets/svg/check-outline.svg";
-import CircleOutline from "@/assets/svg/circle-outline.svg";
-import CloseOutline from "@/assets/svg/close-circle.svg";
+import type { PredictState } from "@/hooks/predict/usePredictState";
 
-import { formatValue, isUndefined, shortenAddress } from "@/utils";
+import { formatValue, shortenAddress } from "@/utils";
 
-import Spinner from "../Spinner";
-import { TxLink, TxReceipt } from "../TxStatus";
+import { StateBox, StepList, useAfter } from "../StateBox";
+import { TxLink, TxProgress, TxReceipt } from "../TxStatus";
 
-type TimelineItem = React.ComponentProps<
-  typeof CustomTimeline
->["items"][number];
+type Progress = Pick<
+  PredictState,
+  | "isCheckingMarkets"
+  | "isCreatingWallet"
+  | "isAddingSeerCredits"
+  | "isSeerCreditsAdded"
+  | "isAddingCollateral"
+  | "isCollateralAdded"
+  | "isProcessingMarkets"
+  | "isLoadingQuotes"
+  | "isPredictionSuccessful"
+  | "isSending"
+  | "chunk"
+  | "tradeNotes"
+  | "stop"
+  | "receipt"
+>;
 
-interface IPredictSteps {
+interface IPredictSteps extends Progress {
   tradeExecutor?: Address;
   toBeAdded: bigint;
   toBeAddedSeerCredits?: bigint;
-  isCreatingWallet: boolean;
-  isAddingCollateral: boolean;
-  isCollateralAdded: boolean;
-  isAddingSeerCredits: boolean;
-  isSeerCreditsAdded: boolean;
-  isProcessingMarkets: boolean;
-  isLoadingQuotes: boolean;
-  isMakingPrediction: boolean;
-  isPredictionSuccessful: boolean;
-  chunkProgressMessage?: string;
-  tradeNotes?: string[];
-  error?: string;
-  errorHash?: string;
-  receipt?: Omit<React.ComponentProps<typeof TxReceipt>, "title">;
 }
 
+/** What the app does before the wallet has something to answer */
+const preparing = (now: Progress) => {
+  if (now.isCheckingMarkets)
+    return {
+      title: "Checking the market prices",
+      note: "Nothing has been sent yet.",
+    };
+  if (now.isProcessingMarkets)
+    return {
+      title: "Working out your prediction",
+      note: "This reads the price of every asset. There is nothing to do for you right now.",
+    };
+  if (now.isLoadingQuotes)
+    return {
+      title: "Getting the prices for your trades",
+      note: "There is nothing to do for you right now.",
+    };
+  return {
+    title: now.isCreatingWallet
+      ? "Preparing your Trade Wallet"
+      : now.isAddingCollateral || now.isAddingSeerCredits
+        ? "Preparing the deposit"
+        : "Preparing your trades",
+    note: "Your wallet asks you to confirm in a moment.",
+  };
+};
+
+const STILL_MS = 15_000;
+
+/**
+ * The steps of a prediction, and under them what happens now: whose turn it is, what became of it, or why it
+ * stopped and where the money is.
+ */
 const PredictSteps: React.FC<IPredictSteps> = ({
   tradeExecutor,
   toBeAdded,
-  toBeAddedSeerCredits,
-  isCreatingWallet,
-  isAddingCollateral,
-  isCollateralAdded,
-  isAddingSeerCredits,
-  isSeerCreditsAdded,
-  isProcessingMarkets,
-  isLoadingQuotes,
-  isMakingPrediction,
-  isPredictionSuccessful,
-  chunkProgressMessage,
-  tradeNotes,
-  error,
-  errorHash,
-  receipt,
+  toBeAddedSeerCredits = 0n,
+  ...now
 }) => {
-  const predictionProgressText = useMemo(() => {
-    if (isMakingPrediction) return "Making prediction...";
-    if (chunkProgressMessage) return chunkProgressMessage;
-    if (isLoadingQuotes) return "Loading quotes...";
-    if (isProcessingMarkets) return "Processing markets...";
-    if (isPredictionSuccessful) return "Prediction Successful!";
-    return "";
-  }, [
-    isMakingPrediction,
-    chunkProgressMessage,
-    isLoadingQuotes,
-    isProcessingMarkets,
-    isPredictionSuccessful,
-  ]);
-
-  // these will change based on actions
-  const items = useMemo(() => {
-    const steps: TimelineItem[] = [];
-
-    if (tradeExecutor) {
-      steps.push({
-        title: "Trade Wallet",
-        party: "",
-        subtitle: shortenAddress(tradeExecutor),
-        Icon: CheckOutline,
-        state: "disabled",
-      });
-    } else {
-      steps.push({
-        title: "Create a Trade Wallet",
-        party: isCreatingWallet ? <Spinner className="mb-1" /> : "",
-        subtitle: "",
-        state: isCreatingWallet ? "loading" : undefined,
-        Icon: CircleOutline,
-      });
-    }
-
-    if (toBeAddedSeerCredits && toBeAddedSeerCredits > 0n) {
-      steps.push({
-        title: "Add Credits to wallet",
-        party: isAddingSeerCredits ? <Spinner className="mb-1" /> : "",
-        subtitle: `Adding ${formatValue(toBeAddedSeerCredits)} Credits`,
-        Icon: isSeerCreditsAdded ? CheckOutline : CircleOutline,
-        state: isAddingSeerCredits
-          ? "loading"
-          : error || toBeAddedSeerCredits === 0n
-            ? "disabled"
-            : undefined,
-      });
-    }
-    steps.push({
-      title: "Add Collateral to wallet",
-      party: isAddingCollateral ? <Spinner className="mb-1" /> : "",
-      subtitle: `Adding ${formatValue(toBeAdded)} sDAI`,
-      Icon: isCollateralAdded ? CheckOutline : CircleOutline,
-      state: isAddingCollateral
-        ? "loading"
-        : error || toBeAdded === 0n
-          ? "disabled"
+  const state = (isDone: boolean, isNow: boolean) =>
+    isDone ? ("done" as const) : isNow ? ("now" as const) : ("todo" as const);
+  const steps = [
+    {
+      key: "wallet",
+      title: tradeExecutor ? "Trade Wallet" : "Create a Trade Wallet",
+      note: tradeExecutor
+        ? shortenAddress(tradeExecutor)
+        : "Only once. It holds the money you predict with.",
+      state: state(!!tradeExecutor, now.isCreatingWallet),
+    },
+    ...(toBeAddedSeerCredits > 0n
+      ? [
+          {
+            key: "credits",
+            title: "Add your Credits",
+            note: `${formatValue(toBeAddedSeerCredits)} Credits to your Trade Wallet`,
+            state: state(now.isSeerCreditsAdded, now.isAddingSeerCredits),
+          },
+        ]
+      : []),
+    ...(toBeAdded > 0n
+      ? [
+          {
+            key: "deposit",
+            title: "Add sDAI",
+            note: `${formatValue(toBeAdded)} sDAI to your Trade Wallet`,
+            state: state(now.isCollateralAdded, now.isAddingCollateral),
+          },
+        ]
+      : []),
+    {
+      key: "predict",
+      title: "Make the prediction",
+      note:
+        now.chunk && now.isSending
+          ? `Transaction ${now.chunk.current} of ${now.chunk.total}`
           : undefined,
-    });
-
-    steps.push({
-      title: "Make Prediction",
-      party:
-        isMakingPrediction || isLoadingQuotes || isProcessingMarkets ? (
-          <Spinner className="mb-1" />
-        ) : (
-          ""
-        ),
-      subtitle: predictionProgressText,
-      Icon: isPredictionSuccessful ? CheckOutline : CircleOutline,
-      state:
-        isMakingPrediction || isLoadingQuotes || isProcessingMarkets
-          ? "loading"
-          : error
-            ? "disabled"
-            : undefined,
-    });
-
-    if (tradeNotes && tradeNotes.length > 0) {
-      steps.push({
-        title: "Worth knowing",
-        subtitle: (
-          <span className="break-words whitespace-pre-wrap">
-            {tradeNotes.join("\n")}
-          </span>
-        ) as unknown as string,
-        variant: "#c98a00",
-        party: "",
-        Icon: CircleOutline,
-      });
-    }
-
-    if (!isUndefined(error)) {
-      steps.push({
-        // one that can still go through has not failed
-        title: error.startsWith("Sent, but not confirmed")
-          ? "Not confirmed yet"
-          : "Prediction failed!",
-        subtitle: (
-          // Below the fold, with "Predict" ready again: bring it into view, above the sticky buttons (scroll-mb)
-          <span
-            key={error}
-            ref={(el) => el?.scrollIntoView({ block: "nearest" })}
-            role="alert"
-            className="scroll-mb-36 break-words whitespace-pre-wrap"
-          >
-            {error}
-            {errorHash ? (
-              <>
-                {"\n"}
-                <TxLink hash={errorHash} />
-              </>
-            ) : null}
-          </span>
-        ) as unknown as string,
-        variant: "#ca2314",
-        party: "",
-        Icon: CloseOutline,
-      });
-    }
-    return steps as [TimelineItem, ...TimelineItem[]];
-  }, [
-    tradeExecutor,
-    isCreatingWallet,
-    isAddingCollateral,
-    isCollateralAdded,
-    isAddingSeerCredits,
-    isSeerCreditsAdded,
-    toBeAdded,
-    toBeAddedSeerCredits,
-    isMakingPrediction,
-    isPredictionSuccessful,
-    predictionProgressText,
-    isProcessingMarkets,
-    isLoadingQuotes,
-    tradeNotes,
-    error,
-    errorHash,
-  ]);
+      state: state(
+        now.isPredictionSuccessful,
+        now.isSending &&
+          !now.isCheckingMarkets &&
+          !now.isCreatingWallet &&
+          !now.isAddingCollateral &&
+          !now.isAddingSeerCredits,
+      ),
+    },
+  ];
+  const at = steps.findIndex((step) => step.state === "now");
+  const { title, note } = preparing(now);
+  const isLong = useAfter(STILL_MS, title);
 
   return (
-    <div className="mt-5 flex flex-col items-center">
-      <CustomTimeline
-        items={items}
-        className={clsx(
-          // shrink-0: a long message must not squeeze the step's icon
-          "[&_li>div:nth-child(1)]:min-h-14 [&_li>div:nth-child(1)]:shrink-0",
-          "[&_li>div:nth-child(2)]:ml-2 [&_li>div:nth-child(2)]:pt-0.5",
-          "[&_li>div:nth-child(1)>div]:border-l-klerosUIComponentsPrimaryBlue [&_li>div:nth-child(1)>div]:my-2",
-        )}
-      />
-      {receipt ? (
-        // Below the steps: bring it into view, above the sticky buttons
-        <div
-          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
-          className="w-full scroll-mb-36"
-        >
-          <TxReceipt title="Prediction made" {...receipt} />
-        </div>
+    <div className="mt-5 flex w-full flex-col gap-4">
+      <StepList steps={steps} />
+      {now.isSending ? (
+        <TxProgress
+          step={
+            at < 0
+              ? undefined
+              : [
+                  `Step ${at + 1} of ${steps.length}`,
+                  now.chunk &&
+                    `transaction ${now.chunk.current} of ${now.chunk.total}`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+          }
+          preparing={title}
+          note={isLong ? `Still working on it. ${note}` : note}
+        />
+      ) : null}
+      {now.tradeNotes && now.tradeNotes.length > 0 ? (
+        <StateBox kind="stopped" title="Worth knowing">
+          {now.tradeNotes.join("\n")}
+        </StateBox>
+      ) : null}
+      {now.stop && !now.isSending ? (
+        <StateBox follow kind={now.stop.kind} title={now.stop.title}>
+          {now.stop.text}{" "}
+          {now.stop.hash ? <TxLink hash={now.stop.hash} /> : null}
+        </StateBox>
+      ) : null}
+      {now.receipt ? (
+        <TxReceipt title="Prediction made" {...now.receipt} />
       ) : null}
     </div>
   );

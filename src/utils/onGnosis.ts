@@ -7,6 +7,7 @@ import {
 } from "@wagmi/core";
 import type { Account, Address } from "viem";
 
+import { whileAsking } from "@/store/sentTxStore";
 import { config } from "@/wagmiConfig";
 
 import { DEFAULT_CHAIN } from "@/consts";
@@ -36,10 +37,10 @@ const readyWith = async (account?: Address | Account | null) => {
 
 export const writeContract = (async (c, parameters) => {
   await readyWith(parameters.account);
-  return write(c, parameters);
+  return whileAsking("send", () => write(c, parameters));
 }) as typeof write;
 
 export const signMessage: typeof sign = async (c, parameters) => {
   await readyWith(parameters.account);
-  return sign(c, parameters);
+  return whileAsking("sign", () => sign(c, parameters));
 };

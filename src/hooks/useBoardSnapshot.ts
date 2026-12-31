@@ -89,6 +89,12 @@ export const useBoardSnapshot = () => {
   return query;
 };
 
+/** A question that is never answered is dropped first: a plain refetch would go on waiting for it */
+export const askBoardAgain = async (client: QueryClient) => {
+  await client.cancelQueries({ queryKey: QUERY_KEY });
+  await client.refetchQueries({ queryKey: QUERY_KEY });
+};
+
 /** Whether the numbers on the page are still from before this reader's own trade */
 export const useIsBehindTrade = () => {
   const { data } = useBoardSnapshot();

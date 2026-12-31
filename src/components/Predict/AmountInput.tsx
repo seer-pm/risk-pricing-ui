@@ -9,6 +9,7 @@ import { cn, formatValue, isUndefined } from "@/utils";
 import { Tokens, TokenType } from "@/consts/tokens";
 
 import LightButton from "../LightButton";
+import { Wait } from "../StateBox";
 
 interface IPredictAmountInput {
   setAmount: (amount: bigint) => void;
@@ -16,6 +17,7 @@ interface IPredictAmountInput {
   defaultValue?: bigint;
   value?: bigint;
   balance?: bigint;
+  unreadBalance?: React.ReactNode;
   equivalentSDAI?: bigint;
   selectedToken: TokenType;
   className?: string;
@@ -31,6 +33,7 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
   defaultValue,
   value,
   balance,
+  unreadBalance,
   equivalentSDAI,
   className,
   inputProps,
@@ -74,9 +77,13 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
         </span>
         <div className="flex items-center gap-2">
           <span className="text-klerosUIComponentsSecondaryText text-xs">
-            Balance: {formatValue(balance ?? 0n)} &nbsp;
-            {selectedToken === TokenType.sDAI ? "sDAI" : "xDAI"}
-            {isUsingCredits ? " ( + credits)" : null}
+            {unreadBalance ?? (
+              <>
+                Balance: {formatValue(balance ?? 0n)} &nbsp;
+                {selectedToken === TokenType.sDAI ? "sDAI" : "xDAI"}
+                {isUsingCredits ? " ( + credits)" : null}
+              </>
+            )}
           </span>
           <LightButton
             small
@@ -86,7 +93,7 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
               "p-0 hover:bg-transparent!",
               "[&_.button-text]:text-klerosUIComponentsPrimaryBlue [&_.button-text]:text-xs [&_.button-text]:font-semibold",
             )}
-            isDisabled={inputProps?.isReadOnly}
+            isDisabled={inputProps?.isReadOnly || !!unreadBalance}
           />
         </div>
       </div>
@@ -102,7 +109,7 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
             setAmount(parseUnits(e.toString(), 18));
           }}
           minValue={"0"}
-          variant={notEnoughBalance ? "error" : undefined}
+          variant={notEnoughBalance && !unreadBalance ? "error" : undefined}
           defaultValue={
             typeof defaultValue !== "undefined"
               ? formatUnits(defaultValue, 18)
@@ -133,11 +140,12 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
         <span className="text-klerosUIComponentsPrimaryText absolute text-xs">
           {!isUndefined(equivalentSDAI)
             ? `Equivalent sDAI ~${formatValue(equivalentSDAI)}`
-            : "Loading..."}
+            : null}
+          {isUndefined(equivalentSDAI) ? <Wait>Converting…</Wait> : null}
         </span>
       ) : null}
       <span className="text-red-2 absolute text-xs">
-        {notEnoughBalance ? "Not enough balance." : undefined}
+        {notEnoughBalance && !unreadBalance ? "Not enough balance." : undefined}
       </span>
     </div>
   );

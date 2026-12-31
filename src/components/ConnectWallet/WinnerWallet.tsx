@@ -10,6 +10,7 @@ import WinnerSheet from "@/infofi/WinnerSheet";
 import { useOpenConnect } from "@/hooks/useOpenConnect";
 
 import { NetworkNote, useOtherNetwork } from "@/components/GnosisAction";
+import { Spin } from "@/components/StateBox";
 
 import { CopiableAddressDisplay } from "./AccountDetails";
 import {
@@ -31,7 +32,7 @@ const WinnerWallet: React.FC<{
 }> = ({ variant, openAtOnce }) => {
   const { isConnected } = useAccount();
   const { openConnect, isOpening } = useOpenConnect(closeSheet);
-  const { isElsewhere, network, problem, askToSwitch, label } =
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } =
     useOtherNetwork();
   const { disconnect } = useDisconnect();
   const sheet = useRef<HTMLDivElement>(null);
@@ -54,7 +55,8 @@ const WinnerWallet: React.FC<{
         aria-busy={isOpening}
         onClick={openConnect}
       >
-        {isOpening ? "Opening…" : "Connect wallet"}
+        {isOpening ? <Spin className="mr-2" /> : null}
+        Connect wallet
       </button>
     );
 
@@ -97,9 +99,9 @@ const WinnerWallet: React.FC<{
           <ChainDisplay />
           {isElsewhere ? (
             <>
-              <NetworkNote>
-                {problem ??
-                  "You can read everything from here. Predicting and your Trade Wallet need Gnosis."}
+              <NetworkNote isAsking={isAsking} problem={problem}>
+                You can read everything from here. Predicting and your Trade
+                Wallet need Gnosis.
               </NetworkNote>
               <button
                 type="button"

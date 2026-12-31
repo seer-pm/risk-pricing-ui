@@ -11,6 +11,7 @@ import { config } from "@/wagmiConfig";
 import { DEFAULT_CHAIN } from "@/consts";
 
 import { formatError } from "./formatError";
+import { forgetSent, rememberSent } from "./sentBefore";
 import { REPLACED, RevertedError, UnconfirmedError } from "./txProblem";
 
 type TransactionFn = () => Promise<`0x${string}` | undefined>;
@@ -104,8 +105,10 @@ export const waitForTransaction = async (
   transactionFn: TransactionFn,
 ): Promise<TransactionResult> => {
   let hash: `0x${string}` | undefined;
+  let sent: `0x${string}` | undefined;
+  let isKnown = true;
   try {
-    hash = await transactionFn();
+    sent = hash = await transactionFn();
 
     if (!hash) {
       const error = new Error("Transaction failed to send or was rejected.");
@@ -113,6 +116,8 @@ export const waitForTransaction = async (
     }
 
     setSentTx(hash);
+    // for a page that is closed or reloaded before the answer (components/SentBefore)
+    rememberSent(hash);
     const receipt = await waitForReceipt(hash);
     // another one than was sent, if the wallet sped it up
     hash = receipt.transactionHash;
@@ -125,10 +130,12 @@ export const waitForTransaction = async (
     return { status: true, hash, receipt };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (e: any) {
+    isKnown = !(e instanceof UnconfirmedError);
     const error =
       e instanceof Error ? e : new Error(String(e.shortMessage ?? e.message));
     return { status: false, hash, error };
   } finally {
     setSentTx(undefined);
+    if (sent && isKnown) forgetSent(sent);
   }
 };

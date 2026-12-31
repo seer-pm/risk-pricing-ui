@@ -17,6 +17,7 @@ import {
 import WinnerSheet from "@/infofi/WinnerSheet";
 
 import WalletSlot from "@/components/ConnectWallet/WalletSlot";
+import { Wait } from "@/components/StateBox";
 
 import { partOr } from "@/utils/lateLoad";
 
@@ -44,7 +45,14 @@ const EmailUnavailable: React.FC<
 const EmailIsland = dynamic(
   () =>
     partOr(import("@/components/EmailUpdates/EmailIsland"), EmailUnavailable),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rl-fresh is-note">
+        <Wait>Opening email notifications…</Wait>
+      </div>
+    ),
+  },
 );
 
 /** Dispatched on window to open the email notifications modal */

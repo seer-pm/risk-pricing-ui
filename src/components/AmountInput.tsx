@@ -9,6 +9,7 @@ import { refuseMinus } from "@/utils/amountCheck";
 
 import { Tokens, TokenType } from "@/consts/tokens";
 
+import { BalanceWait } from "./BalanceWait";
 import LightButton from "./LightButton";
 
 interface IAmountInput {
@@ -23,6 +24,8 @@ interface IAmountInput {
   isWithdraw?: boolean;
   /** Instead of the field's own "Not enough balance." */
   problem?: string;
+  /** The reading of the balance, for as long as there is none */
+  read: { isError: boolean; isFetching: boolean; refetch: () => unknown };
 }
 
 const AmountInput: React.FC<IAmountInput> = ({
@@ -36,6 +39,7 @@ const AmountInput: React.FC<IAmountInput> = ({
   inputProps,
   isWithdraw,
   problem,
+  read,
 }) => {
   const notEnoughBalance = useMemo(() => {
     if (!isUndefined(value) && !isUndefined(balance) && value > balance)
@@ -143,16 +147,23 @@ const AmountInput: React.FC<IAmountInput> = ({
         )}
         isDisabled={inputProps?.isReadOnly}
       />
-      {!error && (
+      {isUndefined(balance) ? (
+        <span className="text-klerosUIComponentsPrimaryText absolute right-10 left-0 mt-1 text-xs">
+          <BalanceWait
+            isUnreadable={read.isError}
+            isRetrying={read.isFetching}
+            onRetry={read.refetch}
+          />
+        </span>
+      ) : error ? (
+        <span className="text-red-2 absolute right-10 left-0 text-xs">
+          {error}
+        </span>
+      ) : (
         <span className="text-klerosUIComponentsPrimaryText absolute mt-1 text-xs">
-          {!isUndefined(balance)
-            ? `Available: ${formatValue(balance)}`
-            : "Loading..."}
+          Available: {formatValue(balance)}
         </span>
       )}
-      <span className="text-red-2 absolute right-10 left-0 text-xs">
-        {error}
-      </span>
     </div>
   );
 };

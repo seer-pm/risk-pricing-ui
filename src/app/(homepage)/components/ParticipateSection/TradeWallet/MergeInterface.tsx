@@ -10,10 +10,11 @@ import { useRiskPredictionStore } from "@/store/riskMarketStore";
 import { useTradeExecutorRiskMarketMerge } from "@/hooks/tradeWallet/useTradeExecutorRiskMarketMerge";
 import { useTokensBalances } from "@/hooks/useTokenBalances";
 
+import { BalanceWait } from "@/components/BalanceWait";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
-import { TxDone, TxStatus } from "@/components/TxStatus";
+import { againLabel, TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue, isUndefined } from "@/utils";
 import { checkAmount, completeSets, refuseMinus } from "@/utils/amountCheck";
@@ -35,17 +36,18 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
 
   const { address: account } = useAccount();
   const outcomes = useRiskPredictionStore((state) => state.outcomes);
-  const { data: balances, isError } = useTokensBalances(
+  const read = useTokensBalances(
     tradeExecutor,
     outcomes.map(({ outcomeId }) => outcomeId),
   );
+  const balances = read.data;
 
   const sets = completeSets(balances, outcomes.length);
   const check = checkAmount({
     amount,
     balance: sets,
     // a read that failed comes back as an empty list
-    unreadable: isError || (!!balances && isUndefined(sets)),
+    unreadable: read.isError || (!!balances && isUndefined(sets)),
   });
 
   const tradeExecutorMerge = useTradeExecutorRiskMarketMerge(() => {
@@ -122,10 +124,10 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
             defaultValue={"0"}
             variant={check.problem ? "error" : undefined}
             message={
-              check.problem ??
-              (isUndefined(check.spendable)
-                ? "Loading..."
-                : `Available: ${formatValue(check.spendable)} sDAI`)
+              isUndefined(check.spendable)
+                ? undefined
+                : (check.problem ??
+                  `Available: ${formatValue(check.spendable)} sDAI`)
             }
             isReadOnly={tradeExecutorMerge.isPending}
           />
@@ -139,11 +141,21 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
               "[&_.button-text]:text-klerosUIComponentsPrimaryBlue [&_.button-text]:text-sm",
             )}
           />
+          {isUndefined(check.spendable) ? (
+            <div className="mt-2 h-5 text-sm">
+              <BalanceWait
+                isUnreadable={!!check.problem}
+                isRetrying={read.isFetching}
+                onRetry={read.refetch}
+              />
+            </div>
+          ) : null}
         </div>
 
         <TxStatus
           busy={tradeExecutorMerge.isPending}
           error={tradeExecutorMerge.error}
+          money="in your Trade Wallet"
         />
         <DialogActions>
           <GnosisAction
@@ -155,7 +167,7 @@ const MergeInterface: React.FC<MergeInterfaceProps> = ({
               disabled={isBlocked}
               loading={tradeExecutorMerge.isPending}
             >
-              Merge
+              {againLabel("Merge", tradeExecutorMerge.error)}
             </KitButton>
           </GnosisAction>
         </DialogActions>

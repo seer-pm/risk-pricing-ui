@@ -8,10 +8,11 @@ import { useAccount } from "wagmi";
 import { useTradeExecutorRiskMarketSplit } from "@/hooks/tradeWallet/useTradeExecutorRiskMarketSplit";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 
+import { BalanceWait } from "@/components/BalanceWait";
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
 import LightButton from "@/components/LightButton";
-import { TxDone, TxStatus } from "@/components/TxStatus";
+import { againLabel, TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue, isUndefined } from "@/utils";
 import { checkAmount, refuseMinus } from "@/utils/amountCheck";
@@ -33,14 +34,15 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
 
   const { address: account } = useAccount();
 
-  const { data: balance, isError: isUnreadable } = useTokenBalance({
+  const read = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
+  const balance = read.data;
   const check = checkAmount({
     amount,
     balance: balance?.value,
-    unreadable: isUnreadable,
+    unreadable: read.isError,
   });
 
   const tradeExecutorSplit = useTradeExecutorRiskMarketSplit(() => {
@@ -116,10 +118,10 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
             defaultValue={"0"}
             variant={check.problem ? "error" : undefined}
             message={
-              check.problem ??
-              (isUndefined(check.spendable)
-                ? "Loading..."
-                : `Available: ${formatValue(check.spendable)} sDAI`)
+              isUndefined(check.spendable)
+                ? undefined
+                : (check.problem ??
+                  `Available: ${formatValue(check.spendable)} sDAI`)
             }
             isReadOnly={tradeExecutorSplit.isPending}
           />
@@ -133,11 +135,21 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
               "[&_.button-text]:text-klerosUIComponentsPrimaryBlue [&_.button-text]:text-sm",
             )}
           />
+          {isUndefined(check.spendable) ? (
+            <div className="mt-2 h-5 text-sm">
+              <BalanceWait
+                isUnreadable={!!check.problem}
+                isRetrying={read.isFetching}
+                onRetry={read.refetch}
+              />
+            </div>
+          ) : null}
         </div>
 
         <TxStatus
           busy={tradeExecutorSplit.isPending}
           error={tradeExecutorSplit.error}
+          money="in your Trade Wallet"
         />
         <DialogActions>
           <GnosisAction
@@ -149,7 +161,7 @@ const MintInterface: React.FC<MintInterfaceProps> = ({
               disabled={isBlocked}
               loading={tradeExecutorSplit.isPending}
             >
-              Mint
+              {againLabel("Mint", tradeExecutorSplit.error)}
             </KitButton>
           </GnosisAction>
         </DialogActions>

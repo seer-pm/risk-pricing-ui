@@ -2,10 +2,11 @@ import { ThemeScript } from "@seer-pm/ui-kit";
 
 import QueryProvider from "@/context/QueryProvider";
 
-import { SAVED_WALLET_SCRIPT } from "@/utils/savedWallet";
-
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
+import SentBefore from "@/components/SentBefore";
+
+import { SAVED_WALLET_SCRIPT } from "@/utils/savedWallet";
 
 import "@kleros/ui-components-library/style.css";
 import "./globals.css";
@@ -57,6 +58,7 @@ export default function RootLayout({
           <Header />
           {children}
           <Footer />
+          <SentBefore />
         </QueryProvider>
       </body>
     </html>

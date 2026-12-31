@@ -103,7 +103,7 @@ async function checkAndDeployWithFactory({
   });
 
   if (isCreated) {
-    return { predictedAddress };
+    return { predictedAddress, isNew: false };
   }
 
   const result = await waitForTransaction(() =>
@@ -121,7 +121,8 @@ async function checkAndDeployWithFactory({
     throw result.error;
   }
 
-  return { predictedAddress };
+  /** Sent just now, so its network fee was paid */
+  return { predictedAddress, isNew: true };
 }
 
 export async function initTradeExecutor(account: Address) {

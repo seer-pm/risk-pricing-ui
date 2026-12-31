@@ -10,6 +10,7 @@ import { DISCONNECTED, nextStep, WalletStopError } from "@/utils/walletGuard";
 import { DEFAULT_CHAIN } from "@/consts";
 
 import { KitButton } from "./KitDialog";
+import { Spin, StateBox } from "./StateBox";
 
 /** A connected wallet on another network, and the one press that asks it to switch */
 export const useOtherNetwork = () => {
@@ -36,19 +37,53 @@ export const useOtherNetwork = () => {
     /** wagmi only knows the names of the app's own networks */
     network: chain?.name ?? "another network",
     problem,
+    isAsking,
     askToSwitch,
     // Stays ready to press while the wallet decides: a wallet window is easily lost, and the next press brings it back
-    label: isAsking ? "Check your wallet…" : `Switch to ${DEFAULT_CHAIN.name}`,
+    label: isAsking ? "Ask again" : `Switch to ${DEFAULT_CHAIN.name}`,
   };
 };
 
-export const NetworkNote: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => (
-  <p className="rl-net-note" role="status">
-    {children}
-  </p>
-);
+/** Above that press: why it is needed, that the wallet is asking, or why it did not switch */
+export const NetworkNote: React.FC<{
+  isAsking?: boolean;
+  problem?: string;
+  /** Why Gnosis is needed here */
+  children: React.ReactNode;
+}> = ({ isAsking, problem, children }) => {
+  if (isAsking)
+    return (
+      <StateBox
+        follow
+        kind="asks"
+        title="Confirm in your wallet"
+        className="rl-net-note"
+      >
+        Your wallet asks you to switch to Gnosis. This is free and moves no
+        money.
+      </StateBox>
+    );
+  if (problem)
+    return (
+      <StateBox
+        follow
+        kind="stopped"
+        title="Your wallet is not on Gnosis yet"
+        className="rl-net-note"
+      >
+        {problem}
+      </StateBox>
+    );
+  return (
+    <StateBox
+      kind="needs"
+      title="Switch your wallet to Gnosis"
+      className="rl-net-note"
+    >
+      {children}
+    </StateBox>
+  );
+};
 
 /**
  * Around the button that has the wallet sign or send something. On another network it is "Switch to Gnosis"
@@ -63,7 +98,7 @@ const GnosisAction: React.FC<{
   children: React.ReactNode;
 }> = ({ busy, error, children }) => {
   const { isConnected } = useAccount();
-  const { isElsewhere, network, problem, askToSwitch, label } =
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } =
     useOtherNetwork();
   const { openConnect, isOpening } = useOpenConnect();
   const stopped =
@@ -72,24 +107,41 @@ const GnosisAction: React.FC<{
   if (step === "go")
     return (
       <>
-        {stopped ? <NetworkNote>{stopped}</NetworkNote> : null}
+        {stopped ? (
+          <StateBox
+            follow
+            kind="stopped"
+            title="Nothing was sent"
+            className="rl-net-note"
+          >
+            {stopped}
+          </StateBox>
+        ) : null}
         {children}
       </>
     );
   return (
     <>
-      <NetworkNote>
-        {step === "connect"
-          ? DISCONNECTED
-          : (problem ??
-            stopped ??
-            `Your wallet is on ${network}. This needs Gnosis.`)}
-      </NetworkNote>
+      {step === "connect" ? (
+        <StateBox
+          kind="needs"
+          title="Connect your wallet"
+          className="rl-net-note"
+        >
+          {DISCONNECTED}
+        </StateBox>
+      ) : (
+        <NetworkNote isAsking={isAsking} problem={problem ?? stopped}>
+          Your wallet is on {network}. This needs Gnosis.
+        </NetworkNote>
+      )}
       {/* Holds the form: without a submit button of its own, Enter in the amount would send past this one */}
       <button type="submit" disabled hidden />
       {step === "connect" ? (
-        <KitButton onClick={openConnect}>
-          {isOpening ? "Opening…" : "Connect wallet"}
+        // a second press opens the dialog at once, so it is not disabled
+        <KitButton onClick={openConnect} aria-busy={isOpening || undefined}>
+          {isOpening ? <Spin className="mr-2" /> : null}
+          Connect wallet
         </KitButton>
       ) : (
         <KitButton onClick={askToSwitch}>{label}</KitButton>

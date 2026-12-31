@@ -21,8 +21,11 @@ export const useRiskMarketResolution = () => {
   const { data, isLoading: isLoadingMarket } = useMarketData();
   const marketData = data?.marketData;
 
-  const { data: winningOutcomes, isLoading: isLoadingWinningOutcomes } =
-    useGetWinningOutcomes(marketData?.conditionId);
+  const {
+    data: winningOutcomes,
+    isLoading: isLoadingWinningOutcomes,
+    refetch,
+  } = useGetWinningOutcomes(marketData?.conditionId);
 
   const isResolved = useMemo(
     () => !!winningOutcomes?.some((isWinning) => isWinning),
@@ -39,5 +42,6 @@ export const useRiskMarketResolution = () => {
     winningOutcomes,
     payoutFractions,
     isLoading: isLoadingMarket || isLoadingWinningOutcomes,
+    refetch,
   };
 };

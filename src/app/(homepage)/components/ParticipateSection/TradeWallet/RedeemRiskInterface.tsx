@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 
 import { Address, formatUnits } from "viem";
 import { useAccount } from "wagmi";
@@ -10,7 +10,8 @@ import { useTokensBalances } from "@/hooks/useTokenBalances";
 
 import GnosisAction from "@/components/GnosisAction";
 import { DialogActions, KitButton, KitDialog } from "@/components/KitDialog";
-import { TxDone, TxStatus } from "@/components/TxStatus";
+import { StateBox, Wait } from "@/components/StateBox";
+import { againLabel, TxDone, TxStatus } from "@/components/TxStatus";
 
 import { formatValue, isUndefined } from "@/utils";
 import { netMoves } from "@/utils/txMoves";
@@ -29,19 +30,28 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
   toggleIsOpen,
 }) => {
   const { address: account } = useAccount();
-  const { data } = useMarketData();
-  const wrappedTokens = data?.marketData?.wrappedTokens;
+  const market = useMarketData();
+  const wrappedTokens = market.data?.marketData?.wrappedTokens;
 
   const {
     isResolved,
     payoutFractions,
+    winningOutcomes,
     isLoading: isLoadingResolution,
+    refetch: readResolution,
   } = useRiskMarketResolution();
 
-  const { data: balances, isLoading: balancesLoading } = useTokensBalances(
-    tradeExecutor,
-    wrappedTokens,
-  );
+  const {
+    data: balances,
+    isLoading: balancesLoading,
+    refetch: readBalances,
+  } = useTokensBalances(tradeExecutor, wrappedTokens);
+  const [isReadingAgain, setIsReadingAgain] = useState(false);
+  const readAgain = async () => {
+    setIsReadingAgain(true);
+    await Promise.all([market.refetch(), readResolution(), readBalances()]);
+    setIsReadingAgain(false);
+  };
 
   // redeem only the winning outcome tokens held: losers pay out 0, so there
   // is no point spending an extra approval + gas to burn them
@@ -64,8 +74,15 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
       );
   }, [wrappedTokens, balances, payoutFractions]);
 
+  const isReading = isLoadingResolution || balancesLoading;
+  // A read that failed must not pass for "nothing": useTokensBalances answers it with an empty list
+  const isUnread =
+    !isReading &&
+    (isUndefined(wrappedTokens) ||
+      isUndefined(winningOutcomes) ||
+      balances?.length !== wrappedTokens.length);
   const isCheckingStatus =
-    isLoadingResolution || balancesLoading || isUndefined(positionsToRedeem);
+    isReading || isUnread || isUndefined(positionsToRedeem);
 
   const isRedeemable =
     !isCheckingStatus && isResolved && positionsToRedeem.length > 0;
@@ -97,13 +114,40 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
     });
   };
 
-  const statusMessage = isCheckingStatus
-    ? "Checking redemptions..."
-    : !isResolved
-      ? "The market is not resolved yet."
-      : isRedeemable
-        ? `You can redeem your outcome tokens for up to ${totalValue ?? "0.00"} sDAI.`
-        : "Nothing to redeem.";
+  const status = () => {
+    if (isUnread)
+      return (
+        <StateBox
+          kind="failed"
+          title="Could not read what you can redeem"
+          actions={
+            <KitButton small loading={isReadingAgain} onClick={readAgain}>
+              Try again
+            </KitButton>
+          }
+        >
+          Your tokens are safe in your Trade Wallet. This page could not reach
+          the network to count them.
+        </StateBox>
+      );
+    if (isCheckingStatus) return <Wait>Reading what you can redeem…</Wait>;
+    if (!isResolved)
+      return (
+        <p>
+          The market has no result yet. You can redeem your tokens once it has.
+        </p>
+      );
+    if (!isRedeemable)
+      return (
+        <p>There is nothing to redeem: you hold no tokens that pay out.</p>
+      );
+    return (
+      <p>
+        You can redeem your outcome tokens for up to {totalValue ?? "0.00"}{" "}
+        sDAI.
+      </p>
+    );
+  };
 
   const { data: sent, variables: order } = redeemRiskFromTradeExecutor;
   if (sent && order) {
@@ -137,10 +181,11 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
       title="Redeem tokens"
       dismissible={!redeemRiskFromTradeExecutor.isPending}
     >
-      <p>{statusMessage}</p>
+      {redeemRiskFromTradeExecutor.isPending ? null : status()}
       <TxStatus
         busy={redeemRiskFromTradeExecutor.isPending}
         error={redeemRiskFromTradeExecutor.error}
+        money="in your Trade Wallet"
       />
       <DialogActions>
         <GnosisAction
@@ -156,7 +201,7 @@ export const RedeemRiskInterface: React.FC<RedeemRiskInterfaceProps> = ({
             loading={redeemRiskFromTradeExecutor.isPending}
             onClick={handleRedeem}
           >
-            Redeem
+            {againLabel("Redeem", redeemRiskFromTradeExecutor.error)}
           </KitButton>
         </GnosisAction>
       </DialogActions>

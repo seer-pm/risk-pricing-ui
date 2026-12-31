@@ -4,7 +4,7 @@ import { mainnet } from "viem/chains";
 import { useCredoraAssets } from "@/hooks/useCredoraAssets";
 import { RiskPricingOutcome } from "@/hooks/useMarketData";
 
-import Loader from "@/components/Loader";
+import { Unread, Wait } from "@/components/StateBox";
 import WithHelpTooltip from "@/components/WithHelpTooltip";
 
 import ChartBar from "@/assets/svg/chart-bar.svg";
@@ -27,13 +27,13 @@ export default function RiskPanel({
   outcome: RiskPricingOutcome;
 }) {
   const key = outcome.outcome.toLowerCase();
-  const { data, isLoading } = useCredoraAssets();
+  const { data, isLoading, isUnread, isFetching, refetch } = useCredoraAssets();
   const riskData = data?.[key];
 
   if (isLoading)
     return (
       <div className="flex w-full items-center justify-center py-8">
-        <Loader />
+        <Wait>Reading the ratings…</Wait>
       </div>
     );
 
@@ -82,7 +82,7 @@ export default function RiskPanel({
       {/* Score */}
       {riskData ? (
         <div className="border-b-klerosUIComponentsStroke border-b px-6 py-5">
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {riskData.metrics_rating ? (
               <div className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-3xl font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 {riskData.metrics_rating}
@@ -104,7 +104,13 @@ export default function RiskPanel({
         </div>
       ) : (
         <div className="border-b-klerosUIComponentsStroke text-klerosUIComponentsSecondaryText border-b px-6 py-5 text-sm">
-          Credora hasn&apos;t published a risk rating for this asset yet.
+          {isUnread ? (
+            <Unread onRetry={refetch} isRetrying={isFetching}>
+              Could not read Credora&apos;s ratings just now.
+            </Unread>
+          ) : (
+            <>Credora hasn&apos;t published a risk rating for this asset yet.</>
+          )}
         </div>
       )}
 

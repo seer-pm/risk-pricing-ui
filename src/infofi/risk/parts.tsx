@@ -7,9 +7,10 @@ import Link from "next/link";
 
 import { useBoardSnapshot } from "@/hooks/useBoardSnapshot";
 
-import { payoutShares } from "@/utils/payoutShares";
+import { Spin, StateBox, useAfter } from "@/components/StateBox";
 
 import { formatPd } from "@/utils";
+import { payoutShares } from "@/utils/payoutShares";
 
 import { endTime, getRiskPricingMarket } from "@/consts/markets";
 
@@ -169,7 +170,7 @@ const SkelHead: React.FC<{
 );
 
 /** A card in the winner's figure frame (.dv): its title and caption bars, the rest left quiet */
-const SkelPanel: React.FC<{ h: number; className?: string }> = ({
+export const SkelPanel: React.FC<{ h: number; className?: string }> = ({
   h,
   className,
 }) => (
@@ -190,14 +191,76 @@ const SkelRows: React.FC<{ n: number }> = ({ n }) => (
   </div>
 );
 
+const SLOW_READ_MS = 8000;
+
+/** Heard at once, seen when it takes long: until then the page's own shape says enough */
+const SlowRead: React.FC<{ onRetry: () => unknown }> = ({ onRetry }) => {
+  const [round, setRound] = useState(0);
+  return useAfter(SLOW_READ_MS, round) ? (
+    <StateBox
+      kind="working"
+      title="Still reading the market prices"
+      actions={
+        <button
+          type="button"
+          className="ef-btn ef-btn--secondary ef-btn--sm"
+          onClick={() => {
+            setRound((n) => n + 1);
+            onRetry();
+          }}
+        >
+          Try again
+        </button>
+      }
+    >
+      This takes longer than usual. The page shows them as soon as they are
+      here.
+    </StateBox>
+  ) : (
+    <p className="ef-sr-only" role="status">
+      Loading market data…
+    </p>
+  );
+};
+
+/** In place of the page when there is nothing true to draw */
+export const ReadFailed: React.FC<{
+  onRetry: () => unknown;
+  isRetrying: boolean;
+}> = ({ onRetry, isRetrying }) => (
+  <section className="ef-empty rp-empty" role="alert">
+    <p className="ef-empty-title">Couldn’t load market data.</p>
+    <p>
+      The market feed is unreachable right now. Your predictions are saved in
+      this browser and nothing has been lost.
+    </p>
+    <p className="rp-empty-go">
+      <button
+        type="button"
+        className="ef-btn ef-btn--secondary"
+        disabled={isRetrying}
+        aria-busy={isRetrying || undefined}
+        onClick={() => onRetry()}
+      >
+        {isRetrying ? <Spin className="rl-btn-spin" /> : null}
+        Try again
+      </button>
+    </p>
+  </section>
+);
+
 /**
  * Loading state for the risk pages: the page's own shape in the winner's skeleton bars (core.css
  * .ef-skel-bar / .ef-skel-row, --skeleton), pulsing until the market, its solve, Credora and the history
  * have all arrived.
  */
-export const RiskSkeleton: React.FC<{ page: SkeletonPage }> = ({ page }) => (
-  <div className="rl-skel" aria-busy="true" aria-live="polite">
-    <p className="ef-sr-only">Loading market data…</p>
+export const RiskSkeleton: React.FC<{
+  page: SkeletonPage;
+  /** Reloads the page when left out: before the page's own code is here there is nothing else to ask again */
+  onRetry?: () => unknown;
+}> = ({ page, onRetry = () => window.location.reload() }) => (
+  <div className="rl-skel">
+    <SlowRead onRetry={onRetry} />
     {page === "asset" ? (
       <>
         <Bar w="160px" />

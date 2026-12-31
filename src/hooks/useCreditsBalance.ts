@@ -17,6 +17,8 @@ interface UseCreditsBalanceResult {
   eoaCreditsEquivalentXDAI: bigint | undefined;
   walletCreditsEquivalentXDAI: bigint | undefined;
   totalCreditsEquivalentXDAI: bigint;
+  /** Credits that are not read yet, or could not be, count as 0 above */
+  reads: { isPending: boolean; isError: boolean; refetch: () => unknown }[];
 }
 
 export function useCreditsBalance({
@@ -28,14 +30,17 @@ export function useCreditsBalance({
   tradeExecutor?: Address;
   isXDai?: boolean;
 }): UseCreditsBalanceResult {
-  const { data: eoaCreditsData } = useTokenBalance({
+  const eoaRead = useTokenBalance({
     address: account,
     token: foresightCreditsAddress,
   });
-  const { data: walletCreditsData } = useTokenBalance({
+  const walletRead = useTokenBalance({
     address: tradeExecutor,
     token: foresightCreditsAddress,
   });
+
+  const eoaCreditsData = eoaRead.data;
+  const walletCreditsData = walletRead.data;
 
   const eoaCredits = eoaCreditsData?.value ?? 0n;
   const walletCredits = walletCreditsData?.value ?? 0n;
@@ -72,5 +77,6 @@ export function useCreditsBalance({
     eoaCreditsEquivalentXDAI,
     walletCreditsEquivalentXDAI,
     totalCreditsEquivalentXDAI: totalCreditsEquivalentXDAI ?? 0n,
+    reads: tradeExecutor ? [eoaRead, walletRead] : [eoaRead],
   };
 }

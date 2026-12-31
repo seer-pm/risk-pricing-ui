@@ -6,6 +6,8 @@ import { Sheet } from "@seer-pm/ui-kit";
 
 import { cn } from "@/utils";
 
+import { Spin } from "./StateBox";
+
 /**
  * Every Riskline dialog in the kit's look (the kit's Sheet, as Deep's dialogs are): a centred modal from
  * 768px, a bottom sheet on phones, over a scrim (z-index 70) that also covers the top bar (z-index 30).
@@ -105,7 +107,7 @@ export const KitButton: React.FC<
     aria-busy={loading || undefined}
     {...rest}
   >
-    {loading ? <span className="rl-btn-spin" aria-hidden="true" /> : null}
+    {loading ? <Spin className="rl-btn-spin" /> : null}
     {children}
   </button>
 );
