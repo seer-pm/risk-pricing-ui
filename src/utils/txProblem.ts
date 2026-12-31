@@ -32,7 +32,7 @@ export const NO_FEE = "Not enough xDAI in your account for the network fee.";
 export const UNREACHABLE =
   "Could not reach the network. Check your connection and try again.";
 export const REPLACED =
-  "The transaction was cancelled in your wallet, so nothing was changed.";
+  "It was cancelled in your wallet, or another transaction took its place there. It changed nothing. The other one has its own network fee.";
 const FAILED = "Something went wrong. Please try again.";
 
 type Nested = {
@@ -120,7 +120,14 @@ export const txOutcome = (
       hash,
     };
   const text = [message, still].filter(Boolean).join(" ");
-  if (message === REJECTED || message === REPLACED)
+  // it was sent, and the one in its place cost a fee: neither "Nothing was sent" nor a word about the money
+  if (message === REPLACED)
+    return {
+      kind: "stopped",
+      title: "Cancelled in your wallet",
+      text: message,
+    };
+  if (message === REJECTED)
     return { kind: "stopped", title: "Nothing was sent", text };
   if (message === NO_FEE)
     return { kind: "failed", title: "Nothing was sent", text };
