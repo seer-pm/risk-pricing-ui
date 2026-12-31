@@ -74,8 +74,8 @@ const PredictAmountInput: React.FC<IPredictAmountInput> = ({
 
   return (
     <div className={cn("relative mb-8 w-full md:min-w-lg", className)}>
-      <div className="flex items-center justify-between">
-        <span className="text-klerosUIComponentsSecondaryText mb-1 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-klerosUIComponentsSecondaryText mb-1 shrink-0 text-sm">
           {isFirstPrediction ? "You pay" : "Extra collateral"}
         </span>
         <div className="flex items-center gap-2">
