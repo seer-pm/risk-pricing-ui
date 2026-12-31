@@ -82,7 +82,7 @@ export default function RiskPanel({
       {/* Score */}
       {riskData ? (
         <div className="border-b-klerosUIComponentsStroke border-b px-6 py-5">
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {riskData.metrics_rating ? (
               <div className="flex size-20 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-3xl font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                 {riskData.metrics_rating}

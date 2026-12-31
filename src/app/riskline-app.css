@@ -494,6 +494,7 @@ html[data-wallet] .rl-wallet-back {
 }
 .rl-pred-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 .rl-pred-note {
@@ -1170,6 +1171,10 @@ html[data-wallet] .rl-wallet-back {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+/* The quiet button's own ground is the box's: it would not show */
+.st-box .ef-btn--secondary {
+  background: var(--surface);
+}
 .st-box.is-working {
   --st: var(--violet);
   background: var(--violet-soft);
@@ -1302,4 +1307,9 @@ html[data-wallet] .rl-wallet-back {
   background: var(--pos-soft);
   box-shadow: none;
   color: var(--pos);
+}
+
+/* Predict at 320px: the heading and the CSV button side by side were 35px too wide */
+.rl-pred-est .rp-sec-head {
+  flex-wrap: wrap;
 }
